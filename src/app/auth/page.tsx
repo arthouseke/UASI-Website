@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, ArrowLeft, ChevronRight } from 'lucide-react';
-const POSTERS = [
+import { getAllFilms } from '@/lib/films';
+const FALLBACK_POSTERS = [
   { src: '/assets/images/portraits/Interstellar.webp',     title: 'Interstellar',      year: '2014' },
   { src: '/assets/images/portraits/Babylon.webp',          title: 'Babylon',           year: '2022' },
   { src: '/assets/images/portraits/City of God.webp',      title: 'City of God',       year: '2002' },
@@ -28,21 +29,37 @@ export default function AuthPage() {
   const [error, setError] = useState('');
   const [signUpSuccess, setSignUpSuccess] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [posters, setPosters] = useState(FALLBACK_POSTERS);
 
   useEffect(() => { setLoaded(true); }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const allFilms = await getAllFilms();
+        if (allFilms && allFilms.length > 0) {
+          const dbPosters = allFilms
+            .filter(f => f.portrait)
+            .slice(0, 6)
+            .map(f => ({ src: f.portrait, title: f.title, year: f.year }));
+          if (dbPosters.length > 0) setPosters(dbPosters);
+        }
+      } catch {}
+    })();
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setFadingOut(true);
       setTimeout(() => {
-        setPosterIdx(i => (i + 1) % POSTERS.length);
+        setPosterIdx(i => (i + 1) % posters.length);
         setFadingOut(false);
       }, 600);
     }, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [posters.length]);
 
-  const currentPoster = POSTERS[posterIdx];
+  const currentPoster = posters[posterIdx];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,7 +137,7 @@ export default function AuthPage() {
           <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)', marginTop: 3, letterSpacing: '0.06em' }}>{currentPoster.year}</div>
         </div>
         <div style={{ position: 'absolute', bottom: 40, right: 36, display: 'flex', gap: 6, alignItems: 'center' }}>
-          {POSTERS.map((_, i) => (
+          {posters.map((_, i) => (
             <div key={i} onClick={() => setPosterIdx(i)}
               style={{ width: i === posterIdx ? 24 : 6, height: 6, background: i === posterIdx ? '#6d001a' : 'rgba(255,255,255,0.15)', cursor: 'pointer', transition: 'all 0.3s' }} />
           ))}

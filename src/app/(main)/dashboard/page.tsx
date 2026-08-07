@@ -4,9 +4,9 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Play, ChevronLeft, ChevronRight, Plus, Check, X } from 'lucide-react';
 import { useWindowWidth } from '@/lib/data';
-import { getAllFilms, getCollections } from '@/lib/films';
+import { getAllFilms, getCollections, getEditorialSections } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
-import type { AppCollection } from '@/lib/films';
+import type { AppCollection, EditorialSection } from '@/lib/films';
 import { createClient } from '@/lib/supabase/client';
 
 function SectionHeader({ label }: { label: string }) {
@@ -27,12 +27,7 @@ function GhostText({ el }: { el: string }) {
   );
 }
 
-function matchTitle(item: SourceItem, titles: string[]): boolean {
-  const t = item.title.toLowerCase();
-  return titles.some(title => t === title.toLowerCase() || t.startsWith(title.toLowerCase()) || title.toLowerCase().startsWith(t));
-}
-
-interface SourceItem { id: number; url: string; title: string; year: string; genre: string; tagline: string; runtime?: number; trailerUrl?: string; }
+interface SourceItem { id: number; url: string; title: string; year: string; genre: string; tagline: string; runtime?: number; trailerUrl?: string; arthouse?: boolean; publishedAt?: string; }
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -45,6 +40,7 @@ export default function DashboardPage() {
   const [featuredArticle, setFeaturedArticle] = useState<any | null>(null);
   const [dbCollections, setDbCollections] = useState<AppCollection[]>([]);
   const [collectionsLoaded, setCollectionsLoaded] = useState(false);
+  const [sections, setSections] = useState<EditorialSection[]>([]);
 
   useEffect(() => {
     getAllFilms().then(all => {
@@ -57,6 +53,12 @@ export default function DashboardPage() {
     getCollections().then(cols => {
       setDbCollections(cols || []);
       setCollectionsLoaded(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    getEditorialSections().then(secs => {
+      if (secs && secs.length > 0) setSections(secs);
     });
   }, []);
 
@@ -88,50 +90,45 @@ export default function DashboardPage() {
   }, []);
 
   const sourceItems = useMemo((): SourceItem[] =>
-    films.map(f => ({ id: f.id, url: f.portrait, title: f.title, year: f.year, genre: f.genres[0] || '', tagline: f.tagline || '', runtime: f.runtime, trailerUrl: f.trailerUrl })),
+    films.map(f => ({ id: f.id, url: f.portrait, title: f.title, year: f.year, genre: f.genres[0] || '', tagline: f.tagline || '', runtime: f.runtime, trailerUrl: f.trailerUrl, arthouse: f.arthouse || false, publishedAt: f.publishedAt })),
   [films]);
 
-  const originals = useMemo(() => sourceItems.filter(item =>
-    matchTitle(item, ['Interstellar', 'Aftersun', 'The Lighthouse', 'Parasite', 'La Haine', 'City of God'])
-  ), [sourceItems]);
+  const toSource = (f: Film): SourceItem =>
+    ({ id: f.id, url: f.portrait, title: f.title, year: f.year, genre: f.genres[0] || '', tagline: f.tagline || '', runtime: f.runtime, trailerUrl: f.trailerUrl, arthouse: f.arthouse || false, publishedAt: f.publishedAt });
 
-  const PARASITE_FILMS = useMemo(() => sourceItems.filter(f =>
-    matchTitle(f, ['Snowpiercer', 'The Departed', 'No Country for Old Men', 'Pulp Fiction', 'The Godfather'])
-  ), [sourceItems]);
+  const originals = useMemo(() => sourceItems.filter(item => item.arthouse), [sourceItems]);
 
-  const PARASITE_THEMES = useMemo(() => [
-    { title: 'Class Satire', description: 'Dark humor, social commentary, and the politics of inequality', films: sourceItems.filter(f => matchTitle(f, ['Snowpiercer', 'The Godfather'])) },
-    { title: 'Twisted Families', description: 'Dysfunctional dynamics, secrets, and domestic tension', films: sourceItems.filter(f => matchTitle(f, ['The Departed', 'No Country for Old Men'])) },
-    { title: 'Dark Comedy', description: 'Crime, violence, and laughter in the same breath', films: sourceItems.filter(f => matchTitle(f, ['Pulp Fiction'])) },
-  ], [sourceItems]);
+  const nextWatchSection = sections.find(s => s.key === 'next-watch');
+  const NEXT_WATCH = useMemo(() => (nextWatchSection?.films || []).map(toSource), [sections]);
 
-  const NEXT_WATCH = useMemo(() => sourceItems.filter(f =>
-    matchTitle(f, ['Parasite', 'The Lighthouse', 'Aftersun', 'La Haine', 'Interstellar',
-     'There Will Be Blood', 'Pulp Fiction', 'Goodfellas', 'Blade Runner',
-     'The Godfather', 'Taxi Driver', 'The Shining'])
-  ), [sourceItems]);
+  const parasiteSection = sections.find(s => s.key === 'because-you-connected');
+  const PARASITE_THEMES = useMemo(() => {
+    const themes = parasiteSection?.meta.themes || [];
+    return themes.map(t => ({
+      title: t.title,
+      description: t.description,
+      films: (t.film_ids || []).map(id => sourceItems.find(x => x.id === id)).filter(Boolean) as SourceItem[],
+    }));
+  }, [sections, sourceItems]);
 
-  const JUST_ARRIVED = useMemo(() => sourceItems.slice(-12).reverse(), [sourceItems]);
-
-  const DIRECTOR = useMemo(() => ({
-    name: 'Christopher Nolan',
-    bio: 'British-American filmmaker known for structurally complex, emotionally resonant cinema that balances commercial ambition with artistic integrity. His films have grossed over $5 billion worldwide, earning 11 Academy Awards.',
-    films: sourceItems.filter(f =>
-      matchTitle(f, ['Following', 'Memento', 'Insomnia', 'Batman Begins', 'The Prestige',
-       'The Dark Knight', 'Inception', 'The Dark Knight Rises', 'Interstellar',
-       'Dunkirk', 'Tenet', 'Oppenheimer'])
-    ),
-  }), [sourceItems]);
-
-  const SCREENING_ROOM = useMemo(() => {
-    const film = sourceItems.find(f => f.title === 'Aftersun') || sourceItems[0] || { id: 0, url: '', title: '', year: '', genre: '' };
-    return {
-      film,
-      curatorNote: 'A film that stays with you long after the credits roll. A quiet meditation on memory, grief, and the spaces between what we say and what we feel. Charlotte Wells arrives fully formed with one of the most assured debuts in recent memory.',
-      curator: 'Arthouse Editorial',
-      companions: sourceItems.filter(f => matchTitle(f, ['Past Lives', 'Roma', 'The Holdovers'])),
-    };
+  const JUST_ARRIVED = useMemo(() => {
+    const sorted = [...sourceItems].sort((a, b) => {
+      const da = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+      const db = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+      if (da !== db) return db - da;
+      return b.id - a.id;
+    });
+    return sorted.slice(0, 12);
   }, [sourceItems]);
+
+  const directorSection = sections.find(s => s.key === 'director-spotlight');
+  const DIRECTOR = useMemo(() => ({
+    name: directorSection?.meta.name || '',
+    bio: directorSection?.meta.bio || '',
+    portrait: directorSection?.meta.portrait_url || '',
+    stats: directorSection?.meta.stats || [],
+    films: (directorSection?.films || []).map(toSource),
+  }), [sections]);
 
   const FIRST_DRAFT_TEASER = useMemo(() => {
     if (!featuredArticle) return null;
@@ -143,37 +140,29 @@ export default function DashboardPage() {
     };
   }, [featuredArticle]);
 
-  const TONIGHT_PICK = useMemo(() => sourceItems.find(f => f.title === 'La Haine') || sourceItems[0] || { id: 0, url: '', title: '', year: '', genre: '' }, [sourceItems]);
-
   const HERO_SLIDES = useMemo(() => {
-    if (configSlides && configSlides.length > 0) {
-      return configSlides.filter((s: any) => s.active !== false).map((s: any) => {
-        const f = films.find(x => x.id === s.film_id);
-        if (!f) return null;
-        return {
-          id: f.id,
-          label: s.label || 'Featured Film',
-          title: f.title,
-          image: f.hero || f.portrait || '',
-          year: f.year,
-          genre: f.genres?.[0] || '',
-          tagline: f.tagline || undefined,
-          curator: s.note_author || 'Arthouse Editorial',
-          note_mode: (['curator', 'tagline', 'essay'] as const).includes(s.note_mode) ? s.note_mode : 'curator',
-          essay_article_id: s.essay_article_id || null,
-          note: s.curator_note || undefined,
-          subtitle: s.subtitle || undefined,
-          tags: s.tags || [],
-          companions: (s.companion_film_ids || []).map((id: number) => sourceItems.find(x => x.id === id)).filter(Boolean) as SourceItem[],
-        };
-      }).filter(Boolean) as any[];
-    }
-    return [
-      { id: SCREENING_ROOM.film.id, label: "This Week's Selection", title: SCREENING_ROOM.film.title, image: '/assets/images/hero/Aftersun.webp', year: SCREENING_ROOM.film.year, genre: SCREENING_ROOM.film.genre, curator: SCREENING_ROOM.curator, note: SCREENING_ROOM.curatorNote, companions: SCREENING_ROOM.companions },
-      { id: sourceItems.find(f => f.title === 'Spider-Man: Into the Spider-Verse')?.id, label: 'Featured Film', title: 'Spider-Man: Into the Spider-Verse', image: '/assets/images/hero/Spider-Man Into The Spiderverse.webp', year: '2018', genre: 'Animation' },
-      { id: TONIGHT_PICK.id, label: 'Chosen for You', title: TONIGHT_PICK.title, image: '/assets/images/hero/La Haine.webp', year: TONIGHT_PICK.year, genre: TONIGHT_PICK.genre, tags: ['Cult Classic', 'Black & White', 'César Award'] },
-    ];
-  }, [configSlides, films, SCREENING_ROOM, TONIGHT_PICK, sourceItems]);
+    if (!configSlides || configSlides.length === 0) return [];
+    return configSlides.filter((s: any) => s.active !== false).map((s: any) => {
+      const f = films.find(x => x.id === s.film_id);
+      if (!f) return null;
+      return {
+        id: f.id,
+        label: s.label || 'Featured Film',
+        title: f.title,
+        image: f.hero || f.portrait || '',
+        year: f.year,
+        genre: f.genres?.[0] || '',
+        tagline: f.tagline || undefined,
+        curator: s.note_author || 'Arthouse Editorial',
+        note_mode: (['curator', 'tagline', 'essay'] as const).includes(s.note_mode) ? s.note_mode : 'curator',
+        essay_article_id: s.essay_article_id || null,
+        note: s.curator_note || undefined,
+        subtitle: s.subtitle || undefined,
+        tags: s.tags || [],
+        companions: (s.companion_film_ids || []).map((id: number) => sourceItems.find(x => x.id === id)).filter(Boolean) as SourceItem[],
+      };
+    }).filter(Boolean) as any[];
+  }, [configSlides, films, sourceItems]);
 
   const [watchlist, setWatchlist] = useState<any[]>(() => {
     try { return JSON.parse(localStorage.getItem('arthouse_watchlist') || '[]'); } catch { return []; }
@@ -212,6 +201,9 @@ export default function DashboardPage() {
   const continueRef = useRef<HTMLDivElement>(null);
   const justArrivedRef = useRef<HTMLDivElement>(null);
   const [activeParasiteTheme, setActiveParasiteTheme] = useState('');
+  useEffect(() => {
+    if (!activeParasiteTheme && PARASITE_THEMES.length > 0) setActiveParasiteTheme(PARASITE_THEMES[0].title);
+  }, [PARASITE_THEMES, activeParasiteTheme]);
   const collectionsRef = useRef<HTMLDivElement>(null);
   const [collectionsHover, setCollectionsHover] = useState(false);
 
@@ -275,6 +267,7 @@ export default function DashboardPage() {
   return (
     <main style={{ background: '#111111', minHeight: '100vh' }}>
       {/* Hero */}
+      {HERO_SLIDES.length > 0 && (
       <section style={{ position: 'relative', height: '100vh', minHeight: 680, overflow: 'hidden', background: '#111111' }}
         onMouseEnter={() => setHeroHovering(true)} onMouseLeave={() => setHeroHovering(false)}>
         <img src={HERO_SLIDES[heroSlide].image} alt={HERO_SLIDES[heroSlide].title}
@@ -345,6 +338,7 @@ export default function DashboardPage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* Continue the Story */}
       <section style={{ padding: isMobile ? '56px 24px' : '80px 64px' }}>
@@ -379,7 +373,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {PARASITE_FILMS.length > 0 && (
+      {PARASITE_THEMES.some(t => t.films.length > 0) && (
       <>
       {/* Because You Connected With Parasite */}
       <section style={{ padding: isMobile ? '0 24px 56px' : '0 64px 64px' }}>
@@ -592,7 +586,7 @@ export default function DashboardPage() {
               onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
               <div style={{ aspectRatio: '3/4', overflow: 'hidden', position: 'relative' }}>
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(109,0,26,0.15) 0%, transparent 25%, rgba(17,17,17,0.75) 70%, #111111 100%)', zIndex: 1 }} />
-                <img src={col.coverUrl || col.films[0]?.portrait || '/assets/images/hero/Parasite.webp'} alt={col.name} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.5) saturate(0.85)' }} />
+                <img src={col.coverUrl || col.films[0]?.portrait || ''} alt={col.name} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.5) saturate(0.85)' }} />
                 <div style={{ position: 'absolute', top: isMobile ? 12 : 16, left: isMobile ? 12 : 16, zIndex: 2, right: isMobile ? 12 : 16 }}>
                   <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: isMobile ? 14 : 16, color: '#F4EFE7' }}>{col.name}</div>
                 </div>
@@ -617,23 +611,26 @@ export default function DashboardPage() {
       </section>
 
       {/* Director Spotlight */}
+      {DIRECTOR.films.length > 0 && (
       <section ref={(el) => { revealRef.current['director'] = el; }} data-section="director" style={{ padding: isMobile ? '56px 24px' : '80px 64px', background: 'linear-gradient(to bottom, #0d0d0d, #111111)', position: 'relative', overflow: 'hidden' }}>
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'auto 1fr', gap: isMobile ? 28 : 48, ...sectionStyle('director', 0.1) }}>
           <div style={{ display: 'flex', gap: 12 }}>
             <div style={{ width: 3, flexShrink: 0, background: '#6d001a' }} />
             <div style={{ width: isMobile ? 160 : 260, aspectRatio: '2/3', overflow: 'hidden', flexShrink: 0 }}>
-              <img src="/assets/images/directors/Christopher Nolan.webp" alt="Christopher Nolan" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={DIRECTOR.portrait} alt={DIRECTOR.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
           </div>
           <div>
             <div style={{ fontSize: 9, letterSpacing: '0.18em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Director Spotlight</div>
             <h3 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : 36, color: '#F4EFE7', margin: '0 0 12px' }}>{DIRECTOR.name}</h3>
             <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: 'rgba(244,239,231,0.55)', margin: '0 0 16px', maxWidth: 520 }}>{DIRECTOR.bio}</p>
+            {DIRECTOR.stats.length > 0 && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
-              <div style={{ padding: '6px 14px', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, color: '#6d001a', fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>11 Academy Awards</div>
-              <div style={{ padding: '6px 14px', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, color: '#6d001a', fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>12 Films</div>
-              <div style={{ padding: '6px 14px', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, color: '#6d001a', fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>25-Year Career</div>
+              {DIRECTOR.stats.map(stat => (
+                <div key={stat} style={{ padding: '6px 14px', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, color: '#6d001a', fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>{stat}</div>
+              ))}
             </div>
+            )}
             <div style={{ fontSize: 9, letterSpacing: '0.18em', color: 'rgba(244,239,231,0.3)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 12 }}>Filmography</div>
             <div style={{ position: 'relative', paddingLeft: 24 }}>
               <div style={{ position: 'absolute', left: 7, top: 4, bottom: 4, width: 1, background: 'rgba(109,0,26,0.25)' }} />
@@ -648,6 +645,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* The First Draft */}
       {FIRST_DRAFT_TEASER && (

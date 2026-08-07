@@ -17,8 +17,6 @@ interface WatchHistoryEntry {
   watched_at: string;
 }
 
-const SEED_TITLES = ['Parasite', 'The Lighthouse', 'Aftersun', 'La Haine', 'Interstellar', 'Pulp Fiction', 'The Godfather', 'Blade Runner 2049'];
-
 const GOLD = '#B5896D';
 
 const inputStyle: React.CSSProperties = {
@@ -79,6 +77,7 @@ export default function ProfilePage() {
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [subscription, setSubscription] = useState<{ plan: string; status: string; current_period_end: string } | null>(null);
+  const [memberSince, setMemberSince] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -102,6 +101,7 @@ export default function ProfilePage() {
           setCountry(profile.country || '');
           setUsername(profile.display_name || user.email?.split('@')[0] || '');
           if (profile.role) setRole(profile.role);
+          if (profile.created_at) setMemberSince(String(new Date(profile.created_at).getFullYear()));
         } else {
           setUsername(user.email?.split('@')[0] || '');
         }
@@ -123,14 +123,6 @@ export default function ProfilePage() {
           localIds.forEach((id: number) => { if (!ids.includes(id)) ids.push(id); });
         }
       } catch {}
-
-      if (ids.length === 0) {
-        const seeded = SEED_TITLES.map(t => allFilms.find(f => f.title.toLowerCase() === t.toLowerCase())).filter((f): f is Film => !!f);
-        if (seeded.length > 0) {
-          ids = seeded.map(f => f.id);
-          try { localStorage.setItem('arthouse_watchlist', JSON.stringify(seeded)); } catch {}
-        }
-      }
 
       setWatchlistFilmIds(ids);
 
@@ -315,12 +307,12 @@ export default function ProfilePage() {
                 fontFamily: "'Syne', sans-serif",
               }}>{greeting()}, {displayName || username}</h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: GOLD, border: '1px solid rgba(181,137,109,0.35)', padding: '3px 10px' }}>Standard</span>
-                <span style={{ fontSize: 11, color: '#555' }}>Nairobi, KE</span>
-                <span style={{ color: 'rgba(181,137,109,0.3)', fontSize: 11 }}>·</span>
-                <span style={{ fontSize: 11, color: '#555' }}>47 films watched</span>
-                <span style={{ color: 'rgba(181,137,109,0.3)', fontSize: 11 }}>·</span>
-                <span style={{ fontSize: 11, color: '#555' }}>Member since 2024</span>
+                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: GOLD, border: '1px solid rgba(181,137,109,0.35)', padding: '3px 10px' }}>{subscription && subscription.status === 'active' ? (subscription.plan === 'standard' ? 'Standard' : subscription.plan) : 'Free'}</span>
+                {country && <span style={{ fontSize: 11, color: '#555' }}>{country}</span>}
+                {country && <span style={{ color: 'rgba(181,137,109,0.3)', fontSize: 11 }}>·</span>}
+                {watchHistory.length > 0 && <span style={{ fontSize: 11, color: '#555' }}>{watchHistory.length} film{watchHistory.length === 1 ? '' : 's'} watched</span>}
+                {watchHistory.length > 0 && <span style={{ color: 'rgba(181,137,109,0.3)', fontSize: 11 }}>·</span>}
+                {memberSince && <span style={{ fontSize: 11, color: '#555' }}>Member since {memberSince}</span>}
               </div>
             </div>
           </div>

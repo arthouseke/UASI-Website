@@ -16,6 +16,9 @@ const SQL = [
   '00011_collections_admin_sort.sql',
   '00012_hero_note_modes.sql',
   '00013_films_admin_rls.sql',
+  '00014_subscriptions_rls.sql',
+  '00015_editorial_sections.sql',
+  '00016_arthouse_curator_notes.sql',
 ];
 
 const PGPASSWORD = encodeURIComponent('REDACTED');

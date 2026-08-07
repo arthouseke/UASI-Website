@@ -3,9 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Play } from 'lucide-react';
-import { ICON_URL, FEATURED, SOURCE_ITEMS, ORIGINALS, useWindowWidth } from '@/lib/data';
-
-const duplicatedItems = [...SOURCE_ITEMS, ...SOURCE_ITEMS];
+import { ICON_URL, FEATURED, SOURCE_ITEMS, useWindowWidth } from '@/lib/data';
+import { getAllFilms } from '@/lib/films';
 
 export default function LandingPage() {
   const w = useWindowWidth();
@@ -14,6 +13,48 @@ export default function LandingPage() {
   useEffect(() => { setLoaded(true); }, []);
 
   const [configFeatured, setConfigFeatured] = useState<{ src: string; title: string; year: string; director: string; genre: string } | null>(null);
+
+  const [marqueeItems, setMarqueeItems] = useState(SOURCE_ITEMS);
+  const [originals, setOriginals] = useState<{ url: string; title: string; year: string; genre: string }[]>(() =>
+    SOURCE_ITEMS.filter(item => ['Interstellar', 'Aftersun', 'The Lighthouse', 'Parasite', 'La Haine', 'City of God'].includes(item.title))
+  );
+  const [stats, setStats] = useState<{ label: string; count: number }[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const allFilms = await getAllFilms();
+        if (allFilms && allFilms.length > 0) {
+          const items = allFilms.map(f => ({
+            id: f.id,
+            url: f.portrait || f.hero || '',
+            title: f.title,
+            year: f.year,
+            genre: (f.genres && f.genres[0]) || '',
+            arthouse: !!f.arthouse,
+          }));
+          setMarqueeItems(items);
+          const originalsItems = items.filter(i => i.arthouse);
+          if (originalsItems.length > 0) setOriginals(originalsItems);
+        }
+      } catch {}
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        const supabase = createClient();
+        const { data } = await (supabase.from('articles') as any).select('type');
+        if (data && data.length > 0) {
+          const count = (t: string) => data.filter((a: any) => a.type === t).length;
+          const rows = [
+            { label: 'Essays', count: count('Essay') },
+            { label: 'Interviews', count: count('Interview') },
+            { label: 'Reviews', count: count('Review') },
+            { label: 'Filmmaker Spotlights', count: count('Filmmaker Spotlight') },
+          ].filter(s => s.count > 0);
+          if (rows.length > 0) setStats(rows);
+        }
+      } catch {}
+    })();
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -82,8 +123,8 @@ export default function LandingPage() {
     obs.observe(el);
     return () => obs.disconnect();
   }, [isMobile]);
-  const firstRow = ORIGINALS.slice(0, 2);
-  const secondRow = ORIGINALS.slice(2);
+  const firstRow = originals.slice(0, 2);
+  const secondRow = originals.slice(2);
 
   return (
     <div className="page-fade" style={{ minHeight: '100vh', background: '#111111', position: 'relative' }}>
@@ -179,12 +220,7 @@ export default function LandingPage() {
                 </Link>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                {[
-                  { label: 'Essays', count: '200+' },
-                  { label: 'Interviews', count: '85+' },
-                  { label: 'Reviews', count: '1,200+' },
-                  { label: 'Filmmakers', count: '60+' },
-                ].map(stat => (
+                {stats.map(stat => (
                   <div key={stat.label} style={{ border: '1px solid rgba(109,0,26,0.2)', padding: isMobile ? 16 : 24, textAlign: 'center' }}>
                     <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : 40, color: '#F4EFE7', marginBottom: 4 }}>{stat.count}</div>
                     <div style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase' }}>{stat.label}</div>
@@ -249,7 +285,7 @@ export default function LandingPage() {
               </div>
               <div ref={scrollRef} onMouseEnter={() => setIsHovering(true)} onMouseLeave={() => setIsHovering(false)}
                 style={{ display: 'flex', gap: 16, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                {duplicatedItems.map((item, i) => (
+                {[...marqueeItems, ...marqueeItems].map((item, i) => (
                   <div key={i} style={{ flex: '0 0 auto', width: isMobile ? 140 : 180, cursor: 'pointer', transition: 'transform 0.2s ease', transform: hoveredIdx === i ? 'scale(1.06)' : 'scale(1)' }}
                     onMouseEnter={() => setHoveredIdx(i)} onMouseLeave={() => setHoveredIdx(null)}>
                     <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', marginBottom: 8, border: '1px solid rgba(109,0,26,0.08)' }}>

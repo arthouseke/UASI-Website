@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Film, Upload, BarChart3, DollarSign, Settings, LogOut,
   ChevronRight, Eye, EyeOff, AlertTriangle, Check, X, Plus, Search,
-  TrendingUp, Award, Users, Globe, Smartphone, Monitor, Tablet, Activity,
+  TrendingUp, Award, Users, Globe, Smartphone, Activity,
   Info, ExternalLink, ArrowLeft, ArrowLeftFromLine, MessageSquare,
   PieChart, Star, Clock, Bookmark, Share2
 } from 'lucide-react';
@@ -37,6 +37,14 @@ interface FilmTimeSeries {
   filmId: number; title: string; views: number[]; earnings: number[];
 }
 
+interface FilmRow {
+  id: number; title: string; year: string; genres: string[];
+  status: FilmStatus; visibility: FilmVisibility;
+  views: number; earnings: number; poster_url: string | null;
+  runtime: number | null; creator_id: string | null;
+  published_at: string | null; created_at: string;
+}
+
 const NAV_ITEMS: { view: View; label: string; icon: React.ReactNode }[] = [
   { view: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
   { view: 'films', label: 'My Films', icon: <Film size={16} /> },
@@ -46,74 +54,21 @@ const NAV_ITEMS: { view: View; label: string; icon: React.ReactNode }[] = [
   { view: 'settings', label: 'Settings', icon: <Settings size={16} /> },
 ];
 
-const FILMS: CreatorFilm[] = [
-  { id: 57, title: 'Oppenheimer', year: '2023', genre: 'Drama, History', status: 'approved', visibility: 'public', views: 28400, earnings: 142000, poster: '/assets/images/portraits/Oppenheimer.webp', uploadDate: 'Jul 2023', runtime: '3h 01m' },
-  { id: 123, title: 'Inception', year: '2010', genre: 'Sci-Fi, Action', status: 'approved', visibility: 'public', views: 22100, earnings: 110500, poster: '/assets/images/portraits/Inception.webp', uploadDate: 'Jul 2010', runtime: '2h 28m' },
-  { id: 88, title: 'The Dark Knight', year: '2008', genre: 'Action, Crime', status: 'approved', visibility: 'public', views: 31200, earnings: 156000, poster: '/assets/images/portraits/The Dark Knight.webp', uploadDate: 'Jul 2008', runtime: '2h 32m' },
-  { id: 42, title: 'Interstellar', year: '2014', genre: 'Sci-Fi, Drama', status: 'submitted', visibility: 'private', views: 0, earnings: 0, poster: '/assets/images/portraits/Interstellar.webp', uploadDate: 'Jun 2025', runtime: '2h 49m' },
-  { id: 27, title: 'Dunkirk', year: '2017', genre: 'War, Action', status: 'draft', visibility: 'private', views: 0, earnings: 0, poster: '/assets/images/portraits/Dunkirk.webp', uploadDate: '—', runtime: '1h 47m' },
-  { id: 121, title: 'Memento', year: '2000', genre: 'Mystery, Thriller', status: 'submitted', visibility: 'private', views: 0, earnings: 0, poster: '/assets/images/portraits/Memento.webp', uploadDate: 'May 2025', runtime: '1h 53m' },
-  { id: 108, title: 'The Prestige', year: '2006', genre: 'Drama, Mystery', status: 'approved', visibility: 'public', views: 18300, earnings: 91500, poster: '/assets/images/portraits/The Prestige.webp', uploadDate: 'Oct 2006', runtime: '2h 10m' },
-  { id: 83, title: 'Tenet', year: '2020', genre: 'Action, Sci-Fi', status: 'rejected', visibility: 'private', views: 0, earnings: 0, poster: '/assets/images/portraits/Tenet.webp', uploadDate: '—', runtime: '2h 30m', rejection: { reason: 'Audio levels exceed platform standards.', notes: 'The audio mix peaks above the -16 LUFS standard, particularly during action sequences where dialogue becomes unintelligible.', requiredChanges: ['Normalise audio to -16 LUFS', 'Re-balance centre channel dialogue track', 'Add closed captions for all dialogue'] } },
-];
-
 const MONTHLY_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 
-const FILM_TIME_SERIES: FilmTimeSeries[] = [
-  { filmId: 57, title: 'Oppenheimer', views: [3200, 4100, 5200, 6800, 7500, 9300], earnings: [6400, 8200, 10400, 13600, 15000, 18600] },
-  { filmId: 123, title: 'Inception', views: [2800, 3500, 3800, 4200, 4800, 5100], earnings: [5600, 7000, 7600, 8400, 9600, 10200] },
-  { filmId: 88, title: 'The Dark Knight', views: [3400, 3900, 4400, 5000, 5600, 6200], earnings: [6800, 7800, 8800, 10000, 11200, 12400] },
-  { filmId: 42, title: 'Interstellar', views: [1800, 2400, 2900, 3500, 4200, 4800], earnings: [3600, 4800, 5800, 7000, 8400, 9600] },
-  { filmId: 27, title: 'Dunkirk', views: [1400, 1700, 2000, 2400, 2900, 3400], earnings: [2800, 3400, 4000, 4800, 5800, 6800] },
-  { filmId: 121, title: 'Memento', views: [800, 1100, 1400, 1700, 2000, 2300], earnings: [1600, 2200, 2800, 3400, 4000, 4600] },
-  { filmId: 108, title: 'The Prestige', views: [1100, 1400, 1700, 2100, 2500, 2900], earnings: [2200, 2800, 3400, 4200, 5000, 5800] },
-];
-
-const AGGREGATE_MONTHLY_VIEWS = MONTHLY_LABELS.map((_, mi) => FILM_TIME_SERIES.reduce((s, f) => s + f.views[mi], 0));
-const AGGREGATE_MONTHLY_EARNINGS = MONTHLY_LABELS.map((_, mi) => FILM_TIME_SERIES.reduce((s, f) => s + f.earnings[mi], 0));
-
-const FILM_RETENTION: FilmRetentionData[] = [
-  { filmId: 57, filmTitle: 'Oppenheimer', retention: [{ minute: 'Start', pct: 100 }, { minute: '10:00', pct: 94 }, { minute: '20:00', pct: 90 }, { minute: '30:00', pct: 85 }, { minute: '45:00', pct: 80 }, { minute: '60:00', pct: 74 }, { minute: '90:00', pct: 65 }, { minute: '120:00', pct: 58 }, { minute: 'End', pct: 55 }], avgWatchPct: 78, completionRate: 55, dropOffPoint: '25:00', avgWatchTime: '2h 12m' },
-  { filmId: 123, filmTitle: 'Inception', retention: [{ minute: 'Start', pct: 100 }, { minute: '5:00', pct: 96 }, { minute: '10:00', pct: 92 }, { minute: '20:00', pct: 85 }, { minute: '30:00', pct: 82 }, { minute: '45:00', pct: 78 }, { minute: '60:00', pct: 72 }, { minute: '90:00', pct: 65 }, { minute: 'End', pct: 62 }], avgWatchPct: 82, completionRate: 62, dropOffPoint: '15:00', avgWatchTime: '2h 05m' },
-  { filmId: 88, filmTitle: 'The Dark Knight', retention: [{ minute: 'Start', pct: 100 }, { minute: '5:00', pct: 95 }, { minute: '10:00', pct: 88 }, { minute: '20:00', pct: 80 }, { minute: '30:00', pct: 76 }, { minute: '45:00', pct: 70 }, { minute: '60:00', pct: 65 }, { minute: '90:00', pct: 56 }, { minute: 'End', pct: 50 }], avgWatchPct: 76, completionRate: 50, dropOffPoint: '22:00', avgWatchTime: '2h 08m' },
-  { filmId: 108, filmTitle: 'The Prestige', retention: [{ minute: 'Start', pct: 100 }, { minute: '5:00', pct: 94 }, { minute: '10:00', pct: 90 }, { minute: '20:00', pct: 86 }, { minute: '30:00', pct: 82 }, { minute: '45:00', pct: 78 }, { minute: '60:00', pct: 74 }, { minute: '90:00', pct: 68 }, { minute: 'End', pct: 65 }], avgWatchPct: 83, completionRate: 65, dropOffPoint: '14:00', avgWatchTime: '1h 40m' },
-];
-
-const COMPLETION_RATES = [
-  { film: 'Oppenheimer', rate: 78 }, { film: 'Inception', rate: 82 }, { film: 'The Dark Knight', rate: 76 },
-  { film: 'Interstellar', rate: 71 }, { film: 'Dunkirk', rate: 85 }, { film: 'Memento', rate: 80 },
-  { film: 'Batman Begins', rate: 74 }, { film: 'The Prestige', rate: 83 },
-  { film: 'The Dark Knight Rises', rate: 0 }, { film: 'Insomnia', rate: 0 },
-  { film: 'Following', rate: 0 }, { film: 'Tenet', rate: 0 },
-];
-
-const GEO_DATA = [
-  { country: 'Kenya', pct: 42, viewers: 11928 }, { country: 'Nigeria', pct: 28, viewers: 7952 },
-  { country: 'South Africa', pct: 15, viewers: 4260 }, { country: 'Ghana', pct: 8, viewers: 2272 },
-  { country: 'Tanzania', pct: 4, viewers: 1136 }, { country: 'Other', pct: 3, viewers: 852 },
-];
-
-const DEMO_DATA = [
-  { label: '18\u201324', pct: 38 }, { label: '25\u201334', pct: 42 }, { label: '35\u201344', pct: 15 }, { label: '45+', pct: 5 },
-];
-
-const DEVICE_DATA = [
-  { label: 'Mobile', pct: 58, icon: Smartphone }, { label: 'Web', pct: 28, icon: Monitor },
-  { label: 'Tablet', pct: 10, icon: Tablet }, { label: 'TV', pct: 4, icon: Monitor },
-];
-
-const INSIGHTS = [
-  { text: 'Writing: Non-linear narratives in Memento and Inception show 23% higher re-watch rates.', type: 'positive' as const },
-  { text: 'Cinematography: Oppenheimer\'s IMAX black-and-white sequences achieved 94% retention.', type: 'positive' as const },
-  { text: 'Audio: Tenet\'s sound mix was flagged for dialogue intelligibility. Centre-channel clarity must meet -16 LUFS standard.', type: 'warning' as const },
-  { text: 'Writing: The Dark Knight\'s structured three-act screenplay maintains 81% completion rate.', type: 'info' as const },
-];
-
-const PAYOUT_BREAKDOWN = { poolEarnings: 63000, rentalRevenue: 8400, refundAdjustments: -450, platformFees: -800, expectedDate: '15 July 2026' };
+let FILMS: CreatorFilm[] = [];
+const FILM_TIME_SERIES: FilmTimeSeries[] = [];
+const FILM_RETENTION: FilmRetentionData[] = [];
+let AGGREGATE_MONTHLY_VIEWS: number[] = [0, 0, 0, 0, 0, 0];
+let AGGREGATE_MONTHLY_EARNINGS: number[] = [0, 0, 0, 0, 0, 0];
+const COMPLETION_RATES: { film: string; rate: number }[] = [];
+const GEO_DATA: { country: string; pct: number; viewers: number }[] = [];
+const DEMO_DATA: { label: string; pct: number }[] = [];
+const DEVICE_DATA: { label: string; pct: number; icon: React.ComponentType<{ size?: number; color?: string }> }[] = [];
+const INSIGHTS: { text: string; type: 'positive' | 'warning' | 'info' }[] = [];
+let PAYOUT_BREAKDOWN = { poolEarnings: 0, rentalRevenue: 0, refundAdjustments: 0, platformFees: 0, expectedDate: '—' };
 const REVENUE_SHARE_DATA = { subscriptionCreator: 60, subscriptionPlatform: 40, rentalCreator: 90, rentalPlatform: 10 };
-const CALCULATOR_DEFAULTS = { monthlyPool: 2000000, totalPoints: 150000, yourPoints: 4720 };
-const POINTS_HISTORY = [{ month: 'Jan', points: 2120 }, { month: 'Feb', points: 2780 }, { month: 'Mar', points: 4120 }, { month: 'Apr', points: 3410 }, { month: 'May', points: 3890 }, { month: 'Jun', points: 4720 }];
-const CREATOR_POOL_DATA = { currentPool: 2000000, totalPlatformPoints: 150000, yourPoints: 4720 };
+const CREATOR_POOL_DATA = { currentPool: 0, totalPlatformPoints: 0, yourPoints: 0 };
 const STATUS_COLORS: Record<string, string> = { approved: '#6d001a', published: '#6d001a', submitted: '#6d001a', draft: '#666', rejected: '#c0392b' };
 const CLIP = { clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' } as const;
 
@@ -189,9 +144,11 @@ function MetricCard({ label, value, accent }: { label: string; value: string; ac
 
 function DashboardView({ onNavigate, onFilmSelect }: { onNavigate: (v: View) => void; onFilmSelect?: (f: CreatorFilm) => void }) {
   const [showCalc, setShowCalc] = useState(false);
-  const yourShare = CREATOR_POOL_DATA.yourPoints / CREATOR_POOL_DATA.totalPlatformPoints;
-  const estimatedEarnings = Math.round(yourShare * CREATOR_POOL_DATA.currentPool);
+  const poolAvailable = CREATOR_POOL_DATA.totalPlatformPoints > 0;
+  const yourShare = poolAvailable ? CREATOR_POOL_DATA.yourPoints / CREATOR_POOL_DATA.totalPlatformPoints : 0;
+  const estimatedEarnings = poolAvailable ? Math.round(yourShare * CREATOR_POOL_DATA.currentPool) : 0;
   const totalPayout = PAYOUT_BREAKDOWN.poolEarnings + PAYOUT_BREAKDOWN.rentalRevenue + PAYOUT_BREAKDOWN.refundAdjustments + PAYOUT_BREAKDOWN.platformFees;
+  const noPayout = totalPayout === 0 && PAYOUT_BREAKDOWN.expectedDate === '—';
 
   return (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
@@ -224,25 +181,33 @@ function DashboardView({ onNavigate, onFilmSelect }: { onNavigate: (v: View) => 
             <Award size={14} color="#6d001a" />
             <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600 }}>Creator Score &amp; Earnings</span>
           </div>
-          <div style={{ padding: '16px', background: 'rgba(109,0,26,0.06)', border: '1px solid rgba(109,0,26,0.15)', marginBottom: 20, textAlign: 'center' }}>
-            <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 4 }}>Creator Score</div>
-            <div style={{ fontSize: 36, fontWeight: 800, color: '#6d001a', letterSpacing: '-0.02em' }}>{CREATOR_POOL_DATA.yourPoints.toLocaleString()}</div>
-            <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)' }}>points this period</div>
-            <div style={{ marginTop: 8, padding: '5px 10px', background: 'rgba(109,0,26,0.08)', display: 'inline-block', fontSize: 10, color: '#B0C090', fontWeight: 600 }}>Top 12% of creators</div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-            {[
-              { label: 'Current Creator Pool', value: `KSh ${CREATOR_POOL_DATA.currentPool.toLocaleString()}` },
-              { label: 'Total Platform Points', value: CREATOR_POOL_DATA.totalPlatformPoints.toLocaleString() },
-              { label: 'Your Share', value: `${(yourShare * 100).toFixed(2)}%`, accent: true },
-              { label: 'Estimated Pool Earnings', value: `KSh ${estimatedEarnings.toLocaleString()}`, bold: true },
-            ].map(r => (
-              <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                <span style={{ fontSize: 12, color: '#C0C0C0' }}>{r.label}</span>
-                <span style={{ fontSize: 12, fontWeight: r.bold ? 800 : 600, color: r.accent ? '#6d001a' : '#F4EFE7' }}>{r.value}</span>
+          {poolAvailable ? (
+            <>
+              <div style={{ padding: '16px', background: 'rgba(109,0,26,0.06)', border: '1px solid rgba(109,0,26,0.15)', marginBottom: 20, textAlign: 'center' }}>
+                <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 4 }}>Creator Score</div>
+                <div style={{ fontSize: 36, fontWeight: 800, color: '#6d001a', letterSpacing: '-0.02em' }}>{CREATOR_POOL_DATA.yourPoints.toLocaleString()}</div>
+                <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)' }}>points this period</div>
+                <div style={{ marginTop: 8, padding: '5px 10px', background: 'rgba(109,0,26,0.08)', display: 'inline-block', fontSize: 10, color: '#B0C090', fontWeight: 600 }}>Top 12% of creators</div>
               </div>
-            ))}
-          </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+                {[
+                  { label: 'Current Creator Pool', value: `KSh ${CREATOR_POOL_DATA.currentPool.toLocaleString()}` },
+                  { label: 'Total Platform Points', value: CREATOR_POOL_DATA.totalPlatformPoints.toLocaleString() },
+                  { label: 'Your Share', value: `${(yourShare * 100).toFixed(2)}%`, accent: true },
+                  { label: 'Estimated Pool Earnings', value: `KSh ${estimatedEarnings.toLocaleString()}`, bold: true },
+                ].map(r => (
+                  <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                    <span style={{ fontSize: 12, color: '#C0C0C0' }}>{r.label}</span>
+                    <span style={{ fontSize: 12, fontWeight: r.bold ? 800 : 600, color: r.accent ? '#6d001a' : '#F4EFE7' }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div style={{ padding: '16px', background: 'rgba(109,0,26,0.06)', border: '1px solid rgba(109,0,26,0.15)', marginBottom: 20, textAlign: 'center' }}>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)', lineHeight: 1.6 }}>Creator Score pool calculations become available once your films are published and streaming.</div>
+            </div>
+          )}
           <button onClick={() => setShowCalc(!showCalc)}
             style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(109,0,26,0.7)', fontSize: 11, fontFamily: "'Inter', sans-serif", padding: 0 }}>
             <Info size={12} /> How is this calculated?
@@ -255,7 +220,13 @@ function DashboardView({ onNavigate, onFilmSelect }: { onNavigate: (v: View) => 
                 Your Points &divide; Total Platform Points &times; Creator Pool = Your Earnings
               </div>
               <div style={{ color: '#C0C0C0' }}>
-                {CREATOR_POOL_DATA.yourPoints.toLocaleString()} &divide; {CREATOR_POOL_DATA.totalPlatformPoints.toLocaleString()} &times; KSh {CREATOR_POOL_DATA.currentPool.toLocaleString()} = <strong style={{ color: '#F4EFE7' }}>KSh {estimatedEarnings.toLocaleString()}</strong>
+                {poolAvailable ? (
+                  <>
+                    {CREATOR_POOL_DATA.yourPoints.toLocaleString()} &divide; {CREATOR_POOL_DATA.totalPlatformPoints.toLocaleString()} &times; KSh {CREATOR_POOL_DATA.currentPool.toLocaleString()} = <strong style={{ color: '#F4EFE7' }}>KSh {estimatedEarnings.toLocaleString()}</strong>
+                  </>
+                ) : (
+                  'Your points and the creator pool will appear here once your films are published and streaming.'
+                )}
               </div>
             </div>
           )}
@@ -283,26 +254,37 @@ function DashboardView({ onNavigate, onFilmSelect }: { onNavigate: (v: View) => 
           </div>
           <div>
             <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 12 }}>Upcoming Payout</div>
-            <div style={{ padding: '14px 16px', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Creator Pool Earnings</span><span style={{ fontSize: 11, color: '#C0C0C0' }}>KSh {PAYOUT_BREAKDOWN.poolEarnings.toLocaleString()}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Rental Revenue</span><span style={{ fontSize: 11, color: '#C0C0C0' }}>KSh {PAYOUT_BREAKDOWN.rentalRevenue.toLocaleString()}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Refund Adjustments</span><span style={{ fontSize: 11, color: '#c0392b' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.refundAdjustments).toLocaleString()}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Platform Fees</span><span style={{ fontSize: 11, color: '#c0392b' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.platformFees).toLocaleString()}</span></div>
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 12, color: '#F4EFE7', fontWeight: 600 }}>Estimated Payout</span>
-                <div style={{ textAlign: 'right' }}>
-                  <span style={{ fontSize: 16, fontWeight: 800, color: '#6d001a' }}>KSh {totalPayout.toLocaleString()}</span>
-                  <div style={{ fontSize: 9, color: 'rgba(244,239,231,0.3)' }}>{PAYOUT_BREAKDOWN.expectedDate}</div>
+            {noPayout ? (
+              <div style={{ padding: '14px 16px', border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+                <div style={{ fontSize: 16, fontWeight: 800, color: '#6d001a' }}>KSh 0</div>
+                <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.4)', marginTop: 4 }}>No pending payout</div>
+              </div>
+            ) : (
+              <div style={{ padding: '14px 16px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Creator Pool Earnings</span><span style={{ fontSize: 11, color: '#C0C0C0' }}>KSh {PAYOUT_BREAKDOWN.poolEarnings.toLocaleString()}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Rental Revenue</span><span style={{ fontSize: 11, color: '#C0C0C0' }}>KSh {PAYOUT_BREAKDOWN.rentalRevenue.toLocaleString()}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Refund Adjustments</span><span style={{ fontSize: 11, color: '#c0392b' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.refundAdjustments).toLocaleString()}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}><span style={{ fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>Platform Fees</span><span style={{ fontSize: 11, color: '#c0392b' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.platformFees).toLocaleString()}</span></div>
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: '#F4EFE7', fontWeight: 600 }}>Estimated Payout</span>
+                  <div style={{ textAlign: 'right' }}>
+                    <span style={{ fontSize: 16, fontWeight: 800, color: '#6d001a' }}>KSh {totalPayout.toLocaleString()}</span>
+                    <div style={{ fontSize: 9, color: 'rgba(244,239,231,0.3)' }}>{PAYOUT_BREAKDOWN.expectedDate}</div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
 
       <SectionHeader label="Recent Films" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
-        {FILMS.map((film, i) => (
+        {FILMS.length === 0 ? (
+          <div style={{ padding: '28px 20px', background: '#1a1a1a', textAlign: 'center', fontSize: 12, color: 'rgba(244,239,231,0.5)' }}>
+            No films yet &mdash; upload your first film to see it here.
+          </div>
+        ) : FILMS.map((film, i) => (
           <div key={film.id} onClick={() => onFilmSelect?.(film)}
             style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 20px', background: '#1a1a1a', borderBottom: i < FILMS.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none', cursor: 'pointer', transition: 'background 0.15s' }}
             onMouseEnter={e => { e.currentTarget.style.background = 'rgba(109,0,26,0.04)'; }}
@@ -342,39 +324,52 @@ function FilmsView({ onUploadClick, onFilmSelect }: { onUploadClick: () => void;
           <Plus size={14} /> Upload New Film
         </button>
       </div>
-      <div style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', padding: '8px 14px', flex: 1, maxWidth: 360 }}>
-          <Search size={14} color="rgba(244,239,231,0.4)" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search films..." style={{ background: 'none', border: 'none', outline: 'none', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", width: '100%' }} />
-        </div>
-        <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.3)' }}>{filtered.length} of {FILMS.length}</div>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
-        {filtered.map((film, i) => (
-          <div key={film.id}>
-            <div onClick={() => onFilmSelect?.(film)}
-              style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '16px 20px', background: '#1a1a1a', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none', cursor: 'pointer', transition: 'background 0.15s' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(109,0,26,0.03)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#1a1a1a'; }}>
-              <div style={{ width: 40, height: 56, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.06)' }}>
-                <img src={film.poster} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#E0E0E0' }}>{film.title}</div>
-                <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.3)', marginTop: 2 }}>{film.year} &middot; {film.genre} &middot; {film.runtime}</div>
-              </div>
-              <StatusBadge status={film.status} />
-              {film.status === 'approved' && (
-                <div style={{ display: 'flex', gap: 20, textAlign: 'right' }}>
-                  <div><div style={{ fontSize: 9, letterSpacing: '0.08em', color: 'rgba(244,239,231,0.3)', textTransform: 'uppercase' }}>Views</div><div style={{ fontSize: 13, fontWeight: 600, color: '#C0C0C0' }}>{film.views.toLocaleString()}</div></div>
-                  <div><div style={{ fontSize: 9, letterSpacing: '0.08em', color: 'rgba(244,239,231,0.3)', textTransform: 'uppercase' }}>Earnings</div><div style={{ fontSize: 13, fontWeight: 600, color: '#6d001a' }}>KSh {film.earnings.toLocaleString()}</div></div>
-                </div>
-              )}
-              <ChevronRight size={14} color="rgba(244,239,231,0.2)" />
-            </div>
+      {FILMS.length === 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+          <div style={{ padding: '48px 24px', background: '#1a1a1a', textAlign: 'center' }}>
+            <div style={{ fontSize: 13, color: '#C0C0C0', marginBottom: 6 }}>No films yet. Upload your first film to get started.</div>
+            <button onClick={onUploadClick} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: '#6d001a', border: '1px solid #6d001a', color: '#F4EFE7', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Inter', sans-serif", ...CLIP }}>
+              <Plus size={14} /> Upload New Film
+            </button>
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <>
+          <div style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', padding: '8px 14px', flex: 1, maxWidth: 360 }}>
+              <Search size={14} color="rgba(244,239,231,0.4)" />
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search films..." style={{ background: 'none', border: 'none', outline: 'none', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", width: '100%' }} />
+            </div>
+            <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.3)' }}>{filtered.length} of {FILMS.length}</div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+            {filtered.map((film, i) => (
+              <div key={film.id}>
+                <div onClick={() => onFilmSelect?.(film)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '16px 20px', background: '#1a1a1a', borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none', cursor: 'pointer', transition: 'background 0.15s' }}
+                  onMouseEnter={e => { e.currentTarget.style.background = 'rgba(109,0,26,0.03)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = '#1a1a1a'; }}>
+                  <div style={{ width: 40, height: 56, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.06)' }}>
+                    <img src={film.poster} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#E0E0E0' }}>{film.title}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.3)', marginTop: 2 }}>{film.year} &middot; {film.genre} &middot; {film.runtime}</div>
+                  </div>
+                  <StatusBadge status={film.status} />
+                  {film.status === 'approved' && (
+                    <div style={{ display: 'flex', gap: 20, textAlign: 'right' }}>
+                      <div><div style={{ fontSize: 9, letterSpacing: '0.08em', color: 'rgba(244,239,231,0.3)', textTransform: 'uppercase' }}>Views</div><div style={{ fontSize: 13, fontWeight: 600, color: '#C0C0C0' }}>{film.views.toLocaleString()}</div></div>
+                      <div><div style={{ fontSize: 9, letterSpacing: '0.08em', color: 'rgba(244,239,231,0.3)', textTransform: 'uppercase' }}>Earnings</div><div style={{ fontSize: 13, fontWeight: 600, color: '#6d001a' }}>KSh {film.earnings.toLocaleString()}</div></div>
+                    </div>
+                  )}
+                  <ChevronRight size={14} color="rgba(244,239,231,0.2)" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -493,6 +488,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate }: { film: CreatorFilm; onB
       )}
 
       {tab === 'performance' && showTabs && (
+        ts ? (
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
             <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '20px' }}>
@@ -545,8 +541,12 @@ function FilmDetailView({ film, onBack, onFilmUpdate }: { film: CreatorFilm; onB
             </div>
           )}
         </div>
-      )}
-
+        ) : (
+        <div style={{ padding: '40px 24px', background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 13, color: '#C0C0C0', marginBottom: 6 }}>No viewing analytics available yet</div>
+          <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)' }}>Analytics will appear once your film is published and being watched.</div>
+        </div>
+        ))}
       {(!showTabs || tab === 'edit') && (
         <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px' }}>
           <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.6)', lineHeight: 1.7 }}>
@@ -697,8 +697,27 @@ function UploadView({ onBack }: { onBack: () => void }) {
 // ─── Analytics ─────────────────────────────────────────────────────────────────
 
 function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => void }) {
-  const [selectedFilmId, setSelectedFilmId] = useState(FILM_RETENTION[0].filmId);
-  const selected = FILM_RETENTION.find(r => r.filmId === selectedFilmId)!;
+  const [selectedFilmId, setSelectedFilmId] = useState<number | null>(FILM_RETENTION.length > 0 ? FILM_RETENTION[0].filmId : null);
+  const selected = selectedFilmId !== null ? FILM_RETENTION.find(r => r.filmId === selectedFilmId) : undefined;
+  const hasRetention = FILM_RETENTION.length > 0;
+  const hasAggregates = AGGREGATE_MONTHLY_VIEWS.some(v => v > 0) || AGGREGATE_MONTHLY_EARNINGS.some(v => v > 0);
+  const empty = !hasRetention && !hasAggregates;
+
+  if (empty) {
+    return (
+      <div style={{ position: 'relative', overflow: 'hidden' }}>
+        <GhostText text="DATA" right={-30} fontSize={90} />
+        <div style={{ marginBottom: 36 }}>
+          <SectionHeader label="Performance" />
+          <h1 style={{ margin: '0 0 4px', fontSize: 32, fontWeight: 800, color: '#F4EFE7', letterSpacing: '-0.02em', fontFamily: "'Syne', sans-serif" }}>Analytics</h1>
+          <p style={{ margin: 0, fontSize: 13, color: 'rgba(244,239,231,0.5)' }}>Detailed performance metrics across all films</p>
+        </div>
+        <div style={{ padding: '56px 24px', background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 13, color: '#C0C0C0', lineHeight: 1.6 }}>No analytics yet &mdash; data appears once your films are streaming and being watched.</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
@@ -740,30 +759,37 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
         </div>
       </div>
 
-      <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px', marginBottom: 32 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-          <TrendingUp size={14} color="#6d001a" />
-          <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600 }}>Audience Retention</span>
+      {selected ? (
+        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px', marginBottom: 32 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
+            <TrendingUp size={14} color="#6d001a" />
+            <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600 }}>Audience Retention</span>
+          </div>
+          <select value={selectedFilmId ?? undefined} onChange={e => setSelectedFilmId(Number(e.target.value))}
+            style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', cursor: 'pointer', marginBottom: 20 }}>
+            {FILM_RETENTION.map(r => <option key={r.filmId} value={r.filmId} style={{ color: '#111' }}>{r.filmTitle}</option>)}
+          </select>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 100, paddingTop: 8 }}>
+            {selected.retention.map((r, i) => (
+              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                <div style={{ width: '100%', height: `${r.pct}%`, background: r.pct >= 50 ? 'rgba(109,0,26,0.2)' : 'rgba(109,127,181,0.15)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 16 }}>
+            <MetricCard label="Avg Watch" value={`${selected.avgWatchPct}%`} />
+            <MetricCard label="Completion" value={`${selected.completionRate}%`} />
+            <MetricCard label="Drop-off" value={selected.dropOffPoint} accent="#c0392b" />
+            <MetricCard label="Watch Time" value={selected.avgWatchTime} />
+          </div>
         </div>
-        <select value={selectedFilmId} onChange={e => setSelectedFilmId(Number(e.target.value))}
-          style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', cursor: 'pointer', marginBottom: 20 }}>
-          {FILM_RETENTION.map(r => <option key={r.filmId} value={r.filmId} style={{ color: '#111' }}>{r.filmTitle}</option>)}
-        </select>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 100, paddingTop: 8 }}>
-          {selected.retention.map((r, i) => (
-            <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-              <div style={{ width: '100%', height: `${r.pct}%`, background: r.pct >= 50 ? 'rgba(109,0,26,0.2)' : 'rgba(109,127,181,0.15)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
-            </div>
-          ))}
+      ) : (
+        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px', marginBottom: 32, textAlign: 'center' }}>
+          <div style={{ fontSize: 13, color: '#C0C0C0' }}>No viewing analytics available yet</div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 16 }}>
-          <MetricCard label="Avg Watch" value={`${selected.avgWatchPct}%`} />
-          <MetricCard label="Completion" value={`${selected.completionRate}%`} />
-          <MetricCard label="Drop-off" value={selected.dropOffPoint} accent="#c0392b" />
-          <MetricCard label="Watch Time" value={selected.avgWatchTime} />
-        </div>
-      </div>
+      )}
 
+      {(COMPLETION_RATES.length > 0 || INSIGHTS.length > 0) && (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32, marginBottom: 32 }}>
         <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
@@ -792,7 +818,9 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
           ))}
         </div>
       </div>
+      )}
 
+      {(GEO_DATA.length > 0 || DEMO_DATA.length > 0 || DEVICE_DATA.length > 0) && (
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 32, marginBottom: 48 }}>
         <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
@@ -843,6 +871,7 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -850,11 +879,9 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
 // ─── Revenue ───────────────────────────────────────────────────────────────────
 
 function RevenueView() {
-  const calcShare = CALCULATOR_DEFAULTS.yourPoints / CALCULATOR_DEFAULTS.totalPoints;
-  const calcEstimated = Math.round(calcShare * CALCULATOR_DEFAULTS.monthlyPool);
-  const calcWith500More = Math.round(((CALCULATOR_DEFAULTS.yourPoints + 500) / CALCULATOR_DEFAULTS.totalPoints) * CALCULATOR_DEFAULTS.monthlyPool);
-  const calcWithGrowth = Math.round((CALCULATOR_DEFAULTS.yourPoints / CALCULATOR_DEFAULTS.totalPoints) * 2500000);
-  const maxPoints = Math.max(...POINTS_HISTORY.map(p => p.points));
+  const totalEarnings = AGGREGATE_MONTHLY_EARNINGS.reduce((a, b) => a + b, 0);
+  const noRevenue = totalEarnings === 0;
+  const currentMonthEarnings = AGGREGATE_MONTHLY_EARNINGS[5] || 0;
   const maxEarnings = Math.max(...AGGREGATE_MONTHLY_EARNINGS, 1);
 
   return (
@@ -867,9 +894,9 @@ function RevenueView() {
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 40 }}>
-        <StatCard icon={DollarSign} value={`KSh ${AGGREGATE_MONTHLY_EARNINGS[5].toLocaleString()}`} label="Current Month" sub="June 2025" accent="#6d001a" />
-        <StatCard icon={DollarSign} value={`KSh ${(AGGREGATE_MONTHLY_EARNINGS[5] - 1250).toLocaleString()}`} label="Upcoming Payout" sub="15 July 2026" accent="#6D7FB5" />
-        <StatCard icon={Award} value={`KSh ${(AGGREGATE_MONTHLY_EARNINGS.reduce((a, b) => a + b, 0) + 150000).toLocaleString()}`} label="Lifetime Earnings" sub="All time" />
+        <StatCard icon={DollarSign} value={`KSh ${currentMonthEarnings.toLocaleString()}`} label="Current Month" sub={noRevenue ? 'No revenue yet' : 'June 2025'} accent="#6d001a" />
+        <StatCard icon={DollarSign} value={`KSh ${currentMonthEarnings.toLocaleString()}`} label="Upcoming Payout" sub={noRevenue ? 'No pending payout' : '15 July 2026'} accent="#6D7FB5" />
+        <StatCard icon={Award} value={`KSh ${totalEarnings.toLocaleString()}`} label="Lifetime Earnings" sub={noRevenue ? 'No revenue yet' : 'All time'} />
         <StatCard icon={TrendingUp} value="60/40" label="Revenue Share" sub="Subscription: Creator/Platform" accent="#6d001a" />
       </div>
 
@@ -878,41 +905,8 @@ function RevenueView() {
           <Activity size={14} color="#6d001a" />
           <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600 }}>Revenue Calculator</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
-          <div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-              <div>
-                <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 6 }}>Current Creator Pool</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#F4EFE7', letterSpacing: '-0.01em' }}>KSh {CALCULATOR_DEFAULTS.monthlyPool.toLocaleString()}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 6 }}>Total Platform Points</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#F4EFE7', letterSpacing: '-0.01em' }}>{CALCULATOR_DEFAULTS.totalPoints.toLocaleString()}</div>
-              </div>
-              <div>
-                <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 6 }}>Your Current Points</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#6d001a', letterSpacing: '-0.01em' }}>{CALCULATOR_DEFAULTS.yourPoints.toLocaleString()}</div>
-              </div>
-            </div>
-          </div>
-          <div style={{ borderLeft: '1px solid rgba(255,255,255,0.06)', paddingLeft: 32 }}>
-            <div style={{ padding: '16px', background: 'rgba(109,0,26,0.06)', border: '1px solid rgba(109,0,26,0.15)', marginBottom: 16 }}>
-              <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 8 }}>Estimated Earnings</div>
-              <div style={{ fontSize: 28, fontWeight: 800, color: '#6d001a', letterSpacing: '-0.02em' }}>KSh {calcEstimated.toLocaleString()}</div>
-              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)' }}>Your share: {(calcShare * 100).toFixed(2)}%</div>
-            </div>
-            <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', marginBottom: 8 }}>What If</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <span style={{ fontSize: 12, color: '#C0C0C0' }}>+500 more points</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#F4EFE7' }}>KSh {calcWith500More.toLocaleString()}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 14px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <span style={{ fontSize: 12, color: '#C0C0C0' }}>Pool grows to KSh 2,500,000</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#F4EFE7' }}>KSh {calcWithGrowth.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
+        <div style={{ padding: '20px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
+          <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.5)', lineHeight: 1.6 }}>Pool and points become available once your films are published and streaming.</div>
         </div>
       </div>
 
@@ -922,27 +916,28 @@ function RevenueView() {
             <DollarSign size={14} color="#6d001a" />
             <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600 }}>Earnings History</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, paddingTop: 8 }}>
-            {AGGREGATE_MONTHLY_EARNINGS.map((v, i) => (
-              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: '100%', height: `${(v / maxEarnings) * 100}%`, background: i === AGGREGATE_MONTHLY_EARNINGS.length - 1 ? '#6d001a' : 'rgba(109,0,26,0.2)', borderRadius: '3px 3px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
-                <span style={{ fontSize: 8, color: 'rgba(244,239,231,0.3)' }}>{MONTHLY_LABELS[i]}</span>
-              </div>
-            ))}
-          </div>
+          {noRevenue ? (
+            <div style={{ textAlign: 'center', padding: '24px 16px' }}>
+              <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.5)' }}>No revenue yet &mdash; earnings appear once your films are streaming.</div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, paddingTop: 8 }}>
+              {AGGREGATE_MONTHLY_EARNINGS.map((v, i) => (
+                <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                  <div style={{ width: '100%', height: `${(v / maxEarnings) * 100}%`, background: i === AGGREGATE_MONTHLY_EARNINGS.length - 1 ? '#6d001a' : 'rgba(109,0,26,0.2)', borderRadius: '3px 3px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
+                  <span style={{ fontSize: 8, color: 'rgba(244,239,231,0.3)' }}>{MONTHLY_LABELS[i]}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
             <Award size={14} color="#6d001a" />
             <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600 }}>Points History</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, paddingTop: 8 }}>
-            {POINTS_HISTORY.map((p, i) => (
-              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: '100%', height: `${(p.points / maxPoints) * 100}%`, background: 'rgba(109,127,181,0.25)', borderRadius: '3px 3px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
-                <span style={{ fontSize: 8, color: 'rgba(244,239,231,0.3)' }}>{p.month}</span>
-              </div>
-            ))}
+          <div style={{ textAlign: 'center', padding: '24px 16px' }}>
+            <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.5)', lineHeight: 1.6 }}>Pool and points become available once your films are published and streaming.</div>
           </div>
         </div>
       </div>
@@ -996,6 +991,27 @@ export default function CreatorPage() {
       if (!user) { router.push('/auth'); return; }
       const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', user.id).single();
       if (profile?.role !== 'creator' && profile?.role !== 'admin') { router.push('/dashboard'); return; }
+      const { data: myFilms } = await supabase.from('films').select('*').eq('creator_id', user.id).order('created_at', { ascending: false }) as unknown as { data: FilmRow[] | null };
+      if (myFilms && myFilms.length > 0) {
+        FILMS = myFilms.map(f => ({
+          id: f.id,
+          title: f.title,
+          year: f.year || '—',
+          genre: Array.isArray(f.genres) ? f.genres.join(', ') : '—',
+          status: f.status,
+          visibility: f.visibility,
+          views: f.views || 0,
+          earnings: f.earnings || 0,
+          poster: f.poster_url || '/assets/images/portraits/placeholder.webp',
+          uploadDate: f.published_at ? new Date(f.published_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : (f.created_at ? new Date(f.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'),
+          runtime: f.runtime ? `${Math.floor(f.runtime / 60)}h ${f.runtime % 60}m` : '—',
+        }));
+        const totalViews = FILMS.reduce((s, film) => s + film.views, 0);
+        const totalEarnings = FILMS.reduce((s, film) => s + film.earnings, 0);
+        AGGREGATE_MONTHLY_VIEWS = [0, 0, 0, 0, 0, totalViews];
+        AGGREGATE_MONTHLY_EARNINGS = [0, 0, 0, 0, 0, totalEarnings];
+        PAYOUT_BREAKDOWN = { poolEarnings: totalEarnings, rentalRevenue: 0, refundAdjustments: 0, platformFees: 0, expectedDate: '—' };
+      }
       setAuthorized(true);
     })();
   }, [router]);

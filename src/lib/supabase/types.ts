@@ -11,9 +11,9 @@ export interface Database {
         Update: { display_name?: string; avatar_url?: string | null; role?: UserRole; bio?: string; mpesa_phone?: string; payout_method?: string; gender?: string; date_of_birth?: string; country?: string };
       };
       films: {
-        Row: { id: number; title: string; slug: string; year: string; genres: string[]; language: string | null; origin_country: string | null; tagline: string | null; synopsis: string | null; runtime: number | null; studio: string | null; movement: string | null; festivals: string[]; awards: string | null; mood: string[]; themes: string[]; craft: string[]; availability: string; rating: string | null; resolution: string | null; audio: string | null; poster_url: string | null; hero_url: string | null; landscape_poster_url: string | null; backdrop_urls: string[]; arthouse: boolean; film_type: string | null; filmmaker_notes: string | null; bts: string[]; original_title: string | null; movie_file_url: string | null; trailer_url: string | null; status: FilmStatus; visibility: FilmVisibility; views: number; earnings: number; creator_id: string | null; published_at: string | null; metadata: Record<string, unknown>; created_at: string; updated_at: string };
+        Row: { id: number; title: string; slug: string; year: string; genres: string[]; language: string | null; origin_country: string | null; tagline: string | null; synopsis: string | null; runtime: number | null; studio: string | null; movement: string | null; festivals: string[]; awards: string | null; mood: string[]; themes: string[]; craft: string[]; availability: string; rating: string | null; resolution: string | null; audio: string | null; poster_url: string | null; hero_url: string | null; landscape_poster_url: string | null; backdrop_urls: string[]; arthouse: boolean; film_type: string | null; filmmaker_notes: string | null; curator_note: string | null; bts: string[]; original_title: string | null; movie_file_url: string | null; trailer_url: string | null; status: FilmStatus; visibility: FilmVisibility; views: number; earnings: number; creator_id: string | null; published_at: string | null; metadata: Record<string, unknown>; created_at: string; updated_at: string };
         Insert: { title: string; slug: string; year?: string; status?: FilmStatus; visibility?: FilmVisibility; creator_id?: string | null; genres?: string[]; mood?: string[]; themes?: string[]; craft?: string[]; festivals?: string[]; bts?: string[]; backdrop_urls?: string[]; metadata?: Record<string, unknown> };
-        Update: { title?: string; slug?: string; year?: string; status?: FilmStatus; visibility?: FilmVisibility; views?: number; earnings?: number; genres?: string[]; synopsis?: string | null; poster_url?: string | null; hero_url?: string | null; metadata?: Record<string, unknown> };
+        Update: { title?: string; slug?: string; year?: string; status?: FilmStatus; visibility?: FilmVisibility; views?: number; earnings?: number; genres?: string[]; synopsis?: string | null; poster_url?: string | null; hero_url?: string | null; curator_note?: string | null; metadata?: Record<string, unknown> };
       };
       submissions: {
         Row: { id: number; film_id: number; submitter_id: string; reviewer_id: string | null; status: string; rejection_reason: string | null; rejection_notes: string | null; required_changes: string[]; reviewed_at: string | null; created_at: string; updated_at: string };
@@ -33,6 +33,11 @@ export interface Database {
       film_collections: {
         Row: { film_id: number; collection_id: number; position: number };
         Insert: { film_id: number; collection_id: number; position?: number };
+      };
+      editorial_sections: {
+        Row: { id: number; key: string; title: string; section_type: string; meta: Record<string, unknown>; film_ids: number[]; enabled: boolean; sort_order: number; created_at: string; updated_at: string };
+        Insert: { key: string; title: string; section_type?: string; meta?: Record<string, unknown>; film_ids?: number[]; enabled?: boolean; sort_order?: number };
+        Update: { key?: string; title?: string; section_type?: string; meta?: Record<string, unknown>; film_ids?: number[]; enabled?: boolean; sort_order?: number };
       };
       subscriptions: {
         Row: { id: string; user_id: string; stripe_subscription_id: string | null; mpesa_transaction_id: string | null; status: string; plan: string; amount: number; currency: string; current_period_start: string; current_period_end: string; created_at: string; updated_at: string };

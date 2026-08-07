@@ -4,27 +4,10 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { useWindowWidth } from '@/lib/data';
-import { getAllFilms } from '@/lib/films';
+import { getAllFilms, getCollections } from '@/lib/films';
 import { createClient } from '@/lib/supabase/client';
 import type { Film } from '@/lib/allFilms';
-
-interface Collection {
-  title: string; subtitle: string; description: string;
-  films: { portrait: string; title: string }[];
-}
-
-const SEED_TITLES = ['Parasite', 'The Lighthouse', 'Aftersun', 'La Haine', 'Interstellar', 'Pulp Fiction', 'The Godfather', 'Blade Runner 2049'];
-
-const COLLECTIONS: Collection[] = [
-  { title: 'French New Wave', subtitle: 'Cinema reborn', description: 'In the late 1950s and 60s, a generation of French filmmakers threw out the rulebook.', films: [{ portrait: '/assets/images/portraits/Breathless.webp', title: 'Breathless' }, { portrait: '/assets/images/portraits/The 400 Blows.webp', title: 'The 400 Blows' }, { portrait: '/assets/images/portraits/Cleo from 5 to 7.webp', title: 'Cleo from 5 to 7' }] },
-  { title: 'Italian Neorealism', subtitle: 'The world after war', description: 'In the rubble of WWII, Italian filmmakers turned their cameras to the streets.', films: [{ portrait: '/assets/images/portraits/Bicycle Thieves.webp', title: 'Bicycle Thieves' }, { portrait: '/assets/images/portraits/Rome, Open City.webp', title: 'Rome, Open City' }, { portrait: '/assets/images/portraits/La Strada.webp', title: 'La Strada' }] },
-  { title: 'Japanese New Wave', subtitle: 'Rebellion in every frame', description: 'Breaking from traditions, a new generation of Japanese directors exploded onto the scene.', films: [{ portrait: '/assets/images/portraits/Woman in the Dunes.webp', title: 'Woman in the Dunes' }, { portrait: '/assets/images/portraits/Hiroshima mon amour.webp', title: 'Hiroshima mon amour' }, { portrait: '/assets/images/portraits/Onibaba.webp', title: 'Onibaba' }] },
-  { title: 'Sci-Fi Visions', subtitle: 'Futures that feel real', description: 'Science fiction at its finest — about what it means to be human when the world transforms.', films: [{ portrait: '/assets/images/portraits/Arrival.webp', title: 'Arrival' }, { portrait: '/assets/images/portraits/Blade Runner 2049.webp', title: 'Blade Runner 2049' }, { portrait: '/assets/images/portraits/Interstellar.webp', title: 'Interstellar' }] },
-  { title: 'Crime & Punishment', subtitle: 'Justice is never clean', description: 'From detectives obsessing over clues to criminals haunted by their actions.', films: [{ portrait: '/assets/images/portraits/Se7en.webp', title: 'Se7en' }, { portrait: '/assets/images/portraits/Oldboy.webp', title: 'Oldboy' }, { portrait: '/assets/images/portraits/Heat.webp', title: 'Heat' }] },
-  { title: 'Modern Masterpieces', subtitle: 'The best of recent years', description: 'Films that have redefined what cinema can do in the 21st century.', films: [{ portrait: '/assets/images/portraits/Parasite.webp', title: 'Parasite' }, { portrait: '/assets/images/portraits/Everything Everywhere All at Once.webp', title: 'Everything Everywhere All at Once' }, { portrait: '/assets/images/portraits/The Lighthouse.webp', title: 'The Lighthouse' }] },
-  { title: 'Neon-Noir', subtitle: 'The city after dark', description: 'Neon-lit underworlds — cyberpunk, noir, and the shadows between.', films: [{ portrait: '/assets/images/portraits/Blade Runner 2049.webp', title: 'Blade Runner 2049' }, { portrait: '/assets/images/portraits/Drive.webp', title: 'Drive' }, { portrait: '/assets/images/portraits/The Batman.webp', title: 'The Batman' }] },
-  { title: 'Psychological Horror', subtitle: 'Fear in the mind', description: 'Horror that lives in the mind — dread, paranoia, and psychological collapse.', films: [{ portrait: '/assets/images/portraits/The Shining.webp', title: 'The Shining' }, { portrait: '/assets/images/portraits/Black Swan.webp', title: 'Black Swan' }, { portrait: '/assets/images/portraits/Get Out.webp', title: 'Get Out' }] },
-];
+import type { AppCollection } from '@/lib/films';
 
 export default function WatchlistPage() {
   const router = useRouter();
@@ -39,6 +22,7 @@ export default function WatchlistPage() {
   const [hoveredWL, setHoveredWL] = useState<number | null>(null);
   const [hoveredCol, setHoveredCol] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const [dbCollections, setDbCollections] = useState<AppCollection[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -69,19 +53,15 @@ export default function WatchlistPage() {
           } catch {}
         }
 
-        if (ids.length === 0) {
-          const seeded = SEED_TITLES.map(t => all.find(f => f.title.toLowerCase() === t.toLowerCase())).filter((f): f is Film => !!f);
-          if (seeded.length > 0) {
-            ids = seeded.map(f => f.id);
-            try { localStorage.setItem('arthouse_watchlist', JSON.stringify(seeded)); } catch {}
-          }
-        }
-
         setWatchlistFilmIds(ids);
       } catch {}
       setLoading(false);
     })();
   }, [supabase]);
+
+  useEffect(() => {
+    getCollections().then(cols => { if (cols) setDbCollections(cols); });
+  }, []);
 
   const drillFilms = watchlistFilmIds.map(id => films.find(f => f.id === id)).filter((f): f is Film => !!f);
   const top3Hero = drillFilms.slice(0, 3);
@@ -89,7 +69,7 @@ export default function WatchlistPage() {
   const gridCols = isMobile ? 'repeat(auto-fill, minmax(140px, 1fr))' : 'repeat(auto-fill, minmax(170px, 1fr))';
 
   const goToFilm = (film: Film) => router.push(`/film/${film.id}`);
-  const goToCollection = (name: string) => router.push(`/browse?collection=${encodeURIComponent(name)}`);
+  const goToCollection = (slug: string) => router.push(`/browse?collection=${encodeURIComponent(slug)}`);
 
   if (loading) {
     return (
@@ -180,8 +160,12 @@ export default function WatchlistPage() {
           <span style={{ fontSize: 11, letterSpacing: '0.16em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 700 }}>Arthouse Collections</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)', gap: isMobile ? 16 : 24 }}>
-          {COLLECTIONS.map((col, ci) => (
-            <div key={ci} onClick={() => goToCollection(col.title)} onMouseEnter={() => setHoveredCol(ci)} onMouseLeave={() => setHoveredCol(null)}
+          {dbCollections.length === 0 ? (
+            <div style={{ gridColumn: '1 / -1', padding: '48px 0', textAlign: 'center' }}>
+              <div style={{ fontSize: 14, color: 'rgba(244,239,231,0.3)', fontFamily: "'Inter', sans-serif", letterSpacing: '0.04em' }}>Collections coming soon.</div>
+            </div>
+          ) : dbCollections.map((col, ci) => (
+            <div key={col.id} onClick={() => goToCollection(col.slug)} onMouseEnter={() => setHoveredCol(ci)} onMouseLeave={() => setHoveredCol(null)}
               style={{ display: 'flex', gap: 20, padding: isMobile ? 16 : 24, background: '#161616', border: hoveredCol === ci ? '1px solid rgba(109,0,26,0.25)' : '1px solid rgba(109,0,26,0.06)', cursor: 'pointer', transition: 'border 0.25s, transform 0.25s', transform: hoveredCol === ci ? 'translateY(-3px)' : 'none' }}>
               <div style={{ flexShrink: 0, position: 'relative', width: isMobile ? 80 : 110, height: isMobile ? 120 : 165 }}>
                 {col.films.slice(0, 3).map((f, fi) => (
@@ -197,8 +181,8 @@ export default function WatchlistPage() {
                 ))}
               </div>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                <div style={{ fontSize: isMobile ? 13 : 16, fontWeight: 700, color: hoveredCol === ci ? '#6d001a' : '#E0E0E0', fontFamily: "'Syne', sans-serif", transition: 'color 0.2s', marginBottom: 2 }}>{col.title}</div>
-                <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>{col.subtitle}</div>
+                <div style={{ fontSize: isMobile ? 13 : 16, fontWeight: 700, color: hoveredCol === ci ? '#6d001a' : '#E0E0E0', fontFamily: "'Syne', sans-serif", transition: 'color 0.2s', marginBottom: 2 }}>{col.name}</div>
+                <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>{col.sort_mode === 'ranked' ? 'Ranked' : 'Curated'}</div>
                 <div style={{ fontSize: isMobile ? 11 : 12, color: 'rgba(244,239,231,0.45)', lineHeight: 1.5, fontFamily: "'Inter', sans-serif", fontWeight: 300 }}>{col.description}</div>
                 <div style={{ fontSize: 10, color: '#6d001a', marginTop: 8, fontWeight: 600 }}>→</div>
               </div>

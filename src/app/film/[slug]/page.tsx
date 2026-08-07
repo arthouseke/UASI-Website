@@ -9,8 +9,6 @@ import type { Film as FilmType } from '@/lib/allFilms';
 import { ICON_URL, useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 
-const PLACEHOLDER_NOTE = 'Arthouse curators selected this film for its artistic merit and cultural significance — a work that exemplifies the power of cinema to move, challenge, and inspire audiences across generations.';
-
 const formatRuntime = (m?: number): string => {
   if (!m) return '';
   const h = Math.floor(m / 60);
@@ -331,12 +329,16 @@ export default function FilmDetailPage() {
             </div>
             <p style={{ fontSize: 14, color: 'rgba(244,239,231,0.7)', lineHeight: 1.85, margin: '0 0 24px', maxWidth: 720 }}>{film.synopsis}</p>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-              <div style={{ width: 3, height: 24, background: '#6d001a' }} />
-              <span style={{ fontSize: 9, letterSpacing: '0.18em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 700 }}>Why This Film Matters</span>
-              <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(109,0,26,0.2), transparent)' }} />
-            </div>
-            <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.55)', lineHeight: 1.8, margin: '0 0 24px', fontStyle: 'italic', maxWidth: 720 }}>{PLACEHOLDER_NOTE}</p>
+            {film.curatorNote && (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+                  <div style={{ width: 3, height: 24, background: '#6d001a' }} />
+                  <span style={{ fontSize: 9, letterSpacing: '0.18em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 700 }}>Why This Film Matters</span>
+                  <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(109,0,26,0.2), transparent)' }} />
+                </div>
+                <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.55)', lineHeight: 1.8, margin: '0 0 24px', fontStyle: 'italic', maxWidth: 720 }}>{film.curatorNote}</p>
+              </>
+            )}
 
             {features.length > 0 && (
               <div style={{ marginBottom: 24 }}>

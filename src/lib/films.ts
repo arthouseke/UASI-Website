@@ -231,6 +231,8 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     hero: row.hero_url || '',
     synopsis: row.synopsis || '',
     arthouse: row.arthouse || false,
+    publishedAt: row.published_at || undefined,
+    curatorNote: row.curator_note || undefined,
     type: (row.film_type as Film['type']) || undefined,
     runtime: row.runtime || undefined,
     studio: row.studio || undefined,
@@ -377,6 +379,57 @@ export async function getCollections(): Promise<AppCollection[]> {
   }
 }
 
+export interface EditorialTheme { title: string; description: string; film_ids: number[] }
+
+export interface EditorialSection {
+  id: number;
+  key: string;
+  title: string;
+  section_type: 'row' | 'themes' | 'director';
+  meta: {
+    name?: string;
+    bio?: string;
+    portrait_url?: string;
+    stats?: string[];
+    themes?: EditorialTheme[];
+    [k: string]: unknown;
+  };
+  film_ids: number[];
+  enabled: boolean;
+  sort_order: number;
+  films: Film[];
+}
+
+let cachedSections: EditorialSection[] | null = null;
+
+export async function getEditorialSections(): Promise<EditorialSection[]> {
+  if (cachedSections) return cachedSections;
+  try {
+    const supabase = createClient();
+    const { data } = await (supabase.from('editorial_sections') as any)
+      .select('*')
+      .eq('enabled', true)
+      .order('sort_order') as { data: any[] | null };
+    if (data && data.length > 0) {
+      const allFilms = await getAllFilms();
+      const filmMap = new Map(allFilms.map(f => [f.id, f]));
+      cachedSections = data.map(row => ({
+        id: row.id,
+        key: row.key,
+        title: row.title,
+        section_type: (row.section_type === 'themes' || row.section_type === 'director' ? row.section_type : 'row'),
+        meta: row.meta || {},
+        film_ids: row.film_ids || [],
+        enabled: row.enabled,
+        sort_order: row.sort_order,
+        films: ((row.film_ids || []) as number[]).map(id => filmMap.get(id)).filter((f): f is Film => !!f),
+      }));
+      return cachedSections;
+    }
+  } catch {}
+  return [];
+}
+
 export async function searchFilms(query: string): Promise<Film[]> {
   if (!query.trim()) return getAllFilms();
   try {
@@ -416,4 +469,5 @@ export async function getSearchFilters() {
 export function clearCache() {
   cachedFilms = null;
   cachedCollections = null;
+  cachedSections = null;
 }

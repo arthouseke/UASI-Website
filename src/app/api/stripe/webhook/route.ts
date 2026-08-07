@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
       const session = event.data.object as any;
       const userId = session.metadata?.userId || session.client_reference_id;
       if (userId && session.subscription) {
-        const { createClient } = await import('@/lib/supabase/server');
-        const supabase = await createClient();
+        const { createServiceClient } = await import('@/lib/supabase/server');
+        const supabase = createServiceClient();
         await (supabase as any).from('subscriptions').upsert({
           user_id: userId,
           stripe_subscription_id: session.subscription,
@@ -39,8 +39,8 @@ export async function POST(req: NextRequest) {
 
     if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
       const sub = event.data.object as any;
-      const { createClient } = await import('@/lib/supabase/server');
-      const supabase = await createClient();
+      const { createServiceClient } = await import('@/lib/supabase/server');
+      const supabase = createServiceClient();
       await (supabase as any).from('subscriptions').update({
         status: sub.status === 'active' ? 'active' : sub.status === 'past_due' ? 'past_due' : 'canceled',
         current_period_end: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : undefined,

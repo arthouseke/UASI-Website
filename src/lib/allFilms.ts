@@ -25,6 +25,8 @@ export interface Film {
   hero: string;
   synopsis?: string;
   arthouse?: boolean;
+  publishedAt?: string;
+  curatorNote?: string;
   type?: 'Film' | 'Short' | 'Series' | 'Documentary';
   runtime?: number;
   studio?: string;

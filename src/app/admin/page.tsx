@@ -12,7 +12,7 @@ import { getAllFilms, clearCache } from '@/lib/films';
 import type { SortMode } from '@/lib/films';
 import type { Film as FilmType } from '@/lib/allFilms';
 
-type AdminTab = 'hero' | 'collections' | 'films' | 'creators' | 'originals' | 'first-draft';
+type AdminTab = 'hero' | 'collections' | 'homepage' | 'films' | 'creators' | 'originals' | 'first-draft';
 
 interface HeroSlide {
   id?: number;
@@ -66,6 +66,7 @@ interface FilmCollectionEntry {
 const TABS: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
   { key: 'hero', label: 'Hero & Landing', icon: <Star size={14} /> },
   { key: 'collections', label: 'Collections', icon: <Layout size={14} /> },
+  { key: 'homepage', label: 'Homepage Sections', icon: <Settings size={14} /> },
   { key: 'first-draft', label: 'The First Draft', icon: <FileText size={14} /> },
   { key: 'films', label: 'Films', icon: <Film size={14} /> },
   { key: 'creators', label: 'Creators', icon: <Users size={14} /> },
@@ -140,6 +141,7 @@ export default function AdminPage() {
     <>
       {activeTab === 'hero' && <HeroTab films={films} />}
       {activeTab === 'collections' && <CollectionsTab films={films} />}
+      {activeTab === 'homepage' && <HomepageTab films={films} />}
       {activeTab === 'first-draft' && <FirstDraftTab />}
       {activeTab === 'films' && <FilmsTab />}
       {activeTab === 'creators' && <CreatorsTab />}
@@ -1333,6 +1335,200 @@ function FilmSearchInput({ films, value, onChange, placeholder }: { films: FilmT
           ))}
           {filtered.length === 0 && <div style={{ padding: '12px', fontSize: 11, color: 'rgba(244,239,231,0.3)', textAlign: 'center' }}>No films found</div>}
         </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Homepage Sections Tab (editorial_sections) ───────────────────────────────
+
+interface SectionDraft {
+  id: number | null;
+  key: string;
+  title: string;
+  section_type: 'row' | 'themes' | 'director';
+  meta: any;
+  film_ids: number[];
+  enabled: boolean;
+  sort_order: number;
+}
+
+const sectionInput: React.CSSProperties = { width: '100%', maxWidth: 480, padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2, boxSizing: 'border-box' };
+const sectionTextarea: React.CSSProperties = { ...sectionInput, resize: 'vertical', lineHeight: 1.5, maxWidth: 480 };
+const miniInput: React.CSSProperties = { flex: 1, padding: '7px 10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 };
+
+function FilmPicker({ label, ids, onIds, films }: { label: string; ids: number[]; onIds: (ids: number[]) => void; films: FilmType[] }) {
+  return (
+    <div>
+      <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>{label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+        {ids.map(id => {
+          const f = films.find(x => x.id === id);
+          return (
+            <span key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(109,0,26,0.15)', border: '1px solid rgba(109,0,26,0.35)', padding: '4px 8px', fontSize: 11, color: '#F4EFE7', fontFamily: "'Inter', sans-serif", borderRadius: 2 }}>
+              {f?.title || `Film #${id}`}
+              <button onClick={() => onIds(ids.filter(x => x !== id))} title="Remove" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(244,239,231,0.4)', padding: 0, display: 'inline-flex' }}><X size={11} /></button>
+            </span>
+          );
+        })}
+        {ids.length === 0 && <span style={{ fontSize: 11, color: 'rgba(244,239,231,0.25)', fontFamily: "'Inter', sans-serif" }}>No films yet</span>}
+      </div>
+      <div style={{ maxWidth: 320 }}>
+        <FilmSearchInput films={films} value={null} onChange={(id) => { if (id && !ids.includes(id)) onIds([...ids, id]); }} placeholder="+ Add film" />
+      </div>
+    </div>
+  );
+}
+
+function ThemesEditor({ section, onChange, films }: { section: SectionDraft; onChange: (s: SectionDraft) => void; films: FilmType[] }) {
+  const themes: any[] = section.meta.themes || [];
+  const setThemes = (t: any[]) => onChange({ ...section, meta: { ...section.meta, themes: t } });
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        <span style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', fontFamily: "'Inter', sans-serif" }}>Themes (tabs)</span>
+        <button onClick={() => setThemes([...themes, { title: '', description: '', film_ids: [] }])} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: '1px dashed rgba(255,255,255,0.2)', color: 'rgba(244,239,231,0.6)', padding: '5px 10px', fontSize: 11, cursor: 'pointer', fontFamily: "'Inter', sans-serif", borderRadius: 2 }}><Plus size={11} /> Add theme</button>
+      </div>
+      {themes.map((t: any, i: number) => (
+        <div key={i} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 3, padding: 12, marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <input value={t.title || ''} onChange={e => setThemes(themes.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} placeholder="Theme title" style={miniInput} />
+            <button onClick={() => setThemes(themes.filter((_, j) => j !== i))} title="Remove theme" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(244,239,231,0.4)', display: 'inline-flex' }}><Trash2 size={13} /></button>
+          </div>
+          <textarea value={t.description || ''} onChange={e => setThemes(themes.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} placeholder="Theme description" rows={2} style={{ ...sectionTextarea, maxWidth: '100%' }} />
+          <div style={{ marginTop: 8 }}>
+            <FilmPicker label="Films" ids={t.film_ids || []} onIds={ids => setThemes(themes.map((x, j) => j === i ? { ...x, film_ids: ids } : x))} films={films} />
+          </div>
+        </div>
+      ))}
+      {themes.length === 0 && <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.3)', fontFamily: "'Inter', sans-serif" }}>No themes yet — add one to show the "Because You Connected" section.</div>}
+    </div>
+  );
+}
+
+function HomepageTab({ films }: { films: FilmType[] }) {
+  const [sections, setSections] = useState<SectionDraft[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [saved, setSaved] = useState(false);
+  const isMobile = useIsMobile();
+  const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
+
+  const patch = (key: string, upd: (s: SectionDraft) => SectionDraft) =>
+    setSections(prev => prev.map(s => s.key === key ? upd(s) : s));
+
+  useEffect(() => {
+    (async () => {
+      const supabase = await supabasePromise;
+      const { data } = await (supabase.from('editorial_sections') as any).select('*').order('sort_order');
+      if (data && data.length > 0) {
+        setSections(data.map((r: any) => ({
+          id: r.id,
+          key: r.key,
+          title: r.title,
+          section_type: (r.section_type === 'themes' || r.section_type === 'director' ? r.section_type : 'row'),
+          meta: r.meta || {},
+          film_ids: r.film_ids || [],
+          enabled: r.enabled,
+          sort_order: r.sort_order,
+        })));
+      }
+      setLoading(false);
+    })();
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    setErrorMsg('');
+    const supabase = await supabasePromise;
+    try {
+      for (const s of sections) {
+        const payload = { key: s.key, title: s.title, section_type: s.section_type, meta: s.meta, film_ids: s.film_ids, enabled: s.enabled, sort_order: s.sort_order };
+        if (s.id) {
+          const { error } = await (supabase.from('editorial_sections') as any).update(payload).eq('id', s.id);
+          if (error) throw error;
+        } else {
+          const { error } = await (supabase.from('editorial_sections') as any).insert(payload);
+          if (error) throw error;
+        }
+      }
+      clearCache();
+      setSaving(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (err: any) {
+      console.error('Failed to save sections:', err);
+      setErrorMsg(err?.message || 'Failed to save changes.');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={{ padding: isMobile ? '4px' : '24px 32px 40px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontSize: 18, fontFamily: "'Syne', sans-serif", fontWeight: 800, color: '#F4EFE7' }}>Homepage Sections</div>
+          <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)', fontFamily: "'Inter', sans-serif", marginTop: 2 }}>Editorial rails rendered on /dashboard, ordered by sort order</div>
+        </div>
+        <button onClick={save} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#6d001a', color: '#F4EFE7', border: 'none', padding: '9px 18px', fontFamily: "'Inter', sans-serif", fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+          <Save size={13} /> {saving ? 'Saving…' : saved ? 'Saved' : 'Save All'}
+        </button>
+      </div>
+      {errorMsg && <div style={{ padding: '10px 14px', background: 'rgba(109,0,26,0.15)', border: '1px solid rgba(109,0,26,0.4)', color: '#ff8a9a', fontSize: 12, fontFamily: "'Inter', sans-serif", marginBottom: 16 }}>{errorMsg}</div>}
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
+          <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite' }} />
+        </div>
+      ) : (
+        sections.map(s => (
+          <div key={s.key} style={{ background: '#141414', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 4, padding: 18, marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <div style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#6d001a', fontWeight: 700, fontFamily: "'Inter', sans-serif", marginBottom: 6 }}>{s.key} · {s.section_type}</div>
+                <input value={s.title} onChange={e => patch(s.key, x => ({ ...x, title: e.target.value }))} style={sectionInput} placeholder="Section title" />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 11, color: s.enabled ? '#6d001a' : 'rgba(244,239,231,0.3)', fontWeight: 700, fontFamily: "'Inter', sans-serif" }}>{s.enabled ? 'LIVE' : 'HIDDEN'}</span>
+                <button onClick={() => patch(s.key, x => ({ ...x, enabled: !x.enabled }))} title="Toggle" style={{ width: 36, height: 18, borderRadius: 9, border: 'none', cursor: 'pointer', background: s.enabled ? '#6d001a' : '#333', position: 'relative' }}>
+                  <span style={{ position: 'absolute', top: 2, left: s.enabled ? 18 : 2, width: 14, height: 14, borderRadius: '50%', background: '#F4EFE7', transition: 'left 0.15s' }} />
+                </button>
+              </div>
+            </div>
+
+            {s.section_type === 'row' && (
+              <FilmPicker label="Films in rail" ids={s.film_ids} onIds={ids => patch(s.key, x => ({ ...x, film_ids: ids }))} films={films} />
+            )}
+
+            {s.section_type === 'themes' && (
+              <ThemesEditor section={s} onChange={upd => patch(s.key, () => upd)} films={films} />
+            )}
+
+            {s.section_type === 'director' && (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                  <div>
+                    <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', fontFamily: "'Inter', sans-serif", marginBottom: 6 }}>Director name</div>
+                    <input value={s.meta.name || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, name: e.target.value } }))} style={sectionInput} placeholder="e.g. Christopher Nolan" />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', fontFamily: "'Inter', sans-serif", marginBottom: 6 }}>Stats (comma separated)</div>
+                    <input value={(s.meta.stats || []).join(', ')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, stats: e.target.value.split(',').map((v: string) => v.trim()).filter(Boolean) } }))} style={sectionInput} placeholder="12 Films, 25-Year Career" />
+                  </div>
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', fontFamily: "'Inter', sans-serif", marginBottom: 6 }}>Portrait URL</div>
+                  <input value={s.meta.portrait_url || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, portrait_url: e.target.value } }))} style={sectionInput} placeholder="/assets/images/directors/Christopher Nolan.webp" />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', fontFamily: "'Inter', sans-serif", marginBottom: 6 }}>Bio</div>
+                  <textarea value={s.meta.bio || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, bio: e.target.value } }))} rows={3} style={sectionTextarea} placeholder="Short editorial bio" />
+                </div>
+                <FilmPicker label="Featured films" ids={s.film_ids} onIds={ids => patch(s.key, x => ({ ...x, film_ids: ids }))} films={films} />
+              </>
+            )}
+          </div>
+        ))
       )}
     </div>
   );
