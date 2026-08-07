@@ -1,0 +1,202 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowLeft, Check, ChevronRight, Upload, Film, User, FileText } from 'lucide-react';
+import { useWindowWidth } from '@/lib/data';
+import { createClient } from '@/lib/supabase/client';
+
+const STEPS = [
+  { label: 'About You', icon: <User size={16} /> },
+  { label: 'Portfolio', icon: <Film size={16} /> },
+  { label: 'Statement', icon: <FileText size={16} /> },
+  { label: 'Review', icon: <Check size={16} /> },
+];
+
+export default function BecomeACreatorPage() {
+  const router = useRouter();
+  const w = useWindowWidth();
+  const isMobile = w < 768;
+  const [step, setStep] = useState(0);
+  const [applied, setApplied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [bio, setBio] = useState('');
+  const [portfolioLink, setPortfolioLink] = useState('');
+  const [statement, setStatement] = useState('');
+  const [agreed, setAgreed] = useState(false);
+
+  const canNext = step === 0 ? name && email : step === 1 ? portfolioLink : step === 2 ? statement : true;
+
+  if (applied) {
+    return (
+      <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: '#111111', color: '#F4EFE7', fontFamily: "'Inter', sans-serif" }}>
+        <div style={{ margin: 'auto', textAlign: 'center', padding: '0 24px' }}>
+          <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(109,0,26,0.15)', border: '2px solid #6d001a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
+            <Check size={28} color="#6d001a" />
+          </div>
+          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 32, margin: '0 0 12px' }}>Application Submitted</h1>
+          <p style={{ fontSize: 14, color: 'rgba(244,239,231,0.5)', maxWidth: 440, margin: '0 auto 32px', lineHeight: 1.7 }}>
+            Thank you for applying to become an Arthouse creator. Our curation team will review your application and get back to you within 5–7 business days.
+          </p>
+          <Link href="/dashboard"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#6d001a', border: '1px solid #6d001a', padding: '12px 28px', textDecoration: 'none', fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#F4EFE7', textTransform: 'uppercase' }}>
+            Back to Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: '#111111', color: '#F4EFE7', fontFamily: "'Inter', sans-serif" }}>
+      {/* Left Panel */}
+      <div style={{ width: isMobile ? '100%' : 400, display: 'flex', flexDirection: 'column', padding: isMobile ? '24px' : '48px', borderRight: isMobile ? 'none' : '1px solid rgba(109,0,26,0.1)' }}>
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'rgba(244,239,231,0.4)', textDecoration: 'none', marginBottom: 40 }}>
+          <ArrowLeft size={14} /> Back
+        </Link>
+
+        <div style={{ marginBottom: 32 }}>
+          <div style={{ fontSize: 9, letterSpacing: '0.22em', color: '#6d001a', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>Become a Creator</div>
+          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : 36, lineHeight: 0.95, letterSpacing: '-0.03em', margin: '0 0 12px', color: '#F4EFE7' }}>Join Arthouse Studio</h1>
+          <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.45)', lineHeight: 1.7, maxWidth: 340 }}>
+            Share your films with a curated audience that values independent cinema. Get discovered, earn revenue, and join a community of filmmakers.
+          </p>
+        </div>
+
+        {/* Step Progress */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {STEPS.map((s, i) => {
+            const active = step === i;
+            const done = step > i;
+            return (
+              <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: done ? 'rgba(109,0,26,0.08)' : active ? 'rgba(109,0,26,0.05)' : 'transparent', borderLeft: active ? '3px solid #6d001a' : done ? '3px solid rgba(109,0,26,0.3)' : '3px solid transparent' }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: done ? '#6d001a' : active ? 'rgba(109,0,26,0.2)' : 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: done ? '#F4EFE7' : active ? '#6d001a' : 'rgba(244,239,231,0.3)' }}>
+                  {done ? <Check size={12} /> : s.icon}
+                </div>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: active || done ? 600 : 400, color: active || done ? '#F4EFE7' : 'rgba(244,239,231,0.35)' }}>{s.label}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Right Panel — Form */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: isMobile ? '24px' : '48px 64px', maxWidth: 560 }}>
+        {step === 0 && (
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#F4EFE7', marginBottom: 24 }}>About You</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Full Name</label>
+                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your full name"
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none' }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Email</label>
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com"
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none' }} />
+              </div>
+              <div>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Bio</label>
+                <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} placeholder="Tell us about yourself as a filmmaker..."
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', resize: 'vertical' }} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#F4EFE7', marginBottom: 24 }}>Portfolio</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Portfolio Link</label>
+                <input type="url" value={portfolioLink} onChange={e => setPortfolioLink(e.target.value)} placeholder="https://vimeo.com/your-portfolio"
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none' }} />
+              </div>
+              <div style={{ border: '2px dashed rgba(109,0,26,0.2)', padding: '40px 24px', textAlign: 'center' }}>
+                <Upload size={24} color="rgba(109,0,26,0.3)" style={{ marginBottom: 8 }} />
+                <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.4)', marginBottom: 4 }}>Upload sample work (optional)</div>
+                <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.2)' }}>Max 3 files · 500MB each</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#F4EFE7', marginBottom: 24 }}>Filmmaker Statement</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Why do you want to join Arthouse?</label>
+                <textarea value={statement} onChange={e => setStatement(e.target.value)} rows={6} placeholder="Tell us about your vision, your influences, and what kind of films you make..."
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', resize: 'vertical' }} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#F4EFE7', marginBottom: 24 }}>Review & Submit</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: 20 }}>
+              {[
+                { label: 'Name', value: name },
+                { label: 'Email', value: email },
+                { label: 'Bio', value: bio || '—' },
+                { label: 'Portfolio', value: portfolioLink || '—' },
+              ].map(item => (
+                <div key={item.label} style={{ display: 'flex', gap: 12 }}>
+                  <span style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.3)', textTransform: 'uppercase', minWidth: 80, flexShrink: 0 }}>{item.label}</span>
+                  <span style={{ fontSize: 12, color: 'rgba(244,239,231,0.7)' }}>{item.value}</span>
+                </div>
+              ))}
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 11, color: 'rgba(244,239,231,0.5)' }}>
+              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ accentColor: '#6d001a' }} />
+              I confirm that all information provided is accurate and that I have the rights to any work I submit.
+            </label>
+          </div>
+        )}
+
+        {/* Navigation Buttons */}
+        <div style={{ display: 'flex', gap: 12, marginTop: 32 }}>
+          {step > 0 && (
+            <button onClick={() => setStep(s => s - 1)}
+              style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(244,239,231,0.6)', textTransform: 'uppercase' }}>
+              Back
+            </button>
+          )}
+          <button
+            onClick={async () => {
+              if (step < 3) setStep(s => s + 1);
+              else {
+                setSubmitting(true);
+                try {
+                  const supabase = createClient();
+                  const { data: { user } } = await supabase.auth.getUser();
+                  if (user) {
+                    await (supabase.from('creator_applications') as any).insert({
+                      user_id: user.id, name, email: email || user.email, bio, portfolio: portfolioLink, statement,
+                    });
+                  }
+                  setApplied(true);
+                } catch {}
+                setSubmitting(false);
+              }
+            }}
+            disabled={!canNext || (step === 3 && !agreed)}
+            style={{ flex: 1, padding: '10px 24px', background: (canNext && (step < 3 || agreed)) ? '#6d001a' : 'rgba(109,0,26,0.3)', border: '1px solid', borderColor: (canNext && (step < 3 || agreed)) ? '#6d001a' : 'rgba(109,0,26,0.2)', cursor: (canNext && (step < 3 || agreed)) ? 'pointer' : 'not-allowed', fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: (canNext && (step < 3 || agreed)) ? '#F4EFE7' : 'rgba(244,239,231,0.3)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            {step < 3 ? <>Next <ChevronRight size={12} /></> : submitting ? 'Submitting...' : 'Submit Application'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

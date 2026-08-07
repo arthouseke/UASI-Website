@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --accent: #6d001a;
+  --bg: #111111;
+  --text: #F4EFE7;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-accent: #6d001a;
+  --color-bg: #111111;
+  --color-text: #F4EFE7;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Syne", ui-sans-serif, system-ui, sans-serif;
+
+  --animate-spin: spin 1s linear infinite;
+  --animate-typewriter: typewriter 0.9s step-end infinite;
+  --animate-progress-bar: progress-bar 3s ease-in-out infinite;
+  --animate-ghost-fade: ghost-fade 6s ease-in-out infinite;
+  --animate-nav-slide-in: nav-slide-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  --animate-page-fade-in: page-fade-in 0.35s ease forwards;
+  --animate-fade-up: fade-up 0.6s ease forwards;
+  --animate-diamond-osc: diamond-osc 3s ease-in-out infinite;
+  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
+  --animate-scroll-strip: scroll-strip 30s linear infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes typewriter { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes progress-bar { 0% { width: 0%; } 100% { width: 100%; } }
+@keyframes ghost-fade { 0%, 100% { opacity: 0.03; } 50% { opacity: 0.07; } }
+@keyframes nav-slide-in { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes page-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes diamond-osc { 0%, 100% { transform: rotate(43deg); } 50% { transform: rotate(47deg); } }
+@keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(109,0,26,0.4); } 50% { box-shadow: 0 0 14px 2px rgba(109,0,26,0.2); } }
+@keyframes scroll-strip { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+* { box-sizing: border-box; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
 }
+
+.page-fade { animation: page-fade-in 0.35s ease forwards; }
+
+.nav-item {
+  position: relative;
+  transition: color 0.2s ease;
+  white-space: nowrap;
+}
+.nav-item::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.nav-item:hover::after { width: 100%; }
+.nav-item:hover { color: var(--accent); }
+
+.mobile-nav-drawer { animation: nav-slide-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+.try-free-btn { transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease; }
+.try-free-btn:hover { background-color: #6d001a; box-shadow: 0 0 20px rgba(138,154,91,0.4); transform: translateY(-1px); }
+.try-free-btn:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.login-btn { transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease; }
+.login-btn:hover { border-color: rgba(244,239,231,0.55) !important; background: rgba(244,239,231,0.06); }
+.login-btn:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.header-logo { filter: drop-shadow(0 1px 3px rgba(109,0,26,0.08)); transition: filter 0.35s ease; cursor: pointer; }
+.header-logo:hover { filter: drop-shadow(0 0 20px rgba(109,0,26,0.4)); }
+
+.footer-logo { filter: drop-shadow(0 2px 6px rgba(109,0,26,0.2)); transition: filter 0.35s ease; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(109,0,26,0.4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(109,0,26,0.6); }
