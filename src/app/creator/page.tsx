@@ -982,6 +982,26 @@ function SettingsView() {
 export default function CreatorPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState(false);
+  const w = useWindowWidth();
+  const isMobile = w < 1024;
+  const [view, setView] = useState<View>('dashboard');
+  const [selectedFilm, setSelectedFilm] = useState<CreatorFilm | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleNavigate = (v: View) => { setView(v); setSelectedFilm(null); if (isMobile) setSidebarOpen(false); };
+
+  const handleFilmSelect = (film: CreatorFilm) => setSelectedFilm(film);
+
+  const handleFilmUpdate = useCallback((id: number, updates: Partial<CreatorFilm>) => {
+    const idx = FILMS.findIndex(f => f.id === id);
+    if (idx >= 0) Object.assign(FILMS[idx], updates);
+  }, []);
+
+  const handleSignOut = async () => {
+    const { createClient } = await import('@/lib/supabase/client');
+    await createClient().auth.signOut();
+    router.push('/');
+  };
 
   useEffect(() => {
     (async () => {
@@ -1021,27 +1041,6 @@ export default function CreatorPage() {
       <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite' }} />
     </div>;
   }
-
-  const w = useWindowWidth();
-  const isMobile = w < 1024;
-  const [view, setView] = useState<View>('dashboard');
-  const [selectedFilm, setSelectedFilm] = useState<CreatorFilm | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const handleNavigate = (v: View) => { setView(v); setSelectedFilm(null); if (isMobile) setSidebarOpen(false); };
-
-  const handleFilmSelect = (film: CreatorFilm) => setSelectedFilm(film);
-
-  const handleFilmUpdate = useCallback((id: number, updates: Partial<CreatorFilm>) => {
-    const idx = FILMS.findIndex(f => f.id === id);
-    if (idx >= 0) Object.assign(FILMS[idx], updates);
-  }, []);
-
-  const handleSignOut = async () => {
-    const { createClient } = await import('@/lib/supabase/client');
-    await createClient().auth.signOut();
-    router.push('/');
-  };
 
   return (
     <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', fontFamily: "'Inter', sans-serif", background: '#111111' }}>
