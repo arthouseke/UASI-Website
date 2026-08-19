@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { ALL_FILMS as FALLBACK } from '@/lib/allFilms';
 import type { Film, FilmCrewMember, FilmCastMember } from '@/lib/allFilms';
+import type { ExtraItem } from '@/lib/media';
 import type { Database } from '@/lib/supabase/types';
 
 type FilmRow = Database['public']['Tables']['films']['Row'];
@@ -216,6 +217,9 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     .map(c => ({ person: c.people?.name || 'Unknown', character: c.character_name || undefined, photoUrl: c.people?.photo_url || undefined } as FilmCastMember));
   const director = crew.filter(c => c.role === 'Director').map(c => c.person).join(', ');
   const screenwriters = crew.filter(c => c.role === 'Screenwriter').map(c => c.person).join(', ');
+  const fallbackFrames = row.hero_url ? [row.hero_url] : [];
+  const frames = Array.isArray(row.frames) && row.frames.length > 0 ? row.frames : fallbackFrames;
+  const activeFrameIndex = frames.length > 0 ? Math.min(Math.max(row.active_frame_index ?? 0, 0), frames.length - 1) : 0;
   return {
     id: row.id,
     title: row.title,
@@ -223,12 +227,13 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     year: row.year,
     director,
     screenwriters,
+    status: row.status,
     genres: row.genres || [],
     language: row.language || 'English',
     originCountry: row.origin_country || '',
     tagline: row.tagline || '',
     portrait: row.poster_url || '',
-    hero: row.hero_url || '',
+    hero: frames[activeFrameIndex] || row.hero_url || '',
     synopsis: row.synopsis || '',
     arthouse: row.arthouse || false,
     publishedAt: row.published_at || undefined,
@@ -248,8 +253,15 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     audio: row.audio || undefined,
     trailerUrl: row.trailer_url || undefined,
     videoUrl: (row as any).video_url || row.movie_file_url || undefined,
+    subtitles: ((row as any).metadata?.subtitles as { lang: string; label: string; url: string }[] | undefined) ?? undefined,
     filmmakerNotes: row.filmmaker_notes || undefined,
     bts: row.bts || [],
+    portraitPromo: row.poster_promo_url || undefined,
+    landscapeArtwork: row.landscape_poster_url || undefined,
+    landscapePromo: row.landscape_promo_url || undefined,
+    frames,
+    activeFrameIndex,
+    extras: Array.isArray(row.extras) ? (row.extras as ExtraItem[]) : ((row as any).extras ? JSON.parse((row as any).extras) as ExtraItem[] : []),
     crew: ensureArray(crew),
     cast: ensureArray(cast),
   };
@@ -301,6 +313,21 @@ export async function getFilmBySlug(slug: string): Promise<Film | null> {
   } catch {}
   const fallback = FALLBACK.find(f => String(f.id) === slug);
   return fallback ? enrichFallback(fallback) : null;
+}
+
+// All films including drafts/submitted ones — scoped to the admin tab only.
+// The admin anon-key client reads every row via the "Films admin all" policy,
+// so this is safe to call from the admin UI. Never used on public pages.
+export async function getAdminFilms(): Promise<Film[]> {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from('films')
+      .select(FILM_QUERY)
+      .order('id') as unknown as { data: FilmWithJoins[] | null };
+    if (data && data.length > 0) return data.map(mapRowToFilm);
+  } catch {}
+  return [];
 }
 
 export async function getFilmsByTitles(titles: string[]): Promise<Film[]> {

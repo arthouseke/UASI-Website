@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { ALL_FILMS } from '@/lib/allFilms';
 import { useWindowWidth } from '@/lib/data';
+import FilmWizard from '@/components/wizard/FilmWizard';
+import { createClient } from '@/lib/supabase/client';
 
 type View = 'dashboard' | 'films' | 'upload' | 'analytics' | 'revenue' | 'settings';
 type FilmStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'published';
@@ -376,8 +378,11 @@ function FilmsView({ onUploadClick, onFilmSelect }: { onUploadClick: () => void;
 
 // ─── Film Detail ───────────────────────────────────────────────────────────────
 
-function FilmDetailView({ film, onBack, onFilmUpdate }: { film: CreatorFilm; onBack: () => void; onFilmUpdate?: (id: number, updates: Partial<CreatorFilm>) => void }) {
-  const [tab, setTab] = useState<'performance' | 'edit'>('performance');
+function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityChange }: {
+  film: CreatorFilm; onBack: () => void; onFilmUpdate?: (id: number, updates: Partial<CreatorFilm>) => void;
+  onFilmSaved: (id: number, title: string) => void; onVisibilityChange: (id: number, visibility: FilmVisibility) => void;
+}) {
+  const [tab, setTab] = useState<'performance' | 'edit'>(film.status !== 'draft' && film.status !== 'rejected' ? 'performance' : 'edit');
   const [appealMode, setAppealMode] = useState<'reupload' | 'message' | null>(null);
   const [appealMessage, setAppealMessage] = useState('');
   const ts = FILM_TIME_SERIES.find(f => f.filmId === film.id);
@@ -407,7 +412,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate }: { film: CreatorFilm; onB
           <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.4)', marginBottom: 8 }}>{film.genre} &middot; {film.runtime}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <StatusBadge status={film.status} />
-            <select value={film.visibility} onChange={e => onFilmUpdate?.(film.id, { visibility: e.target.value as FilmVisibility })}
+            <select value={film.visibility} onChange={e => onVisibilityChange(film.id, e.target.value as FilmVisibility)}
               style={{ padding: '4px 8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#F4EFE7', fontSize: 10, fontFamily: "'Inter', sans-serif", cursor: 'pointer', outline: 'none' }}>
               <option value="public" style={{ color: '#111' }}>Public</option>
               <option value="private" style={{ color: '#111' }}>Private</option>
@@ -547,17 +552,8 @@ function FilmDetailView({ film, onBack, onFilmUpdate }: { film: CreatorFilm; onB
           <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.4)' }}>Analytics will appear once your film is published and being watched.</div>
         </div>
         ))}
-      {(!showTabs || tab === 'edit') && (
-        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', padding: '28px' }}>
-          <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.6)', lineHeight: 1.7 }}>
-            <strong style={{ color: '#F4EFE7' }}>Film Details</strong><br />
-            Title: {film.title}<br />
-            Year: {film.year} &middot; Genre: {film.genre} &middot; Runtime: {film.runtime}<br />
-            Status: {film.status} &middot; Visibility: {film.visibility}<br />
-            {film.uploadDate !== '\u2014' && <>Uploaded: {film.uploadDate}</>}
-            {film.status === 'approved' && <><br />Views: {film.views.toLocaleString()} &middot; Earnings: KSh {film.earnings.toLocaleString()}</>}
-          </div>
-        </div>
+      {tab === 'edit' && (
+        <FilmWizard mode="creator" filmId={film.id} onPublished={onFilmSaved} />
       )}
     </div>
   );
@@ -566,132 +562,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate }: { film: CreatorFilm; onB
 // ─── Upload ────────────────────────────────────────────────────────────────────
 
 function UploadView({ onBack }: { onBack: () => void }) {
-  const [title, setTitle] = useState('');
-  const [year, setYear] = useState('');
-  const [synopsis, setSynopsis] = useState('');
-  const [synopsisTouched, setSynopsisTouched] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState(false);
-  const [error, setError] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  if (uploaded) {
-    return (
-      <div style={{ maxWidth: 600, margin: '80px auto', textAlign: 'center' }}>
-        <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#6d001a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
-          <Check size={28} color="#fff" strokeWidth={2.5} />
-        </div>
-        <h2 style={{ fontSize: 24, fontWeight: 800, color: '#F4EFE7', marginBottom: 12 }}>Film Submitted for Review</h2>
-        <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.5)', lineHeight: 1.7, marginBottom: 32, maxWidth: 400, margin: '0 auto' }}>
-          <strong style={{ color: '#C0C0C0' }}>{title}</strong> is now in the moderation queue. The editorial team will review it within 14 working days.
-        </p>
-        <button onClick={onBack} style={{ padding: '12px 28px', background: 'transparent', border: '1px solid rgba(109,0,26,0.4)', color: '#6d001a', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', ...CLIP }}>
-          Back to Dashboard
-        </button>
-      </div>
-    );
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (selected && selected.size > 10 * 1024 * 1024 * 1024) { setError('File exceeds 10GB limit'); return; }
-    setFile(selected || null);
-    setError('');
-  };
-
-  const handleSubmit = async () => {
-    if (!title || !file) return;
-    setUploading(true);
-    setError('');
-    try {
-      const supabase = (await import('@/lib/supabase/client')).createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setError('You must be logged in'); setUploading(false); return; }
-
-      // 1. Upload video to storage
-      const ext = file.name.split('.').pop();
-      const filePath = `${user.id}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage.from('films').upload(filePath, file);
-      if (uploadError) { setError(uploadError.message); setUploading(false); return; }
-
-      const { data: { publicUrl } } = supabase.storage.from('films').getPublicUrl(filePath);
-
-      // 2. Create film record
-      const { data: film, error: filmError } = await (supabase.from('films') as any).insert({
-        title, year, synopsis: synopsis || null,
-        video_url: publicUrl,
-        status: 'pending',
-      }).select('id').single();
-
-      if (filmError || !film) { setError(filmError?.message || 'Failed to create film'); setUploading(false); return; }
-
-      // 3. Create submission record
-      const { error: subError } = await (supabase.from('submissions') as any).insert({
-        film_id: film.id,
-        submitter_id: user.id,
-        status: 'pending',
-      });
-
-      if (subError) { setError(subError.message); setUploading(false); return; }
-
-      setUploaded(true);
-    } catch (err: any) {
-      setError(err?.message || 'Upload failed');
-    }
-    setUploading(false);
-  };
-
-  const ready = title && file;
-
-  return (
-    <div style={{ position: 'relative', overflow: 'hidden' }}>
-      <GhostText text="SUBMIT" right={-20} fontSize={90} />
-      <div style={{ marginBottom: 36 }}>
-        <SectionHeader label="Distribution" />
-        <h1 style={{ margin: '0 0 4px', fontSize: 32, fontWeight: 800, color: '#F4EFE7', letterSpacing: '-0.02em', fontFamily: "'Syne', sans-serif" }}>Upload Film</h1>
-        <p style={{ margin: 0, fontSize: 13, color: 'rgba(244,239,231,0.5)' }}>Submit your film for distribution</p>
-      </div>
-      <input ref={fileRef} type="file" accept="video/mp4,video/webm,video/quicktime" style={{ display: 'none' }} onChange={handleFileChange} />
-      <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${file ? 'rgba(109,0,26,0.5)' : 'rgba(109,0,26,0.25)'}`, padding: '60px 40px', textAlign: 'center', marginBottom: 24, cursor: 'pointer' }}>
-        <Upload size={32} color="rgba(109,0,26,0.4)" style={{ marginBottom: 12 }} />
-        {file ? (
-          <div>
-            <div style={{ fontSize: 13, color: '#C0C0C0', marginBottom: 4 }}>{file.name}</div>
-            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>{(file.size / (1024 * 1024 * 1024)).toFixed(2)} GB</div>
-          </div>
-        ) : (
-          <>
-            <div style={{ fontSize: 14, color: 'rgba(244,239,231,0.5)', marginBottom: 8 }}>Drop your film file here or click to browse</div>
-            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.2)' }}>Supports MP4, WebM, MOV &middot; Max 10GB</div>
-          </>
-        )}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div>
-          <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Film Title</label>
-          <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Enter film title" style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none' }} />
-        </div>
-        <div>
-          <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Release Year</label>
-          <input type="text" value={year} onChange={e => setYear(e.target.value)} placeholder="2025" style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none' }} />
-        </div>
-        <div style={{ gridColumn: '1 / -1' }}>
-          <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Synopsis</label>
-          <textarea rows={4} value={synopsisTouched ? synopsis : ''} onChange={e => { setSynopsis(e.target.value); setSynopsisTouched(true); }} placeholder="Enter synopsis" style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', resize: 'vertical' }} />
-        </div>
-      </div>
-      {error && (
-        <div style={{ marginTop: 12, fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>
-          {error}
-        </div>
-      )}
-      <button onClick={handleSubmit} disabled={!ready || uploading}
-        style={{ marginTop: 24, padding: '12px 32px', background: ready && !uploading ? '#6d001a' : 'rgba(255,255,255,0.06)', border: 'none', cursor: ready && !uploading ? 'pointer' : 'not-allowed', fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: ready && !uploading ? '#F4EFE7' : 'rgba(244,239,231,0.2)', textTransform: 'uppercase' }}>
-        {uploading ? 'Uploading...' : 'Submit for Review'}
-      </button>
-    </div>
-  );
+  return <FilmWizard mode="creator" onPublished={() => undefined} />;
 }
 
 // ─── Analytics ─────────────────────────────────────────────────────────────────
@@ -997,6 +868,52 @@ export default function CreatorPage() {
     if (idx >= 0) Object.assign(FILMS[idx], updates);
   }, []);
 
+  const [, setFilmsTick] = useState(0);
+
+  const loadFilms = useCallback(async (userId: string) => {
+    const supabase = createClient();
+    const { data: myFilms } = await supabase.from('films').select('*').eq('creator_id', userId).order('created_at', { ascending: false }) as unknown as { data: FilmRow[] | null };
+    if (myFilms && myFilms.length > 0) {
+      FILMS = myFilms.map(f => ({
+        id: f.id,
+        title: f.title,
+        year: f.year || '—',
+        genre: Array.isArray(f.genres) ? f.genres.join(', ') : '—',
+        status: f.status,
+        visibility: f.visibility,
+        views: f.views || 0,
+        earnings: f.earnings || 0,
+        poster: f.poster_url || '/assets/images/portraits/placeholder.webp',
+        uploadDate: f.published_at ? new Date(f.published_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : (f.created_at ? new Date(f.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'),
+        runtime: f.runtime ? `${Math.floor(f.runtime / 60)}h ${f.runtime % 60}m` : '—',
+      }));
+    } else {
+      FILMS = [];
+    }
+    const totalViews = FILMS.reduce((s, film) => s + film.views, 0);
+    const totalEarnings = FILMS.reduce((s, film) => s + film.earnings, 0);
+    AGGREGATE_MONTHLY_VIEWS = [0, 0, 0, 0, 0, totalViews];
+    AGGREGATE_MONTHLY_EARNINGS = [0, 0, 0, 0, 0, totalEarnings];
+    PAYOUT_BREAKDOWN = { poolEarnings: totalEarnings, rentalRevenue: 0, refundAdjustments: 0, platformFees: 0, expectedDate: '—' };
+    setFilmsTick(t => t + 1);
+  }, []);
+
+  const handleFilmSaved = useCallback(async () => {
+    const { data: { user } } = await createClient().auth.getUser();
+    if (user) await loadFilms(user.id);
+    setView('films');
+    setSelectedFilm(null);
+  }, [loadFilms]);
+
+  const handleVisibilityChange = useCallback(async (id: number, visibility: FilmVisibility) => {
+    const supabase = createClient();
+    const { error } = await (supabase.from('films') as any).update({ visibility }).eq('id', id);
+    if (error) return;
+    const idx = FILMS.findIndex(f => f.id === id);
+    if (idx >= 0) FILMS[idx].visibility = visibility;
+    setFilmsTick(t => t + 1);
+  }, []);
+
   const handleSignOut = async () => {
     const { createClient } = await import('@/lib/supabase/client');
     await createClient().auth.signOut();
@@ -1005,36 +922,15 @@ export default function CreatorPage() {
 
   useEffect(() => {
     (async () => {
-      const { createClient } = await import('@/lib/supabase/client');
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push('/auth'); return; }
       const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', user.id).single();
       if (profile?.role !== 'creator' && profile?.role !== 'admin') { router.push('/dashboard'); return; }
-      const { data: myFilms } = await supabase.from('films').select('*').eq('creator_id', user.id).order('created_at', { ascending: false }) as unknown as { data: FilmRow[] | null };
-      if (myFilms && myFilms.length > 0) {
-        FILMS = myFilms.map(f => ({
-          id: f.id,
-          title: f.title,
-          year: f.year || '—',
-          genre: Array.isArray(f.genres) ? f.genres.join(', ') : '—',
-          status: f.status,
-          visibility: f.visibility,
-          views: f.views || 0,
-          earnings: f.earnings || 0,
-          poster: f.poster_url || '/assets/images/portraits/placeholder.webp',
-          uploadDate: f.published_at ? new Date(f.published_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : (f.created_at ? new Date(f.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'),
-          runtime: f.runtime ? `${Math.floor(f.runtime / 60)}h ${f.runtime % 60}m` : '—',
-        }));
-        const totalViews = FILMS.reduce((s, film) => s + film.views, 0);
-        const totalEarnings = FILMS.reduce((s, film) => s + film.earnings, 0);
-        AGGREGATE_MONTHLY_VIEWS = [0, 0, 0, 0, 0, totalViews];
-        AGGREGATE_MONTHLY_EARNINGS = [0, 0, 0, 0, 0, totalEarnings];
-        PAYOUT_BREAKDOWN = { poolEarnings: totalEarnings, rentalRevenue: 0, refundAdjustments: 0, platformFees: 0, expectedDate: '—' };
-      }
+      await loadFilms(user.id);
       setAuthorized(true);
     })();
-  }, [router]);
+  }, [router, loadFilms]);
 
   if (!authorized) {
     return <div style={{ minHeight: '100vh', background: '#111111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1089,7 +985,7 @@ export default function CreatorPage() {
         )}
         <div style={{ flex: 1, padding: isMobile ? '24px 20px 48px' : '40px 48px 64px', maxWidth: 1280, width: '100%', margin: '0 auto' }}>
           {selectedFilm ? (
-            <FilmDetailView film={selectedFilm} onBack={() => setSelectedFilm(null)} onFilmUpdate={handleFilmUpdate} />
+            <FilmDetailView film={selectedFilm} onBack={() => setSelectedFilm(null)} onFilmUpdate={handleFilmUpdate} onFilmSaved={handleFilmSaved} onVisibilityChange={handleVisibilityChange} />
           ) : (
             <>
               {view === 'dashboard' && <DashboardView onNavigate={handleNavigate} onFilmSelect={handleFilmSelect} />}

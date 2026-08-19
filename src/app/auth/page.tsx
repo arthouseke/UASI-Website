@@ -28,7 +28,10 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [signUpSuccess, setSignUpSuccess] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  // Visible by default so the form renders even if hydration never runs
+  // (stale cached JS chunks, extensions, etc.). The opacity/transform
+  // transitions below simply become no-ops once loaded is true.
+  const [loaded, setLoaded] = useState(true);
   const [posters, setPosters] = useState(FALLBACK_POSTERS);
 
   useEffect(() => { setLoaded(true); }, []);

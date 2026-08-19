@@ -1,0 +1,466 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/supabase/types';
+import { uploadSource } from '@/lib/uploadSource';
+import { enqueueTranscode } from '@/lib/enqueueTranscode';
+import { updateFilmMedia } from '@/lib/media';
+import type { ExtraItem } from '@/lib/media';
+import type { PosterFieldsValue } from '@/components/media/PosterFields';
+
+export type WizardMode = 'admin' | 'creator';
+
+export interface CastRow {
+  name: string;
+  character_name: string;
+  billing_order: number;
+}
+
+export interface CrewRow {
+  name: string;
+  role: string;
+}
+
+export interface DistributionState {
+  model: 'free' | 'subscription' | 'rental' | 'premiere';
+  premiereDate: string;
+  streamingDate: string;
+  countries: string[];
+}
+
+// film-column-shaped details; arrays already normalized (comma strings split in UI)
+export interface FilmDetails {
+  title: string;
+  original_title: string;
+  year: string;
+  genres: string[];
+  language: string;
+  origin_country: string;
+  tagline: string;
+  synopsis: string;
+  runtime: string;
+  studio: string;
+  movement: string;
+  festivals: string[];
+  awards: string;
+  mood: string[];
+  themes: string[];
+  craft: string[];
+  film_type: string;
+  rating: string;
+  arthouse: boolean;
+  filmmaker_notes: string;
+}
+
+export const EMPTY_DETAILS: FilmDetails = {
+  title: '', original_title: '', year: '', genres: [], language: '', origin_country: '',
+  tagline: '', synopsis: '', runtime: '', studio: '', movement: '', festivals: [],
+  awards: '', mood: [], themes: [], craft: [], film_type: 'Film', rating: '',
+  arthouse: false, filmmaker_notes: '',
+};
+
+export const EMPTY_DISTRIBUTION: DistributionState = {
+  model: 'free', premiereDate: '', streamingDate: '', countries: [],
+};
+
+function slugifyTitle(t: string): string {
+  return (t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'film';
+}
+
+async function uniqueSlug(supabase: SupabaseClient<Database>, base: string) {
+  let attempt = base;
+  let n = 2;
+  while (true) {
+    const { data } = await supabase.from('films').select('id').eq('slug', attempt).limit(1);
+    if (!data || data.length === 0) return attempt;
+    attempt = `${base}-${n++}`;
+  }
+}
+
+const DIST_MODELS = ['free', 'subscription', 'rental', 'premiere'] as const;
+
+export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
+  const [details, setDetails] = useState<FilmDetails>(EMPTY_DETAILS);
+  const [distribution, setDistribution] = useState<DistributionState>(EMPTY_DISTRIBUTION);
+  const [cast, setCast] = useState<CastRow[]>([]);
+  const [crew, setCrew] = useState<CrewRow[]>([]);
+
+  const [posters, setPosters] = useState<PosterFieldsValue>({});
+  const [frames, setFrames] = useState<string[]>([]);
+  const [activeFrameIndex, setActiveFrameIndex] = useState(0);
+  const [extras, setExtras] = useState<ExtraItem[]>([]);
+  const [trailerUrl, setTrailerUrl] = useState('');
+
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [filmId, setFilmId] = useState<number | null>(editFilmId ?? null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<'idle' | 'creating' | 'uploading' | 'finalising' | 'queued'>('idle');
+  const [published, setPublished] = useState(false);
+
+  // Edit mode: when `editFilmId` is provided the wizard loads the film's current
+  // state into the draft and the final change is a save-in-place (status,
+  // visibility and slug are preserved rather than re-created).
+  const isEdit = Boolean(editFilmId);
+  const [loadingEdit, setLoadingEdit] = useState(isEdit);
+  const [editError, setEditError] = useState('');
+  const seedSlug = useRef<string | null>(null);
+  const [seedStatus, setSeedStatus] = useState<string | null>(null);
+
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const crewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstTitle = useRef(true);
+
+  const persist = useCallback((patch: Record<string, unknown>) => {
+    if (!filmId) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      const supabase = (await import('@/lib/supabase/client')).createClient();
+      const row: Record<string, unknown> = { ...patch };
+      if (patch.title !== undefined) {
+        if (isEdit && seedSlug.current) {
+          // Keep the canonical slug when editing an existing film so the URL doesn't break.
+          row.slug = seedSlug.current;
+        } else {
+          const base = slugifyTitle(String(patch.title) || 'film');
+          row.slug = await uniqueSlug(supabase, base);
+        }
+      }
+      await (supabase.from('films') as any).update(row).eq('id', filmId);
+    }, 350);
+  }, [filmId, isEdit]);
+
+  const saveCastCrew = useCallback((nextCast: CastRow[], nextCrew: CrewRow[]) => {
+    if (!filmId) return;
+    if (crewTimer.current) clearTimeout(crewTimer.current);
+    crewTimer.current = setTimeout(async () => {
+      const supabase = (await import('@/lib/supabase/client')).createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+      await fetch('/api/films/cast-crew', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ film_id: filmId, cast: nextCast, crew: nextCrew }),
+      });
+    }, 600);
+  }, [filmId]);
+
+  const setDetailsPatch = useCallback((patch: Partial<FilmDetails>) => {
+    setDetails(prev => ({ ...prev, ...patch }));
+    persist(patch as Record<string, unknown>);
+  }, [persist]);
+
+  const setDistributionPatch = useCallback((patch: Partial<DistributionState>) => {
+    setDistribution(prev => ({ ...prev, ...patch }));
+    const filmPatch: Record<string, unknown> = {};
+    if (patch.model !== undefined) filmPatch.distribution_model = patch.model;
+    if (patch.premiereDate !== undefined) filmPatch.premiere_date = patch.premiereDate || null;
+    if (patch.streamingDate !== undefined) filmPatch.streaming_date = patch.streamingDate || null;
+    if (patch.countries !== undefined) filmPatch.distribution_countries = patch.countries;
+    persist(filmPatch);
+  }, [persist]);
+
+  const setPoster = useCallback((key: keyof PosterFieldsValue, url: string) => {
+    setPosters(prev => ({ ...prev, [key]: url }));
+    if (filmId) updateFilmMedia(filmId, { [key]: url || null });
+  }, [filmId]);
+
+  const setFramesAndActive = useCallback((next: string[], active: number) => {
+    setFrames(next);
+    setActiveFrameIndex(active);
+    if (filmId) updateFilmMedia(filmId, { frames: next, active_frame_index: active });
+  }, [filmId]);
+
+  const setExtrasList = useCallback((next: ExtraItem[]) => {
+    setExtras(next);
+    if (filmId) updateFilmMedia(filmId, { extras: next });
+  }, [filmId]);
+
+  const setTrailer = useCallback((url: string) => {
+    setTrailerUrl(url);
+    if (filmId) updateFilmMedia(filmId, { trailer_url: url || null });
+  }, [filmId]);
+
+  // Load an existing film's full row (including cast/crew) into the draft so
+  // the wizard can be used as an edit screen. Server round-trips through
+  // /api/films/detail so admin-scoped rows are reachable from the anon client.
+  useEffect(() => {
+    if (!editFilmId) return;
+    let cancelled = false;
+    (async () => {
+      const supabase = (await import('@/lib/supabase/client')).createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        if (!cancelled) { setEditError('You must be signed in to edit films.'); setLoadingEdit(false); }
+        return;
+      }
+      const res = await fetch(`/api/films/detail?film_id=${editFilmId}`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (cancelled) return;
+      if (!res.ok || !json.film) {
+        setEditError(json.error || 'Could not load this film.');
+        setLoadingEdit(false);
+        return;
+      }
+      const f = json.film as any;
+      setFilmId(f.id);
+      setDetails({
+        title: f.title || '',
+        original_title: f.original_title || '',
+        year: f.year || '',
+        genres: Array.isArray(f.genres) ? f.genres.filter(Boolean) : [],
+        language: f.language || '',
+        origin_country: f.origin_country || '',
+        tagline: f.tagline || '',
+        synopsis: f.synopsis || '',
+        runtime: f.runtime ? String(f.runtime) : '',
+        studio: f.studio || '',
+        movement: f.movement || '',
+        festivals: Array.isArray(f.festivals) ? f.festivals.filter(Boolean) : [],
+        awards: f.awards || '',
+        mood: Array.isArray(f.mood) ? f.mood : [],
+        themes: Array.isArray(f.themes) ? f.themes : [],
+        craft: Array.isArray(f.craft) ? f.craft : [],
+        film_type: f.film_type || 'Film',
+        rating: f.rating || '',
+        arthouse: !!f.arthouse,
+        filmmaker_notes: f.filmmaker_notes || '',
+      });
+      setDistribution({
+        model: (DIST_MODELS as readonly string[]).includes(f.distribution_model) ? f.distribution_model : 'free',
+        premiereDate: f.premiere_date ? String(f.premiere_date).slice(0, 10) : '',
+        streamingDate: f.streaming_date ? String(f.streaming_date).slice(0, 10) : '',
+        countries: Array.isArray(f.distribution_countries) ? f.distribution_countries.filter(Boolean) : [],
+      });
+      const seededCast: CastRow[] = Array.isArray(json.cast)
+        ? json.cast.map((c: any, i: number) => ({
+            name: c?.name || '', character_name: c?.character_name || '', billing_order: Number(c?.billing_order) || i + 1,
+          }))
+        : [];
+      const seededCrew: CrewRow[] = Array.isArray(json.crew)
+        ? json.crew.map((c: any) => ({ name: c?.name || '', role: c?.role || '' }))
+        : [];
+      setCast(seededCast);
+      setCrew(seededCrew);
+      setPosters({
+        poster_url: f.poster_url || '',
+        poster_promo_url: f.poster_promo_url || '',
+        landscape_poster_url: f.landscape_poster_url || '',
+        landscape_promo_url: f.landscape_promo_url || '',
+      });
+      const seededFrames = Array.isArray(f.frames) && f.frames.length ? f.frames : (f.hero_url ? [f.hero_url] : []);
+      setFrames(seededFrames);
+      setActiveFrameIndex(Number.isInteger(f.active_frame_index)
+        ? Math.min(Math.max(f.active_frame_index, 0), Math.max(seededFrames.length - 1, 0))
+        : 0);
+      setExtras(Array.isArray(f.extras) ? f.extras : []);
+      setTrailerUrl(f.trailer_url || '');
+      if (f.slug) seedSlug.current = String(f.slug);
+      if (f.status) setSeedStatus(String(f.status));
+      if (f.video_url || f.movie_file_url || f.source_url) setVideoReady(true);
+      if (editFilmId !== f.id) {
+        // In-session replacement (rare); reset the published flag so the saved screen re-shows.
+        setPublished(false);
+      }
+      setLoadingEdit(false);
+    })();
+    return () => { cancelled = true; };
+  }, [editFilmId]);
+
+  const submitFilm = useCallback(async (selected: File) => {
+    setVideoFile(selected);
+    setError('');
+    setUploading(true);
+    setUploadPct(0);
+    setBusy('creating');
+    try {
+      const supabase = (await import('@/lib/supabase/client')).createClient();
+
+      let targetId = filmId;
+      if (!targetId) {
+        // New upload: create the film row first so there is something to key on.
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) { setError('You must be logged in'); setUploading(false); setBusy('idle'); return; }
+
+        const { data: film, error: filmError } = await (supabase.from('films') as any).insert({
+          title: 'Untitled Film',
+          slug: `untitled-${Date.now()}`,
+          year: '',
+          synopsis: null,
+          director: null,
+          genres: [],
+          mood: [], themes: [], craft: [], festivals: [],
+          availability: 'free',
+          status: 'draft',
+          visibility: 'private',
+          creator_id: user.id,
+        }).select('id').single();
+        if (filmError || !film) { setError(filmError?.message || 'Failed to create film'); setUploading(false); setBusy('idle'); return; }
+        targetId = film.id;
+        setFilmId(film.id);
+        setDetails(prev => ({ ...prev, title: 'Untitled Film' }));
+        firstTitle.current = true;
+      }
+
+      setBusy('uploading');
+      const { column, url, error: uploadError } = await uploadSource(targetId!, selected, {
+        onProgress: (up, total) => setUploadPct(total ? Math.round((up / total) * 100) : 0),
+      });
+      if (uploadError) { setError(uploadError); setUploading(false); setBusy('idle'); return; }
+
+      // Track source_url separately from the streaming columns so a later
+      // re-encode can re-pull the raw upload without touching the live URL.
+      // Fall back gracefully if the source_url column isn't migrated yet.
+      let urlErr: any;
+      ({ error: urlErr } = await (supabase.from('films') as any)
+        .update({ [column]: url, source_url: url })
+        .eq('id', targetId!));
+      if (urlErr && /source_url/.test(urlErr.message)) {
+        ({ error: urlErr } = await (supabase.from('films') as any)
+          .update({ [column]: url })
+          .eq('id', targetId!));
+      }
+      if (urlErr) { setError(urlErr.message); setUploading(false); setBusy('idle'); return; }
+
+      setBusy('queued');
+      const { error: enqErr } = await enqueueTranscode(targetId!);
+      if (enqErr) { setError(enqErr); setUploading(false); setBusy('idle'); return; }
+
+      setVideoReady(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed');
+    }
+    setUploading(false);
+  }, [filmId]);
+
+  const finalize = useCallback(async () => {
+    if (!filmId) return { ok: false as const, error: 'No film yet' };
+    if (!details.title.trim()) return { ok: false as const, error: 'Add a title before continuing' };
+    if (!isEdit && !posters.poster_url) return { ok: false as const, error: 'Add the main poster before continuing' };
+
+    const supabase = (await import('@/lib/supabase/client')).createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { ok: false as const, error: 'You must be logged in' };
+
+    const filmPatch: Record<string, unknown> = {
+      title: details.title.trim(),
+      year: details.year || '',
+      synopsis: details.synopsis || null,
+      original_title: details.original_title || null,
+      genres: details.genres,
+      language: details.language || null,
+      origin_country: details.origin_country || null,
+      runtime: details.runtime ? parseInt(details.runtime, 10) || null : null,
+      tagline: details.tagline || null,
+      studio: details.studio || null,
+      movement: details.movement || null,
+      festivals: details.festivals,
+      awards: details.awards || null,
+      film_type: details.film_type,
+      mood: details.mood,
+      themes: details.themes,
+      craft: details.craft,
+      availability: distribution.model === 'subscription' ? 'subscription' : distribution.model === 'premiere' || distribution.model === 'rental' ? 'rental' : 'free',
+      distribution_model: distribution.model,
+      premiere_date: distribution.premiereDate || null,
+      streaming_date: distribution.streamingDate || null,
+      distribution_countries: distribution.countries,
+    };
+
+    if (mode === 'creator') {
+      // Creators can edit their presentation details but not curator/rating flags.
+      const { data: cur } = await (supabase.from('films') as any)
+        .select('filmmaker_notes, rating, arthouse')
+        .eq('id', filmId).single();
+      filmPatch.filmmaker_notes = cur?.filmmaker_notes || null;
+      filmPatch.rating = cur?.rating || null;
+      filmPatch.arthouse = cur?.arthouse ?? false;
+    } else {
+      filmPatch.filmmaker_notes = details.filmmaker_notes || null;
+      filmPatch.rating = details.rating || null;
+      filmPatch.arthouse = details.arthouse;
+    }
+
+    // Editing a published/approved film saves in place (slug, status and
+    // visibility are preserved so the live film is never re-created). Creators
+    // editing a draft or rejected film are re-submitting it for review.
+    const resubmitting = mode === 'creator'
+      && (isEdit ? ['draft', 'rejected'].includes(seedStatus || '') : true);
+
+    if (isEdit) {
+      if (resubmitting) {
+        Object.assign(filmPatch, { status: 'submitted' });
+      }
+    } else {
+      filmPatch.slug = await uniqueSlug(supabase, slugifyTitle(details.title));
+      if (mode === 'admin') {
+        Object.assign(filmPatch, { status: 'published', visibility: 'public' });
+      } else {
+        Object.assign(filmPatch, { status: 'submitted' });
+      }
+    }
+
+    const { error } = await (supabase.from('films') as any).update(filmPatch).eq('id', filmId);
+    if (error) return { ok: false as const, error: error.message };
+
+    if (resubmitting) {
+      await (supabase.from('submissions') as any).insert({ film_id: filmId, submitter_id: user.id, status: 'pending' });
+    }
+
+    try { (await import('@/lib/films')).clearCache(); } catch { /* noop */ }
+
+    setPublished(true);
+    return { ok: true as const };
+  }, [filmId, details, posters, distribution, mode, isEdit, seedStatus]);
+
+  const reset = useCallback(() => {
+    setDetails(EMPTY_DETAILS);
+    setDistribution(EMPTY_DISTRIBUTION);
+    setCast([]);
+    setCrew([]);
+    setPosters({});
+    setFrames([]);
+    setActiveFrameIndex(0);
+    setExtras([]);
+    setTrailerUrl('');
+    setVideoFile(null);
+    setVideoReady(false);
+    setUploading(false);
+    setUploadPct(0);
+    setFilmId(null);
+    setError('');
+    setEditError('');
+    setLoadingEdit(false);
+    setBusy('idle');
+    setPublished(false);
+    seedSlug.current = null;
+    setSeedStatus(null);
+    firstTitle.current = true;
+  }, []);
+
+  return {
+    mode,
+    isEdit,
+    seedStatus,
+    loadingEdit,
+    editError,
+    details, setDetailsPatch,
+    distribution, setDistributionPatch,
+    cast, setCast: (next: CastRow[]) => { setCast(next); saveCastCrew(next, crew); },
+    crew, setCrew: (next: CrewRow[]) => { setCrew(next); saveCastCrew(cast, next); },
+    posters, setPoster,
+    frames, activeFrameIndex, setFramesAndActive,
+    extras, setExtrasList,
+    trailerUrl, setTrailer,
+    videoFile, videoReady, uploading, uploadPct, filmId, error, busy, published,
+    setError,
+    submitFilm, finalize, reset,
+  };
+}
+
+export type FilmDraftApi = ReturnType<typeof useFilmDraft>;

@@ -1,0 +1,266 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Check, X, RefreshCw, AlertTriangle, Film, Clock, AudioLines, MonitorPlay, Layers, Link2 } from 'lucide-react';
+import { enqueueTranscode } from '@/lib/enqueueTranscode';
+
+// Live ingest progress + probed metadata for an uploaded film.
+// Polls GET /api/transcode/status and renders job stage, the ffprobe'd source
+// specs (resolution / codec / color / audio / size) and the final deliverables
+// (HEVC + H.264 masters, ladder rungs).
+
+const STEPS = ['queued', 'downloading', 'probing', 'encoding', 'uploading', 'done'] as const;
+const STEP_LABEL: Record<string, string> = {
+  queued: 'Waiting for worker',
+  downloading: 'Downloading source',
+  probing: 'Reading metadata',
+  encoding: 'Encoding masters + ladder',
+  uploading: 'Uploading to CDN',
+  done: 'Ready to stream',
+};
+
+interface IngestState {
+  job?: {
+    status?: string;
+    error?: string | null;
+    preset?: string;
+  } | null;
+  source?: Record<string, any> | null;
+  rungs?: Record<string, any>[];
+  film?: {
+    metadata?: Record<string, any>;
+    resolution?: string | null;
+    audio?: string | null;
+    runtime?: number | null;
+    video_url?: string | null;
+    status?: string | null;
+  } | null;
+}
+
+function px(v: any): string | null {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString() : null;
+}
+
+function fmtDuration(sec: any): string {
+  const n = Math.round(Number(sec) || 0);
+  if (n <= 0) return '—';
+  const h = Math.floor(n / 3600);
+  const m = Math.floor((n % 3600) / 60);
+  const s = n % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+}
+
+function resLabel(h: any): string {
+  const n = Number(h) || 0;
+  return n >= 2160 ? '4K' : n >= 1440 ? 'QHD' : n >= 1080 ? 'HD' : n >= 720 ? 'HD' : 'SD';
+}
+
+function audioLabel(codec: any, channels: any, rate: any): string {
+  const ch = Number(channels);
+  const layout = ch === 1 ? 'Mono' : ch === 2 ? 'Stereo' : ch > 0 ? `${ch} ch` : '—';
+  const bits = rate ? `${Number(rate) / 1000} kHz` : '';
+  return [codec ? String(codec).toUpperCase() : null, layout, bits].filter(Boolean).join(' · ') || '—';
+}
+
+function Spec({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: '#E0E0E0' }}>{value || '—'}</div>
+    </div>
+  );
+}
+
+export default function IngestPanel({ filmId, title, accent = '#6d001a' }: { filmId: number; title: string; accent?: string }) {
+  const [state, setState] = useState<IngestState>({});
+  const [polling, setPolling] = useState(true);
+  const [retrying, setRetrying] = useState(false);
+  const [retryMsg, setRetryMsg] = useState('');
+  const paused = useRef(false);
+
+  const status = state.job?.status || (polling ? 'queued' : undefined);
+  const failed = state.job?.status === 'failed';
+  const done = state.job?.status === 'done';
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      try {
+        const supabase = (await import('@/lib/supabase/client')).createClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await fetch(`/api/transcode/status?film_id=${filmId}`, {
+          headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+        });
+        const json = await res.json();
+        if (cancelled) return;
+        if (res.ok) {
+          setState(json);
+          if (json.job?.status === 'done' || json.job?.status === 'failed') {
+            paused.current = true;
+            setPolling(false);
+            return;
+          }
+        }
+      } catch { /* keep polling */ }
+      if (!cancelled && !paused.current) timer = setTimeout(tick, 3000);
+    };
+    tick();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [filmId]);
+
+  const retry = async () => {
+    setRetrying(true);
+    setRetryMsg('');
+    const { error } = await enqueueTranscode(filmId, state.job?.preset || 'medium');
+    if (error) { setRetryMsg(error); setRetrying(false); return; }
+    paused.current = false;
+    setPolling(true);
+    setState({});
+    setRetrying(false);
+  };
+
+  const stepIdx = (s: string | undefined) => {
+    const i = STEPS.indexOf(s as any);
+    return i === -1 ? 0 : i;
+  };
+  const currentIdx = failed ? STEPS.length - 1 : stepIdx(status);
+
+  const source = state.source;
+  const meta = state.film?.metadata || {};
+  const masters = [
+    { label: 'HEVC Master (10-bit)', url: meta.master_hevc, hint: 'films/<id>.mp4' },
+    { label: 'H.264 Master (8-bit)', url: meta.master_h264, hint: 'films/<id>-h264.mp4' },
+  ];
+  const rungs = (Array.isArray(state.rungs) && state.rungs.length ? state.rungs : meta.ladder || []).map((r: any) => ({
+    h: Number(r.height || r.h),
+    codec: String(r.codec || '').toUpperCase(),
+    bitDepth: r.bit_depth ?? r.bitDepth,
+    bitrate: r.bitrate_kbps ?? Math.round(Number(r.bandwidth || 0) / 1000),
+  }));
+
+  return (
+    <div style={{ fontFamily: "'Inter', sans-serif" }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+        <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? 'rgba(224,85,85,0.15)' : done ? 'rgba(34,160,90,0.15)' : 'rgba(109,0,26,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {failed ? <X size={18} color="#e05555" /> : done ? <Check size={18} color="#22a05a" /> : <Film size={18} color={accent} />}
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#F4EFE7', lineHeight: 1.3 }}>{title}</div>
+          <div style={{ fontSize: 11, color: failed ? '#e05555' : done ? '#22a05a' : 'rgba(244,239,231,0.45)', marginTop: 2 }}>
+            {failed ? 'Processing failed' : done ? 'Ready to stream' : 'Ingesting video…'}
+          </div>
+        </div>
+        {!done && !failed && <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(109,0,26,0.25)', borderTopColor: accent, animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />}
+      </div>
+
+      {/* step rail */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 20 }}>
+        {STEPS.map((s, i) => {
+          const isActive = i === currentIdx && !done && !failed;
+          const reached = done ? true : i <= currentIdx;
+          return (
+            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#F4EFE7' : 'rgba(244,239,231,0.3)', background: isActive ? 'rgba(109,0,26,0.18)' : reached && s === 'done' ? 'rgba(34,160,90,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(109,0,26,0.4)' : reached ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}` }}>
+              {s === 'done' && done ? <Check size={11} color="#22a05a" /> : null}
+              {STEP_LABEL[s]}
+            </div>
+          );
+        })}
+      </div>
+
+      {failed ? (
+        <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 2, marginBottom: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
+            <AlertTriangle size={14} /> Transcode failed
+          </div>
+          <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{state.job?.error || 'Unknown error'}</div>
+          <button onClick={retry} disabled={retrying} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: accent, border: 'none', cursor: retrying ? 'default' : 'pointer', color: '#F4EFE7', fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+            <RefreshCw size={12} /> {retrying ? 'Re-queuing…' : 'Retry transcode'}
+          </button>
+          {retryMsg && <div style={{ fontSize: 11, color: '#e05555', marginTop: 8 }}>{retryMsg}</div>}
+        </div>
+      ) : (
+        <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.45)', marginBottom: 18 }}>
+          {done ? 'Everything is live on the CDN below.' : (status ? STEP_LABEL[status] || 'Processing…' : 'Upload complete — the transcoder will pick this up shortly.')}
+        </div>
+      )}
+
+      {/* source metadata */}
+      {source && (
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Source Metadata</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+            <Spec label="Resolution" value={<span>{px(source.width)} × {px(source.height)} <span style={{ color: '#6d001a', fontWeight: 700 }}>{resLabel(source.height)}</span></span>} />
+            <Spec label="Codec" value={`${String(source.codec || '—').toUpperCase()}`} />
+            <Spec label="Bit Depth" value={`${source.bit_depth ?? '—'}-bit`} />
+            <Spec label="Framerate" value={source.fps ? `${Number(source.fps).toFixed(2)} fps` : '—'} />
+            <Spec label="Color" value={[source.color_space, source.hdr ? 'HDR' : null].filter(Boolean).join(' · ') || '—'} />
+            <Spec label="Duration" value={fmtDuration(source.duration_sec)} />
+            <Spec label="Audio" value={audioLabel(source.audio_codec, source.audio_channels, source.audio_sample_rate)} />
+            <Spec label="File Size" value={source.file_size ? `${(Number(source.file_size) / 1024 / 1024 / 1024).toFixed(2)} GB` : '—'} />
+            {source.sha256 && <Spec label="SHA-256" value={<span style={{ fontSize: 10, fontFamily: 'monospace', letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>{String(source.sha256).slice(0, 24)}…</span>} />}
+          </div>
+        </div>
+      )}
+
+      {/* deliverables */}
+      {done && (
+        <div>
+          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: 'rgba(244,239,231,0.4)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Deliverables</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+            {masters.map(m => (
+              <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                <MonitorPlay size={16} color="#6d001a" style={{ flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: '#E0E0E0' }}>{m.label}</div>
+                  <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.35)' }}>{m.hint}</div>
+                </div>
+                {m.url && <a href={m.url} target="_blank" rel="noreferrer" style={{ color: '#6d001a', display: 'flex' }}><Link2 size={14} /></a>}
+              </div>
+            ))}
+          </div>
+          {rungs.length > 0 && (
+            <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ background: 'rgba(255,255,255,0.02)', color: 'rgba(244,239,231,0.4)', textAlign: 'left' }}>
+                    <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Ladder Rung</th>
+                    <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Codec</th>
+                    <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Bit Depth</th>
+                    <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Bitrate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rungs.map((r: any, i: number) => (
+                    <tr key={i} style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+                      <td style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 6, color: '#E0E0E0', fontWeight: 600 }}>
+                        <Layers size={12} color={accent} /> {r.h}p <span style={{ color: '#6d001a', fontSize: 10, fontWeight: 700 }}>{resLabel(r.h)}</span>
+                      </td>
+                      <td style={{ padding: '9px 12px', color: 'rgba(244,239,231,0.7)' }}>{r.codec}</td>
+                      <td style={{ padding: '9px 12px', color: 'rgba(244,239,231,0.7)' }}>{r.bitDepth != null ? `${r.bitDepth}-bit` : '—'}</td>
+                      <td style={{ padding: '9px 12px', color: 'rgba(244,239,231,0.7)' }}>{r.bitrate ? `${(r.bitrate / 1000).toFixed(1)} Mbps` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'rgba(109,0,26,0.12)', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
+              <Clock size={11} /> {state.film?.runtime ? `${state.film.runtime} min` : fmtDuration(source?.duration_sec)}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'rgba(109,0,26,0.12)', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
+              <MonitorPlay size={11} /> {state.film?.resolution || resLabel(source?.height)}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'rgba(109,0,26,0.12)', border: '1px solid rgba(109,0,26,0.25)', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
+              <AudioLines size={11} /> {state.film?.audio || (source ? audioLabel(source.audio_codec, source.audio_channels, source.audio_sample_rate).split(' · ')[1] || '—' : '—')}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

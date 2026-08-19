@@ -1,0 +1,224 @@
+'use client';
+
+import { useRef } from 'react';
+import { Film, Upload as UploadIcon, Check, X, AlertTriangle, RefreshCw, Database } from 'lucide-react';
+import { VIDEO_ACCEPT } from '@/lib/validateVideo';
+import { enqueueTranscode } from '@/lib/enqueueTranscode';
+import type { FilmDraftApi } from './useFilmDraft';
+import type { IngestState } from './useIngestStatus';
+import { card, cardHint, ACCENT } from './wizardStyles';
+
+const STEPS = ['queued', 'downloading', 'probing', 'encoding', 'uploading', 'done'] as const;
+const STEP_LABEL: Record<string, string> = {
+  queued: 'Waiting for worker',
+  downloading: 'Downloading source',
+  probing: 'Reading metadata',
+  encoding: 'Encoding',
+  uploading: 'Uploading to CDN',
+  done: 'Ready to stream',
+};
+
+function Bar({ pct, accent = '#6d001a' }: { pct: number; accent?: string }) {
+  return (
+    <div style={{ height: 4, background: 'rgba(255,255,255,0.06)', borderRadius: 999, overflow: 'hidden', flex: 1 }}>
+      <div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: '100%', background: accent, transition: 'width 0.25s ease' }} />
+    </div>
+  );
+}
+
+function fileName(url?: string | null): string {
+  if (!url) return '—';
+  const clean = url.split('?')[0];
+  const last = clean.split('/').pop();
+  try {
+    return last ? decodeURIComponent(last) : clean;
+  } catch {
+    return last || clean;
+  }
+}
+
+export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: IngestState }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { videoFile, videoReady, uploading, uploadPct, filmId, busy, error } = w;
+
+  const status = ingest.job?.status || (busy === 'queued' ? 'queued' : busy === 'uploading' ? 'downloading' : undefined);
+  const failed = ingest.job?.status === 'failed';
+  const done = ingest.job?.status === 'done';
+  const stepIdx = (s?: string) => { const i = STEPS.indexOf((s || 'queued') as (typeof STEPS)[number]); return i === -1 ? 0 : i; };
+  const currentIdx = failed ? STEPS.length - 1 : stepIdx(status);
+
+  // edit mode: the film already has a source on record; we show it plus
+  // replace / re-encode actions instead of a bare dropzone.
+  const showExisting = Boolean(w.isEdit && filmId && !videoFile);
+  const existingSource = ingest?.film?.video_url || (ingest?.film as any)?.movie_file_url || null;
+
+  const enqueue = async () => {
+    if (!filmId) return;
+    const { error: err } = await enqueueTranscode(filmId, ingest.job?.preset || 'medium');
+    w.setError(err || '');
+    if (!err) window.location.reload();
+  };
+
+  const retry = enqueue;
+
+  const pick = (f: File) => w.submitFilm(f);
+
+  return (
+    <div style={card}>
+      <input ref={fileRef} type="file" accept={VIDEO_ACCEPT} style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ''; }} />
+
+      {showExisting ? (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, border: `1px solid ${done ? 'rgba(34,160,90,0.35)' : failed ? 'rgba(224,85,85,0.35)' : 'rgba(109,0,26,0.35)'}`, background: 'rgba(255,255,255,0.02)' }}>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? 'rgba(224,85,85,0.15)' : done ? 'rgba(34,160,90,0.15)' : 'rgba(109,0,26,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {failed ? <X size={18} color="#e05555" /> : done ? <Check size={18} color="#22a05a" /> : <Film size={18} color="#6d001a" />}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, color: '#C0C0C0', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {done || failed ? 'Current source' : 'Processing source'} · {fileName(existingSource)}
+              </div>
+              <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.35)' }}>
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : (ingest.job?.status ? STEP_LABEL[ingest.job.status] : 'Queued for transcode')}
+              </div>
+            </div>
+          </div>
+
+          {/* step rail */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 16 }}>
+            {STEPS.map((s, i) => {
+              const isActive = i === currentIdx && !done && !failed;
+              const reached = done ? true : i <= currentIdx;
+              return (
+                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#F4EFE7' : 'rgba(244,239,231,0.3)', background: isActive ? 'rgba(109,0,26,0.18)' : reached && s === 'done' ? 'rgba(34,160,90,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(109,0,26,0.4)' : reached ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}` }}>
+                  {s === 'done' && done ? <Check size={11} color="#22a05a" /> : null}
+                  {STEP_LABEL[s]}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* current stage bar (when transcode running) */}
+          {!done && !failed && ingest.job?.stage_label && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.55)', marginBottom: 6 }}>{ingest.job.stage_label}</div>
+              <Bar pct={Number(ingest.job.stage_pct) || 0} />
+            </div>
+          )}
+
+          {failed && (
+            <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 2, marginTop: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
+                <AlertTriangle size={14} /> Transcode failed
+              </div>
+              <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{ingest.job?.error || 'Unknown error'}</div>
+              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: '#F4EFE7', fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <RefreshCw size={12} /> Retry transcode
+              </button>
+            </div>
+          )}
+          {error && (
+            <div style={{ marginTop: 12, fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>
+              {error}
+            </div>
+          )}
+
+          {/* actions */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 20, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+            <div onClick={() => fileRef.current?.click()} style={{ flex: 1, minWidth: 220, border: '2px dashed rgba(109,0,26,0.3)', padding: '20px 20px', textAlign: 'center', cursor: 'pointer' }}>
+              <UploadIcon size={22} color="rgba(109,0,26,0.4)" style={{ marginBottom: 8 }} />
+              <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.55)', marginBottom: 4 }}>Replace source</div>
+              <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.2)' }}>Uploads a new master and re-runs the pipeline. The current stream stays live until the new build is ready.</div>
+            </div>
+            <div onClick={enqueue} style={{ flex: 1, minWidth: 220, border: '1px solid rgba(255,255,255,0.1)', padding: '20px 20px', textAlign: 'center', cursor: 'pointer', background: 'rgba(255,255,255,0.02)' }}>
+              <RefreshCw size={22} color="rgba(244,239,231,0.4)" style={{ marginBottom: 8 }} />
+              <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.55)', marginBottom: 4 }}>Re-encode current source</div>
+              <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.2)' }}>Runs the transcoder again on the existing source (e.g. after a preset change). Live streams keep playing until it finishes.</div>
+            </div>
+          </div>
+          <div style={cardHint}>
+            <Database size={12} style={{ verticalAlign: -2, marginRight: 6 }} />Source file:
+            {ingest.source?.file_size ? ` ${(Number(ingest.source.file_size) / 1024 / 1024 / 1024).toFixed(2)} GB` : ''} {ingest.source?.width ? ` · ${ingest.source.width}×${ingest.source.height}` : ''}
+            {ingest.source?.codec ? ` · ${String(ingest.source.codec).toUpperCase()}` : ''}
+            {ingest.source?.duration_sec ? ` · ${Math.round(Number(ingest.source.duration_sec) / 60)} min` : ''}
+          </div>
+        </div>
+      ) : !videoFile ? (
+        <div>
+          <div onClick={() => fileRef.current?.click()} style={{ border: '2px dashed rgba(109,0,26,0.35)', padding: '56px 36px', textAlign: 'center', cursor: 'pointer' }}>
+            <UploadIcon size={32} color="rgba(109,0,26,0.4)" style={{ marginBottom: 12 }} />
+            <div style={{ fontSize: 14, color: 'rgba(244,239,231,0.5)', marginBottom: 8 }}>Drop your film file here or click to browse</div>
+            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.2)' }}>MP4, MOV, M4V · Max 20GB · 4K supported. Processing starts immediately after upload.</div>
+          </div>
+          <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.3)', marginTop: 14 }}>Switch to the other tabs any time — processing keeps running in the background and this progress persists across every step.</div>
+        </div>
+      ) : (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, border: `1px solid ${done ? 'rgba(34,160,90,0.35)' : failed ? 'rgba(224,85,85,0.35)' : 'rgba(109,0,26,0.35)'}`, background: 'rgba(255,255,255,0.02)' }}>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? 'rgba(224,85,85,0.15)' : done ? 'rgba(34,160,90,0.15)' : 'rgba(109,0,26,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {failed ? <X size={18} color="#e05555" /> : done ? <Check size={18} color="#22a05a" /> : <Film size={18} color="#6d001a" />}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, color: '#C0C0C0', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{videoFile.name}</div>
+              <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.35)' }}>
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : uploading ? `Uploading source… ${uploadPct}%` : (ingest.job?.status ? STEP_LABEL[ingest.job.status] : 'Upload complete — queued for transcode')}
+              </div>
+            </div>
+          </div>
+
+          {/* step rail */}
+          {filmId && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 16 }}>
+              {STEPS.map((s, i) => {
+                const isActive = i === currentIdx && !done && !failed;
+                const reached = done ? true : i <= currentIdx;
+                return (
+                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#F4EFE7' : 'rgba(244,239,231,0.3)', background: isActive ? 'rgba(109,0,26,0.18)' : reached && s === 'done' ? 'rgba(34,160,90,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(109,0,26,0.4)' : reached ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}` }}>
+                    {s === 'done' && done ? <Check size={11} color="#22a05a" /> : null}
+                    {STEP_LABEL[s]}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* current stage bar (when transcode running) */}
+          {filmId && !done && !failed && ingest.job?.stage_label && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.55)', marginBottom: 6 }}>{ingest.job.stage_label}</div>
+              <Bar pct={Number(ingest.job.stage_pct) || 0} />
+            </div>
+          )}
+
+          {/* upload progress bar (client side) */}
+          {uploading && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.55)', marginBottom: 6 }}>Uploading source</div>
+              <Bar pct={uploadPct} />
+            </div>
+          )}
+
+          {failed && (
+            <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 2, marginTop: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
+                <AlertTriangle size={14} /> Transcode failed
+              </div>
+              <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{ingest.job?.error || 'Unknown error'}</div>
+              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: '#F4EFE7', fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <RefreshCw size={12} /> Retry transcode
+              </button>
+            </div>
+          )}
+
+          {!videoReady && !uploading && !failed && (
+            <div style={cardHint}>{error || 'Waiting for the video to reach the CDN before the transcoder picks it up.'}</div>
+          )}
+          {error && videoFile && (
+            <div style={{ marginTop: 12, fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

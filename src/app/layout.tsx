@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Syne } from "next/font/google";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,9 +16,31 @@ const syne = Syne({
 });
 
 export const metadata: Metadata = {
-  title: "Arthouse — Curated Independent Film",
+  metadataBase: new URL(siteUrl()),
+  title: {
+    default: "Arthouse — Curated Independent Film",
+    template: "%s — Arthouse",
+  },
   description:
     "A streaming platform for independent film — curated by people, not algorithms.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Arthouse",
+    title: "Arthouse — Curated Independent Film",
+    description:
+      "A streaming platform for independent film — curated by people, not algorithms.",
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Arthouse — Curated Independent Film",
+    description:
+      "A streaming platform for independent film — curated by people, not algorithms.",
+  },
 };
 
 export default function RootLayout({

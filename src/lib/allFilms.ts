@@ -1,3 +1,5 @@
+import type { ExtraItem } from './media';
+
 export interface FilmCrewMember {
   person: string;
   role: string;
@@ -44,6 +46,13 @@ export interface Film {
   trailerUrl?: string;
   videoUrl?: string;
   bts?: string[];
+  portraitPromo?: string;
+  landscapeArtwork?: string;
+  landscapePromo?: string;
+  frames?: string[];
+  activeFrameIndex?: number;
+  extras?: ExtraItem[];
+  subtitles?: { lang: string; label: string; url: string }[];
   status?: string;
   rejection?: string;
   views?: number;

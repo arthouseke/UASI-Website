@@ -8,9 +8,10 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import UnderlineExtension from '@tiptap/extension-underline';
 import LinkExtension from '@tiptap/extension-link';
-import { getAllFilms, clearCache } from '@/lib/films';
+import { getAllFilms, getAdminFilms, clearCache } from '@/lib/films';
 import type { SortMode } from '@/lib/films';
 import type { Film as FilmType } from '@/lib/allFilms';
+import FilmWizard from '@/components/wizard/FilmWizard';
 
 type AdminTab = 'hero' | 'collections' | 'homepage' | 'films' | 'creators' | 'originals' | 'first-draft';
 
@@ -713,46 +714,17 @@ function FirstDraftTab() {
 
 function FilmsTab() {
   const [films, setFilms] = useState<FilmType[]>([]);
-  const [editing, setEditing] = useState<any | null>(null);
+  const [editing, setEditing] = useState<FilmType | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [q, setQ] = useState('');
-  const isMobile = useIsMobile();
-  const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
   const load = async () => {
-    const all = await getAllFilms();
+    const all = await getAdminFilms();
     setFilms(all);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
-
-  const save = async () => {
-    if (!editing || !editing.title.trim()) return;
-    setSaving(true);
-    const supabase = await supabasePromise;
-    const body = {
-      title: editing.title, year: editing.year, synopsis: editing.synopsis,
-      director: editing.director, genres: editing.genres || [],
-      poster_url: editing.portrait, hero_url: editing.hero,
-      trailer_url: editing.trailer_url || null, runtime: editing.runtime || null,
-      language: editing.language, origin_country: editing.originCountry,
-      rating: editing.rating, resolution: editing.resolution, audio: editing.audio,
-      studio: editing.studio, movement: editing.movement,
-      mood: editing.mood || [], themes: editing.themes || [], craft: editing.craft || [],
-      availability: editing.availability || 'free', film_type: editing.type,
-      arthouse: editing.arthouse || false,
-      status: editing.status || 'draft',
-    };
-    if (editing.id) {
-      await (supabase.from('films') as any).update(body).eq('id', editing.id);
-    }
-    clearCache();
-    setSaving(false);
-    setEditing(null);
-    load();
-  };
 
   const filtered = films.filter(f =>
     f.title.toLowerCase().includes(q.toLowerCase()) ||
@@ -763,94 +735,7 @@ function FilmsTab() {
     return (
       <div>
         <button onClick={() => setEditing(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(244,239,231,0.4)', fontSize: 11, fontFamily: "'Inter', sans-serif", padding: 0, marginBottom: 20 }}>← Back to Films</button>
-        <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film — {editing.title}</h2>
-
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 20 }}>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Title</label>
-            <input value={editing.title} onChange={e => setEditing({ ...editing, title: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Year</label>
-            <input value={editing.year} onChange={e => setEditing({ ...editing, year: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Director</label>
-            <input value={editing.director} onChange={e => setEditing({ ...editing, director: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Genres (comma-separated)</label>
-            <input value={(editing.genres || []).join(', ')} onChange={e => setEditing({ ...editing, genres: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Language</label>
-            <input value={editing.language} onChange={e => setEditing({ ...editing, language: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Country</label>
-            <input value={editing.originCountry} onChange={e => setEditing({ ...editing, originCountry: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Runtime (min)</label>
-            <input type="number" value={editing.runtime || ''} onChange={e => setEditing({ ...editing, runtime: parseInt(e.target.value) || undefined })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Studio</label>
-            <input value={editing.studio || ''} onChange={e => setEditing({ ...editing, studio: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Synopsis</label>
-          <textarea rows={5} value={editing.synopsis || ''} onChange={e => setEditing({ ...editing, synopsis: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2, resize: 'vertical', lineHeight: 1.6 }} />
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 20 }}>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Poster URL</label>
-            <input value={editing.portrait || ''} onChange={e => setEditing({ ...editing, portrait: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Hero URL</label>
-            <input value={editing.hero || ''} onChange={e => setEditing({ ...editing, hero: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Trailer URL</label>
-            <input value={editing.trailerUrl || ''} onChange={e => setEditing({ ...editing, trailerUrl: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Rating</label>
-            <input value={editing.rating || ''} onChange={e => setEditing({ ...editing, rating: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Type</label>
-            <select value={editing.type || 'Film'} onChange={e => setEditing({ ...editing, type: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }}>
-              {['Film', 'Short', 'Series', 'Documentary'].map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Availability</label>
-            <select value={editing.availability || 'free'} onChange={e => setEditing({ ...editing, availability: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 12, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2 }}>
-              {['free', 'subscription', 'rental', 'purchase'].map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(244,239,231,0.5)' }}>
-            <input type="checkbox" checked={editing.arthouse || false} onChange={e => setEditing({ ...editing, arthouse: e.target.checked })} /> Arthouse Original
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(244,239,231,0.5)' }}>
-            <input type="checkbox" checked={(editing.status || 'draft') === 'published'} onChange={e => setEditing({ ...editing, status: e.target.checked ? 'published' : 'draft' })} /> Published
-          </label>
-        </div>
-
-        <div style={{ display: 'flex', gap: 12 }}>
-          <button onClick={save} disabled={!editing.title.trim() || saving} style={{ padding: '10px 24px', background: '#6d001a', border: 'none', cursor: 'pointer', color: '#F4EFE7', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: "'Inter', sans-serif", borderRadius: 2 }}>
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
-          <button onClick={() => setEditing(null)} style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(244,239,231,0.5)', fontSize: 11, fontFamily: "'Inter', sans-serif", borderRadius: 2 }}>Cancel</button>
-        </div>
+        <FilmWizard mode="admin" filmId={editing.id} onPublished={() => { setEditing(null); load(); }} />
       </div>
     );
   }
@@ -860,7 +745,7 @@ function FilmsTab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
           <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Films</h2>
-          <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.4)', margin: 0 }}>Browse and edit all films in the database</p>
+          <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.4)', margin: 0 }}>Browse and edit all films in the database — click any film to open the editing wizard</p>
         </div>
         <div style={{ position: 'relative', width: 280 }}>
           <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#555' }} />
@@ -1016,280 +901,18 @@ function CreatorsTab() {
 
 // ─── Upload Film Tab ──────────────────────────────────────────────────────────
 
-const EMPTY_FILM_FORM = {
-  title: '', year: '', director: '', genres: '', language: '', origin_country: '',
-  runtime: '', tagline: '', studio: '', film_type: 'Film', rating: '', synopsis: '',
-  availability: 'free', arthouse: false,
-  original_title: '', movement: '', mood: '', themes: '', craft: '', festivals: '',
-  awards: '', filmmaker_notes: '',
-};
-
-function slugifyTitle(t: string): string {
-  return (t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'film';
-}
-
-function splitList(s: string): string[] {
-  return s ? s.split(',').map(x => x.trim()).filter(Boolean) : [];
-}
-
 function UploadFilmTab({ films }: { films: FilmType[] }) {
-  const [form, setForm] = useState(EMPTY_FILM_FORM);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [posterFile, setPosterFile] = useState<File | null>(null);
-  const [heroFile, setHeroFile] = useState<File | null>(null);
-  const [posterUrl, setPosterUrl] = useState('');
-  const [heroUrl, setHeroUrl] = useState('');
-  const [trailerUrl, setTrailerUrl] = useState('');
-  const [showMore, setShowMore] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState(false);
-  const [error, setError] = useState('');
+  const [resetKey, setResetKey] = useState(0);
   const isMobile = useIsMobile();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const posterRef = useRef<HTMLInputElement>(null);
-  const heroRef = useRef<HTMLInputElement>(null);
   const originals = films.filter(f => f.arthouse);
-
-  const set = (k: keyof typeof EMPTY_FILM_FORM, v: any) => setForm(prev => ({ ...prev, [k]: v }));
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, kind: 'video' | 'poster' | 'hero') => {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
-    if (kind === 'video') {
-      if (selected.size > 10 * 1024 * 1024 * 1024) { setError('Video exceeds 10GB limit'); return; }
-      setVideoFile(selected);
-    } else if (kind === 'poster') {
-      setPosterFile(selected);
-      setPosterUrl(URL.createObjectURL(selected));
-    } else {
-      setHeroFile(selected);
-      setHeroUrl(URL.createObjectURL(selected));
-    }
-    setError('');
-  };
-
-  const uniqueSlug = async (supabase: any, base: string) => {
-    let attempt = base;
-    let n = 2;
-    while (true) {
-      const { data } = await (supabase.from('films') as any).select('id').eq('slug', attempt).limit(1);
-      if (!data || data.length === 0) return attempt;
-      attempt = `${base}-${n++}`;
-    }
-  };
-
-  const handleSubmit = async () => {
-    if (!form.title.trim() || !videoFile) return;
-    setUploading(true);
-    setError('');
-    try {
-      const { createClient } = await import('@/lib/supabase/client');
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setError('You must be logged in'); setUploading(false); return; }
-
-      const ext = (f: File) => f.name.split('.').pop() || 'bin';
-      const ts = Date.now();
-
-      const videoPath = `${user.id}/${ts}-film.${ext(videoFile)}`;
-      const { error: videoError } = await supabase.storage.from('films').upload(videoPath, videoFile);
-      if (videoError) { setError(videoError.message); setUploading(false); return; }
-      const { data: { publicUrl: videoUrl } } = supabase.storage.from('films').getPublicUrl(videoPath);
-
-      let poster = '';
-      if (posterFile) {
-        const p = `${user.id}/${ts}-poster.${ext(posterFile)}`;
-        const { error: perr } = await supabase.storage.from('film-images').upload(p, posterFile);
-        if (perr) { setError(perr.message); setUploading(false); return; }
-        poster = supabase.storage.from('film-images').getPublicUrl(p).data.publicUrl;
-      }
-
-      let hero = '';
-      if (heroFile) {
-        const h = `${user.id}/${ts}-hero.${ext(heroFile)}`;
-        const { error: herr } = await supabase.storage.from('film-images').upload(h, heroFile);
-        if (herr) { setError(herr.message); setUploading(false); return; }
-        hero = supabase.storage.from('film-images').getPublicUrl(h).data.publicUrl;
-      }
-
-      const slug = await uniqueSlug(supabase, slugifyTitle(form.title));
-
-      const { error: filmError } = await (supabase.from('films') as any).insert({
-        title: form.title.trim(),
-        slug,
-        year: form.year || '',
-        synopsis: form.synopsis || null,
-        video_url: videoUrl,
-        poster_url: poster || null,
-        hero_url: hero || null,
-        trailer_url: trailerUrl.trim() || null,
-        director: form.director || null,
-        genres: splitList(form.genres),
-        language: form.language || null,
-        origin_country: form.origin_country || null,
-        runtime: form.runtime ? parseInt(form.runtime, 10) || null : null,
-        tagline: form.tagline || null,
-        studio: form.studio || null,
-        film_type: form.film_type,
-        rating: form.rating || null,
-        availability: form.availability || 'free',
-        arthouse: form.arthouse,
-        original_title: form.original_title || null,
-        movement: form.movement || null,
-        mood: splitList(form.mood),
-        themes: splitList(form.themes),
-        craft: splitList(form.craft),
-        festivals: splitList(form.festivals),
-        awards: form.awards || null,
-        filmmaker_notes: form.filmmaker_notes || null,
-        status: 'published',
-        visibility: 'public',
-        creator_id: user.id,
-      });
-
-      if (filmError) { setError(filmError.message); setUploading(false); return; }
-
-      clearCache();
-      setUploaded(true);
-    } catch (err: any) {
-      setError(err?.message || 'Upload failed');
-    }
-    setUploading(false);
-  };
-
-  const ready = form.title.trim() && videoFile;
-
-  const inputStyle: React.CSSProperties = { width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2, boxSizing: 'border-box' };
-  const labelStyle: React.CSSProperties = { fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 };
-
-  const field = (label: string, key: keyof typeof EMPTY_FILM_FORM, placeholder = '', opts?: { type?: string }) => (
-    <div>
-      <label style={labelStyle}>{label}</label>
-      <input type={opts?.type || 'text'} value={String(form[key] ?? '')} onChange={e => set(key, e.target.value)} placeholder={placeholder} style={inputStyle} />
-    </div>
-  );
-
-  const imageDrop = (label: string, ref: React.RefObject<HTMLInputElement | null>, kind: 'poster' | 'hero', src: string, ratio: string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void) => (
-    <div>
-      <label style={labelStyle}>{label}</label>
-      <div onClick={() => ref.current?.click()} style={{ border: `2px dashed ${src ? 'rgba(109,0,26,0.5)' : 'rgba(109,0,26,0.25)'}`, borderRadius: 2, cursor: 'pointer', overflow: 'hidden', position: 'relative', aspectRatio: ratio, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }} onChange={onChange} />
-        {src ? (
-          <img src={src} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-        ) : (
-          <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.35)', fontFamily: "'Inter', sans-serif", textAlign: 'center', padding: 12 }}>Click to upload</div>
-        )}
-      </div>
-    </div>
-  );
-
-  if (uploaded) {
-    return (
-      <div>
-        <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, marginBottom: 6 }}>Film Published</h2>
-        <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.4)', marginBottom: 24 }}><strong style={{ color: '#F4EFE7' }}>{form.title}</strong> is now live on Arthouse and visible to all members.</p>
-        <button onClick={() => { setForm(EMPTY_FILM_FORM); setVideoFile(null); setPosterFile(null); setHeroFile(null); setPosterUrl(''); setHeroUrl(''); setTrailerUrl(''); setShowMore(false); setError(''); setUploaded(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#6d001a', border: 'none', padding: '10px 22px', fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: '#F4EFE7', textTransform: 'uppercase', cursor: 'pointer', borderRadius: 2 }}>
-          <Plus size={12} /> Upload Another Film
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div>
-      <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, marginBottom: 6 }}>Upload Film</h2>
-      <p style={{ fontSize: 13, color: 'rgba(244,239,231,0.4)', marginBottom: 24 }}>Publish a film to the platform immediately — no review queue.</p>
-
-      <input ref={fileRef} type="file" accept="video/mp4,video/webm,video/quicktime" style={{ display: 'none' }} onChange={e => handleFileChange(e, 'video')} />
-      <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${videoFile ? 'rgba(109,0,26,0.5)' : 'rgba(109,0,26,0.25)'}`, padding: '40px 32px', textAlign: 'center', marginBottom: 20, cursor: 'pointer', borderRadius: 2 }}>
-        {videoFile ? (
-          <div>
-            <div style={{ fontSize: 13, color: '#C0C0C0', marginBottom: 4 }}>{videoFile.name}</div>
-            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>{(videoFile.size / (1024 * 1024 * 1024)).toFixed(2)} GB</div>
-          </div>
-        ) : (
-          <>
-            <div style={{ fontSize: 14, color: 'rgba(244,239,231,0.5)', marginBottom: 8 }}>Drop your film file here or click to browse</div>
-            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.2)' }}>Supports MP4, WebM, MOV &middot; Max 10GB</div>
-          </>
-        )}
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 20 }}>
-        {imageDrop('Poster Image (2:3)', posterRef, 'poster', posterUrl, '2/3', e => handleFileChange(e, 'poster'))}
-        {imageDrop('Hero Image (16:9)', heroRef, 'hero', heroUrl, '16/9', e => handleFileChange(e, 'hero'))}
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
-        {field('Film Title', 'title', 'Enter film title')}
-        {field('Release Year', 'year', '2025')}
-        {field('Director', 'director', 'e.g. Denis Villeneuve')}
-        {field('Genres (comma-separated)', 'genres', 'Drama, Thriller')}
-        {field('Language', 'language', 'English')}
-        {field('Country', 'origin_country', 'USA')}
-        {field('Runtime (minutes)', 'runtime', '120', { type: 'number' })}
-        {field('Studio', 'studio', 'A24')}
-        {field('Tagline', 'tagline', 'One line that captures the film')}
-        {field('Rating', 'rating', 'e.g. PG-13')}
-        <div>
-          <label style={labelStyle}>Film Type</label>
-          <select value={form.film_type} onChange={e => set('film_type', e.target.value)} style={inputStyle}>
-            {['Film', 'Short', 'Series', 'Documentary'].map(t => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={labelStyle}>Availability</label>
-          <select value={form.availability} onChange={e => set('availability', e.target.value)} style={inputStyle}>
-            {['free', 'subscription', 'rental', 'purchase'].map(t => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
-      </div>
-
-      <div style={{ marginBottom: 16 }}>
-        <label style={labelStyle}>Synopsis</label>
-        <textarea rows={4} value={form.synopsis} onChange={e => set('synopsis', e.target.value)} placeholder="Enter synopsis" style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }} />
-      </div>
-
-      <div style={{ marginBottom: 16 }}>
-        <label style={labelStyle}>Trailer URL</label>
-        <input type="text" value={trailerUrl} onChange={e => setTrailerUrl(e.target.value)} placeholder="https://youtube.com/..." style={inputStyle} />
-      </div>
-
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(244,239,231,0.5)', marginBottom: 16 }}>
-        <input type="checkbox" checked={form.arthouse} onChange={e => set('arthouse', e.target.checked)} /> Arthouse Original
-      </label>
-
-      <button onClick={() => setShowMore(s => !s)} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: '#6d001a', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Inter', sans-serif", padding: 0, marginBottom: showMore ? 16 : 24 }}>
-        {showMore ? <ChevronUp size={13} /> : <ChevronDown size={13} />} More Details
-      </button>
-
-      {showMore && (
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 24, padding: '16px', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
-          {field('Original Title', 'original_title')}
-          {field('Movement', 'movement', 'e.g. French New Wave')}
-          {field('Mood (comma-separated)', 'mood', 'Haunting, Meditative')}
-          {field('Themes (comma-separated)', 'themes', 'Memory, Grief')}
-          {field('Craft (comma-separated)', 'craft', 'Cinematography, Editing')}
-          {field('Festivals (comma-separated)', 'festivals', 'Cannes, TIFF')}
-          {field('Awards', 'awards', 'Best Director, 2024')}
-          <div style={{ gridColumn: '1 / -1' }}>
-            <label style={labelStyle}>Filmmaker Notes</label>
-            <textarea rows={3} value={form.filmmaker_notes} onChange={e => set('filmmaker_notes', e.target.value)} placeholder="Director's statement, context..." style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }} />
-          </div>
-        </div>
-      )}
-
-      {error && <div style={{ padding: '10px 14px', background: 'rgba(255,0,0,0.08)', border: '1px solid rgba(255,0,0,0.2)', color: '#ff6b6b', fontSize: 12, marginBottom: 16, borderRadius: 2 }}>{error}</div>}
-
-      <button onClick={handleSubmit} disabled={!ready || uploading}
-        style={{ display: 'flex', alignItems: 'center', gap: 8, background: ready ? '#6d001a' : 'rgba(255,255,255,0.06)', border: 'none', padding: '10px 24px', fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: ready ? '#F4EFE7' : 'rgba(244,239,231,0.3)', textTransform: 'uppercase', cursor: ready ? 'pointer' : 'default', borderRadius: 2 }}>
-        <UploadIcon size={13} /> {uploading ? 'Publishing...' : 'Publish Film'}
-      </button>
-
+      <FilmWizard key={resetKey} mode="admin" onPublished={() => setTimeout(() => setResetKey(k => k + 1), 500)} />
       {originals.length > 0 && (
         <div style={{ marginTop: 40 }}>
           <div style={{ fontSize: 11, letterSpacing: '0.14em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>Previously Published</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
             {originals.map(film => (
               <div key={film.id} style={{ background: '#151515', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 4, padding: '16px' }}>
                 <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
