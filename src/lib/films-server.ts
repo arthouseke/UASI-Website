@@ -54,6 +54,11 @@ function toFilmMeta(row: FilmMetaRow): FilmMeta {
   };
 }
 
+// Server-role reads bypass RLS, so they must re-apply the release_at gate
+// themselves: a scheduled film is published-with-a-future-release_at and only
+// becomes publicly reachable once the time passes.
+const releaseGate = () => `and(status.in.(published,public),or(release_at.is.null,release_at.lte.${Date.now()}))`;
+
 export async function getFilmMetaById(id: number): Promise<FilmMeta | null> {
   if (!Number.isFinite(id) || id <= 0) return null;
   try {
@@ -62,7 +67,7 @@ export async function getFilmMetaById(id: number): Promise<FilmMeta | null> {
       .from('films')
       .select(META_SELECT)
       .eq('id', id)
-      .in('status', ['published', 'public'])
+      .or(releaseGate())
       .single()) as unknown as { data: FilmMetaRow | null };
     return data ? toFilmMeta(data) : null;
   } catch {
@@ -76,7 +81,7 @@ export async function getPublishedFilmMeta(): Promise<FilmMeta[]> {
     const { data } = (await supabase
       .from('films')
       .select(META_SELECT)
-      .in('status', ['published', 'public'])
+      .or(releaseGate())
       .order('id')) as unknown as { data: FilmMetaRow[] | null };
     return (data || []).map(toFilmMeta);
   } catch {

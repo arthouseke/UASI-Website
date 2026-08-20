@@ -26,6 +26,8 @@ const SQL = [
   '00020_ingest_stages_distribution.sql',
   '00021_films_source_url.sql',
   '00022_submissions_rls.sql',
+  '00023_films_release.sql',
+  '00024_premiere_window_timestamps.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

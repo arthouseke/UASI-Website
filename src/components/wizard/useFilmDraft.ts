@@ -27,6 +27,8 @@ export interface DistributionState {
   premiereDate: string;
   streamingDate: string;
   countries: string[];
+  releaseMode: 'now' | 'schedule' | 'unreleased';
+  releaseAt: string;
 }
 
 // film-column-shaped details; arrays already normalized (comma strings split in UI)
@@ -61,11 +63,23 @@ export const EMPTY_DETAILS: FilmDetails = {
 };
 
 export const EMPTY_DISTRIBUTION: DistributionState = {
-  model: 'free', premiereDate: '', streamingDate: '', countries: [],
+  model: 'free', premiereDate: '', streamingDate: '', countries: [], releaseMode: 'now', releaseAt: '',
 };
 
 function slugifyTitle(t: string): string {
   return (t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'film';
+}
+
+function toLocalInput(v: string): string {
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v.slice(0, 16) || '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toUTCISO(v: string): string {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
 }
 
 async function uniqueSlug(supabase: SupabaseClient<Database>, base: string) {
@@ -157,8 +171,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setDistribution(prev => ({ ...prev, ...patch }));
     const filmPatch: Record<string, unknown> = {};
     if (patch.model !== undefined) filmPatch.distribution_model = patch.model;
-    if (patch.premiereDate !== undefined) filmPatch.premiere_date = patch.premiereDate || null;
-    if (patch.streamingDate !== undefined) filmPatch.streaming_date = patch.streamingDate || null;
+    if (patch.premiereDate !== undefined) filmPatch.premiere_date = toUTCISO(patch.premiereDate) || null;
+    if (patch.streamingDate !== undefined) filmPatch.streaming_date = toUTCISO(patch.streamingDate) || null;
     if (patch.countries !== undefined) filmPatch.distribution_countries = patch.countries;
     persist(filmPatch);
   }, [persist]);
@@ -231,11 +245,15 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
         arthouse: !!f.arthouse,
         filmmaker_notes: f.filmmaker_notes || '',
       });
+      const seedStatus = f.status ? String(f.status) : '';
+      const hasRelease = !!f.release_at;
       setDistribution({
         model: (DIST_MODELS as readonly string[]).includes(f.distribution_model) ? f.distribution_model : 'free',
-        premiereDate: f.premiere_date ? String(f.premiere_date).slice(0, 10) : '',
-        streamingDate: f.streaming_date ? String(f.streaming_date).slice(0, 10) : '',
+        premiereDate: f.premiere_date ? toLocalInput(String(f.premiere_date)) : '',
+        streamingDate: f.streaming_date ? toLocalInput(String(f.streaming_date)) : '',
         countries: Array.isArray(f.distribution_countries) ? f.distribution_countries.filter(Boolean) : [],
+        releaseMode: hasRelease ? 'schedule' : (seedStatus === 'approved' ? 'unreleased' : 'now'),
+        releaseAt: hasRelease ? toLocalInput(String(f.release_at)) : '',
       });
       const seededCast: CastRow[] = Array.isArray(json.cast)
         ? json.cast.map((c: any, i: number) => ({
@@ -367,10 +385,16 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       craft: details.craft,
       availability: distribution.model === 'subscription' ? 'subscription' : distribution.model === 'premiere' || distribution.model === 'rental' ? 'rental' : 'free',
       distribution_model: distribution.model,
-      premiere_date: distribution.premiereDate || null,
-      streaming_date: distribution.streamingDate || null,
+      premiere_date: distribution.premiereDate ? toUTCISO(distribution.premiereDate) : null,
+      streaming_date: distribution.streamingDate ? toUTCISO(distribution.streamingDate) : null,
       distribution_countries: distribution.countries,
     };
+
+    // A premiere film's own window (premiere_date -> streaming_date) IS its
+    // release, so it never uses the generic release_at schedule.
+    const isPremiere = distribution.model === 'premiere';
+    const scheduled = !isPremiere && distribution.releaseMode === 'schedule' && !!distribution.releaseAt;
+    filmPatch.release_at = scheduled ? toUTCISO(distribution.releaseAt) : null;
 
     if (mode === 'creator') {
       // Creators can edit their presentation details but not curator/rating flags.
@@ -392,6 +416,22 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     const resubmitting = mode === 'creator'
       && (isEdit ? ['draft', 'rejected'].includes(seedStatus || '') : true);
 
+    // Release scheduling: a scheduled film is stored PUBLISHED with a future
+    // release_at — RLS hides it from non-owners until the time passes, then it
+    // auto-appears (no worker). 'unreleased' stays APPROVED (reviewed, not
+    // live, not scheduled). Applies to admins and to creators editing an
+    // approved/published film; fresh creator submissions stay submitted.
+    const releaseControlled = mode === 'admin'
+      || (isEdit && ['approved', 'published'].includes(seedStatus || ''));
+    if (releaseControlled) {
+      if (isPremiere || distribution.releaseMode === 'now' || scheduled) {
+        filmPatch.status = 'published';
+        filmPatch.published_at = new Date().toISOString();
+      } else {
+        filmPatch.status = 'approved';
+      }
+    }
+
     if (isEdit) {
       if (resubmitting) {
         Object.assign(filmPatch, { status: 'submitted' });
@@ -399,7 +439,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     } else {
       filmPatch.slug = await uniqueSlug(supabase, slugifyTitle(details.title));
       if (mode === 'admin') {
-        Object.assign(filmPatch, { status: 'published', visibility: 'public' });
+        // status already reflects release mode above
+        filmPatch.visibility = 'public';
       } else {
         Object.assign(filmPatch, { status: 'submitted' });
       }

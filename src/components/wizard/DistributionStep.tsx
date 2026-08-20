@@ -62,7 +62,13 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
 
       <div style={grid}>
         {MODELS.map(m => (
-          <DistributionCard key={m.key} selected={dist.model === m.key} onSelect={() => set({ model: m.key })}>
+          <DistributionCard
+            key={m.key}
+            selected={dist.model === m.key}
+            onSelect={() => m.key === 'premiere'
+              ? set({ model: m.key, releaseMode: 'now', releaseAt: '' })
+              : set({ model: m.key })}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{m.title}</span>
               {dist.model === m.key && <Check size={16} color="#22a05a" />}
@@ -75,11 +81,11 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
       {dist.model === 'premiere' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 16, padding: '16px', background: 'rgba(109,0,26,0.08)', border: `1px solid ${ACCENT}`, borderRadius: 2 }}>
           <Field label="Premiere window (rental) starts">
-            <input type="date" value={dist.premiereDate} onChange={(e) => set({ premiereDate: e.target.value })} style={inp} />
+            <input type="datetime-local" value={dist.premiereDate} onChange={(e) => set({ premiereDate: e.target.value })} style={inp} />
           </Field>
           <Field label="Drops to streaming">
-            <input type="date" value={dist.streamingDate} onChange={(e) => set({ streamingDate: e.target.value })} style={inp} />
-            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)', marginTop: 4 }}>Members get an exclusive rental window; then it joins the library.</div>
+            <input type="datetime-local" value={dist.streamingDate} onChange={(e) => set({ streamingDate: e.target.value })} style={inp} />
+            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)', marginTop: 4 }}>Members get an exclusive rental window; then it joins the library at this time.</div>
           </Field>
         </div>
       )}
@@ -114,6 +120,55 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
           </div>
         )}
       </div>
+
+      {dist.model !== 'premiere' && (
+        <div style={{ marginTop: 28 }}>
+          <label style={lbl}>Release</label>
+          <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)', marginBottom: 12, lineHeight: 1.5 }}>
+            {w.mode === 'creator' && !w.isEdit
+              ? 'Pick when the film should go live once it is approved — a submitted film stays invisible to the public until an admin releases it.'
+              : 'Decide when the film becomes publicly visible. Scheduled films stay hidden until their release time passes.'}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            <DistributionCard selected={dist.releaseMode === 'now'} onSelect={() => set({ releaseMode: 'now', releaseAt: '' })}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Publish now</span>
+                {dist.releaseMode === 'now' && <Check size={16} color="#22a05a" />}
+              </div>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)' }}>Live immediately.</div>
+            </DistributionCard>
+            <DistributionCard selected={dist.releaseMode === 'schedule'} onSelect={() => set({ releaseMode: 'schedule' })}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Schedule</span>
+                {dist.releaseMode === 'schedule' && <Check size={16} color="#22a05a" />}
+              </div>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)' }}>Goes live at a set time.</div>
+            </DistributionCard>
+            <DistributionCard selected={dist.releaseMode === 'unreleased'} onSelect={() => set({ releaseMode: 'unreleased', releaseAt: '' })}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Not yet</span>
+                {dist.releaseMode === 'unreleased' && <Check size={16} color="#22a05a" />}
+              </div>
+              <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.45)' }}>Approved but unpublished.</div>
+            </DistributionCard>
+          </div>
+          {dist.releaseMode === 'schedule' && (
+            <div style={{ marginTop: 12 }}>
+              <Field label="Release date and time">
+                <input
+                  type="datetime-local"
+                  value={dist.releaseAt}
+                  onChange={(e) => set({ releaseAt: e.target.value })}
+                  style={inp}
+                />
+                <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)', marginTop: 4 }}>
+                  The film stays invisible to the public until this moment, then appears automatically.
+                </div>
+              </Field>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
