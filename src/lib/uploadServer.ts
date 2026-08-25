@@ -54,6 +54,7 @@ export interface UploadCallerOk {
   filename: string;
   ext: string;
   size: number;
+  body: Record<string, any>; // The full parsed request body
 }
 export type UploadCaller = UploadCallerOk | { error: Response };
 
@@ -71,7 +72,7 @@ export async function requireUploadCaller(request: NextRequest): Promise<UploadC
   }
   const userId = userData.user.id;
 
-  let body: { film_id?: number; filename?: string; size?: number };
+  let body: Record<string, any>;
   try {
     body = await request.json();
   } catch {
@@ -102,5 +103,5 @@ export async function requireUploadCaller(request: NextRequest): Promise<UploadC
     return { error: new Response(JSON.stringify({ error: 'Invalid file size (max 20GB).' }), { status: 400, headers: { 'Content-Type': 'application/json' } }) };
   }
 
-  return { userId, isAdmin, filmId, filename: String(body.filename), ext, size };
+  return { userId, isAdmin, filmId, filename: String(body.filename), ext, size, body };
 }

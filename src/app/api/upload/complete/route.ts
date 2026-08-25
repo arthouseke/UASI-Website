@@ -12,19 +12,13 @@ export async function POST(request: NextRequest) {
   const caller = await requireUploadCaller(request);
   if ('error' in caller) return caller.error;
 
-  let body: { uploadId?: string; parts?: { part: number; etag: string }[] };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'bad json' }, { status: 400 });
-  }
+  const { body, filmId, ext } = caller;
   const uploadId = String(body.uploadId || '');
   const parts = Array.isArray(body.parts) ? body.parts : [];
   if (!uploadId || parts.length === 0) {
     return NextResponse.json({ error: 'uploadId and parts required' }, { status: 400 });
   }
 
-  const { filmId, ext } = caller;
   const key = sourceKey(filmId, ext);
 
   const r2 = createR2ServerClient();

@@ -62,7 +62,7 @@ export async function uploadFilmImage(file: File, folder: string, name?: string)
 
     const { error } = await supabase.storage.from('film-images').upload(path, file, {
       cacheControl: '3600',
-      upsert: false,
+      upsert: true,
     });
     if (error) return { url: '', error: error.message };
 
