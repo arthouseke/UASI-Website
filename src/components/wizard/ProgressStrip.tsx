@@ -6,7 +6,7 @@ import type { IngestState } from './useIngestStatus';
 // Sticky progress strip shown on every wizard tab while a film is being
 // ingested: film name + status pill, a global bar and a per-stage bar.
 
-function Bar({ pct, color = '#6d001a' }: { pct: number; color?: string }) {
+function Bar({ pct, color = '#E8362F' }: { pct: number; color?: string }) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0));
   return (
     <div style={{ height: 4, background: 'rgba(255,255,255,0.07)', borderRadius: 999, overflow: 'hidden', flex: 1 }}>
@@ -46,20 +46,20 @@ export default function ProgressStrip({ title, uploading, uploadPct, ingest }: P
   return (
     <div style={{ position: 'sticky', top: 0, zIndex: 40, background: '#101010', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '12px 18px', marginBottom: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 34, height: 34, borderRadius: '50%', background: failed ? 'rgba(224,85,85,0.15)' : done ? 'rgba(34,160,90,0.15)' : 'rgba(109,0,26,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          {failed ? <X size={15} color="#e05555" /> : done ? <Check size={15} color="#22a05a" /> : <Film size={15} color="#6d001a" />}
+        <div style={{ width: 34, height: 34, borderRadius: '50%', background: failed ? 'rgba(45,95,232,0.15)' : done ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {failed ? <X size={15} color="#2D5FE8" /> : done ? <Check size={15} color="#2D5FE8" /> : <Film size={15} color="#9BA0AC" />}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#F4EFE7', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#EDE6D6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
-            <Bar pct={globalPct} color={failed ? '#e05555' : done ? '#22a05a' : '#6d001a'} />
-            <span style={{ fontSize: 10, color: 'rgba(244,239,231,0.55)', flexShrink: 0, width: 62, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+            <Bar pct={globalPct} color={failed ? '#2D5FE8' : done ? '#2D5FE8' : '#9BA0AC'} />
+            <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.55)', flexShrink: 0, width: 62, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
               {failed ? 'Failed' : done ? '100%' : `${globalPct}%`}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 5 }}>
-            <Bar pct={stagePct} color={failed ? '#e05555' : done ? '#22a05a' : 'rgba(109,0,26,0.8)'} />
-            <span style={{ fontSize: 10, color: 'rgba(244,239,231,0.45)', flexShrink: 0, maxWidth: 380, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <Bar pct={stagePct} color={failed ? '#2D5FE8' : done ? '#2D5FE8' : 'rgba(45,95,232,0.8)'} />
+            <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.45)', flexShrink: 0, maxWidth: 380, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {failed ? status === 'failed' ? 'Failed' : '' : done ? 'Done' : `${Math.round(stagePct)}% · ${stageLabel}`}
             </span>
           </div>

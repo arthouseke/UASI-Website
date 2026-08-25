@@ -35,7 +35,7 @@ export default function TrailerField({ value, onChange, filmId }: Props) {
         {value && (
           <button
             onClick={() => onChange('')}
-            style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', fontSize: 10, fontFamily: "'Inter', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: 4 }}
           >
             <Trash2 size={11} /> Remove
           </button>
@@ -88,8 +88,8 @@ function seg(active: boolean): React.CSSProperties {
     display: 'inline-flex', alignItems: 'center', gap: 6,
     background: active ? ACCENT : 'rgba(255,255,255,0.04)',
     border: `1px solid ${active ? ACCENT : BORDER}`,
-    color: active ? '#F4EFE7' : 'rgba(244,239,231,0.7)',
-    padding: '7px 12px', fontSize: 10, fontFamily: "'Inter', sans-serif",
+    color: active ? '#EDE6D6' : 'rgba(237,230,214,0.7)',
+    padding: '7px 12px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif",
     fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
     cursor: 'pointer', borderRadius: 2,
   };

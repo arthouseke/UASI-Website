@@ -27,6 +27,7 @@ export interface Film {
   hero: string;
   synopsis?: string;
   arthouse?: boolean;
+  isDebut?: boolean;
   publishedAt?: string;
   curatorNote?: string;
   type?: 'Film' | 'Short' | 'Series' | 'Documentary';
@@ -49,6 +50,9 @@ export interface Film {
   portraitPromo?: string;
   landscapeArtwork?: string;
   landscapePromo?: string;
+  premiereDate?: string;
+  streamingDate?: string;
+  releaseAt?: string;
   frames?: string[];
   activeFrameIndex?: number;
   extras?: ExtraItem[];

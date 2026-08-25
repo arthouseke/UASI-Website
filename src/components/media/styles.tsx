@@ -3,9 +3,9 @@
 // Shared visual tokens for the media editing components. Matches the rest of
 // the app (dark editorial theme, burgundy accent).
 
-export const ACCENT = '#6d001a';
-export const TEXT = '#F4EFE7';
-export const MUTED = 'rgba(244,239,231,0.35)';
+export const ACCENT = '#E8362F';
+export const TEXT = '#EDE6D6';
+export const MUTED = 'rgba(237,230,214,0.35)';
 export const BORDER = 'rgba(255,255,255,0.09)';
 export const PANEL = '#171717';
 
@@ -18,11 +18,11 @@ export const lbl: React.CSSProperties = {
 
 export const inp: React.CSSProperties = {
   width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)',
-  border: `1px solid ${BORDER}`, color: TEXT, fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none',
+  border: `1px solid ${BORDER}`, color: TEXT, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif", 
 };
 
 export const dropzone: React.CSSProperties = {
-  border: `2px dashed rgba(109,0,26,0.35)`, cursor: 'pointer', overflow: 'hidden',
+  border: `2px dashed rgba(155,160,172,0.35)`, cursor: 'pointer', overflow: 'hidden',
   position: 'relative', background: 'rgba(255,255,255,0.02)',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
   textAlign: 'center', borderRadius: 2,
@@ -30,22 +30,22 @@ export const dropzone: React.CSSProperties = {
 
 export const ghostBtn: React.CSSProperties = {
   backgroundColor: 'transparent', color: TEXT, border: 'none', cursor: 'pointer',
-  fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: '0.08em',
+  fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.08em',
   textTransform: 'uppercase', fontWeight: 600, padding: 4,
 };
 
 export const smallBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 5,
   background: 'rgba(255,255,255,0.04)', border: `1px solid ${BORDER}`,
-  color: 'rgba(244,239,231,0.7)', padding: '6px 10px', fontSize: 9,
-  fontFamily: "'Inter', sans-serif", fontWeight: 600, letterSpacing: '0.08em',
+  color: 'rgba(237,230,214,0.7)', padding: '6px 10px', fontSize: 9,
+  fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, letterSpacing: '0.08em',
   textTransform: 'uppercase', cursor: 'pointer', borderRadius: 2,
 };
 
 export const accentBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 5,
   background: ACCENT, border: `1px solid ${ACCENT}`, color: TEXT,
-  padding: '7px 12px', fontSize: 10, fontFamily: "'Inter', sans-serif",
+  padding: '7px 12px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif",
   fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
   cursor: 'pointer', borderRadius: 2,
 };

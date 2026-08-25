@@ -54,11 +54,11 @@ export default function ExtrasManager({ extras, onChange, folder, filmId }: Prop
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
         <label style={lbl}>Extras</label>
-        <span style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>Behind the scenes, documentaries, interviews…</span>
+        <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>Behind the scenes, documentaries, interviews…</span>
       </div>
 
       {extras.length === 0 && (
-        <div style={{ border: `1px dashed ${BORDER}`, padding: 20, textAlign: 'center', color: 'rgba(244,239,231,0.35)', fontSize: 11 }}>
+        <div style={{ border: `1px dashed ${BORDER}`, padding: 20, textAlign: 'center', color: 'rgba(237,230,214,0.35)', fontSize: 11 }}>
           No extras yet. Add behind-the-scenes footage, a documentary, an interview or a featurette.
         </div>
       )}
@@ -128,7 +128,7 @@ export default function ExtrasManager({ extras, onChange, folder, filmId }: Prop
                   {item.url ? 'Replace video' : 'Upload video'}
                 </button>
                 {item.url && (
-                  <div style={{ marginTop: 8, fontSize: 10, color: 'rgba(244,239,231,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ marginTop: 8, fontSize: 10, color: 'rgba(237,230,214,0.45)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {item.url}
                   </div>
                 )}
@@ -153,7 +153,7 @@ export default function ExtrasManager({ extras, onChange, folder, filmId }: Prop
                   ) : item.thumbnail ? (
                     <img src={item.thumbnail} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
-                    <span style={{ fontSize: 8, color: 'rgba(244,239,231,0.35)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Thumb</span>
+                    <span style={{ fontSize: 8, color: 'rgba(237,230,214,0.35)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Thumb</span>
                   )}
                 </div>
                 {item.thumbnail && (
@@ -176,7 +176,7 @@ export default function ExtrasManager({ extras, onChange, folder, filmId }: Prop
       <button onClick={addItem} style={{ ...smallBtn, marginTop: 12 }}>
         <Plus size={11} /> Add extra
       </button>
-      <div style={{ marginTop: 8, fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>
+      <div style={{ marginTop: 8, fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>
         Uploaded extras play in our player; links embed the source. Thumbnails are full-resolution uploads.
       </div>
     </div>
@@ -188,8 +188,8 @@ function segBtn(active: boolean): React.CSSProperties {
     display: 'inline-flex', alignItems: 'center', gap: 6,
     background: active ? ACCENT : 'rgba(255,255,255,0.04)',
     border: `1px solid ${active ? ACCENT : BORDER}`,
-    color: active ? '#F4EFE7' : 'rgba(244,239,231,0.7)',
-    padding: '7px 12px', fontSize: 10, fontFamily: "'Inter', sans-serif",
+    color: active ? '#EDE6D6' : 'rgba(237,230,214,0.7)',
+    padding: '7px 12px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif",
     fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
     cursor: 'pointer', borderRadius: 2,
   };

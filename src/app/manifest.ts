@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'A streaming platform for independent film — curated by people, not algorithms.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#111111',
-    theme_color: '#6d001a',
+    background_color: '#050505',
+    theme_color: '#E8362F',
     icons: [
       { src: '/assets/icons/Icon White.png', sizes: 'any', type: 'image/png' },
       { src: '/assets/icons/Icon Black.png', sizes: 'any', type: 'image/png' },

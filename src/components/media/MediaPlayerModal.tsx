@@ -43,8 +43,8 @@ export default function MediaPlayerModal({ url, title, onClose }: Props) {
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} role="dialog" aria-modal="true">
       <div onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 100%)', background: '#101010', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 4, overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#F4EFE7', fontFamily: "'Inter', sans-serif" }}>{title}</div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(244,239,231,0.6)' }} aria-label="Close">
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif" }}>{title}</div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(237,230,214,0.6)' }} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -69,7 +69,7 @@ export default function MediaPlayerModal({ url, title, onClose }: Props) {
             />
           )}
           {err && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'rgba(244,239,231,0.7)', fontSize: 12 }}>
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'rgba(237,230,214,0.7)', fontSize: 12 }}>
               <AlertTriangle size={18} color="#e05555" />
               {err}
             </div>

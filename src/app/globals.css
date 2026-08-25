@@ -1,41 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --accent: #6d001a;
-  --bg: #111111;
-  --text: #F4EFE7;
+  /* Void — base surface */
+  --void: #050505;
+  /* Newsprint — paper / reading surface */
+  --newsprint: #EDE6D6;
+  /* Riso Red — the artist: wordmark, primary actions */
+  --riso: #E8362F;
+  /* Protest Blue — the apparatus: focus states, brackets; never speaks */
+  --protest: #2D5FE8;
+  /* Matatu Gold — ceremonial, one moment per screen, never wallpaper */
+  --matatu: #F2A93B;
+  /* Smoke — borders + text on Void (8:1 contrast) */
+  --smoke: #9BA0AC;
+
+  --bg: var(--void);
+  --text: var(--newsprint);
+  --muted: var(--smoke);
+  --accent: var(--riso);
+  --apparatus: var(--protest);
+  --gold: var(--matatu);
 }
 
 @theme inline {
-  --color-accent: #6d001a;
-  --color-bg: #111111;
-  --color-text: #F4EFE7;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --color-accent: var(--riso);
+  --color-bg: var(--void);
+  --color-text: var(--newsprint);
+  --color-muted: var(--smoke);
+  --color-apparatus: var(--protest);
+  --color-gold: var(--matatu);
+  --font-sans: "var(--font-hanken)", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "var(--font-syne)", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "var(--font-plex-mono)", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-tag: "var(--font-big-shoulders)", ui-sans-serif, system-ui, sans-serif;
 
   --animate-spin: spin 1s linear infinite;
-  --animate-typewriter: typewriter 0.9s step-end infinite;
-  --animate-progress-bar: progress-bar 3s ease-in-out infinite;
-  --animate-ghost-fade: ghost-fade 6s ease-in-out infinite;
   --animate-nav-slide-in: nav-slide-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   --animate-page-fade-in: page-fade-in 0.35s ease forwards;
   --animate-fade-up: fade-up 0.6s ease forwards;
-  --animate-diamond-osc: diamond-osc 3s ease-in-out infinite;
-  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
-  --animate-scroll-strip: scroll-strip 30s linear infinite;
 }
 
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes ah-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes typewriter { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes progress-bar { 0% { width: 0%; } 100% { width: 100%; } }
-@keyframes ghost-fade { 0%, 100% { opacity: 0.03; } 50% { opacity: 0.07; } }
 @keyframes nav-slide-in { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @keyframes page-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes diamond-osc { 0%, 100% { transform: rotate(43deg); } 50% { transform: rotate(47deg); } }
-@keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(109,0,26,0.4); } 50% { box-shadow: 0 0 14px 2px rgba(109,0,26,0.2); } }
-@keyframes scroll-strip { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 @keyframes pause-panel-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes chrome-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -56,16 +65,16 @@ body {
 .ah-fade-in { animation: fade-in 0.25s ease both; }
 
 .ah-center-play { transition: transform 0.18s ease, box-shadow 0.18s ease; }
-.ah-center-play:hover { transform: scale(1.06); box-shadow: 0 0 26px rgba(109,0,26,0.55); }
+.ah-center-play:hover { transform: scale(1.06); box-shadow: 0 0 26px rgba(232,54,47,0.55); }
 .ah-center-play:active { transform: scale(0.97); }
 
-.ah-ctl { color: rgba(244,239,231,0.8); transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
-.ah-ctl:hover { color: #F4EFE7; }
-.ah-ctl:active { color: rgba(244,239,231,0.55); }
-.ah-ctl-inactive { color: rgba(244,239,231,0.35); }
-.ah-ctl-inactive:hover { color: rgba(244,239,231,0.8); }
-.ah-ctl-on { background: rgba(109,0,26,0.6); }
-.ah-ctl-on:hover { background: rgba(109,0,26,0.8); }
+.ah-ctl { color: rgba(237,230,214,0.8); transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
+.ah-ctl:hover { color: #EDE6D6; }
+.ah-ctl:active { color: rgba(237,230,214,0.55); }
+.ah-ctl-inactive { color: rgba(237,230,214,0.35); }
+.ah-ctl-inactive:hover { color: rgba(237,230,214,0.8); }
+.ah-ctl-on { background: rgba(232,54,47,0.6); }
+.ah-ctl-on:hover { background: rgba(232,54,47,0.8); }
 
 .nav-item {
   position: relative;
@@ -79,31 +88,83 @@ body {
   left: 0;
   width: 0;
   height: 1px;
-  background: var(--accent);
+  background: var(--apparatus);
   transition: width 0.3s ease;
 }
 .nav-item:hover::after { width: 100%; }
-.nav-item:hover { color: var(--accent); }
+.nav-item:hover { color: var(--text); }
 
 .mobile-nav-drawer { animation: nav-slide-in 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 
 .try-free-btn { transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease; }
-.try-free-btn:hover { background-color: #6d001a; box-shadow: 0 0 20px rgba(138,154,91,0.4); transform: translateY(-1px); }
-.try-free-btn:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+.try-free-btn:hover { background-color: #E8362F; box-shadow: 0 0 20px rgba(232,54,47,0.35); transform: translateY(-1px); }
+.try-free-btn:focus { outline: 2px solid var(--apparatus); outline-offset: 3px; }
 
 .login-btn { transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease; }
-.login-btn:hover { border-color: rgba(244,239,231,0.55) !important; background: rgba(244,239,231,0.06); }
-.login-btn:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+.login-btn:hover { border-color: rgba(237,230,214,0.55) !important; background: rgba(237,230,214,0.06); }
+.login-btn:focus { outline: 2px solid var(--apparatus); outline-offset: 3px; }
 
-.header-logo { filter: drop-shadow(0 1px 3px rgba(109,0,26,0.08)); transition: filter 0.35s ease; cursor: pointer; }
-.header-logo:hover { filter: drop-shadow(0 0 20px rgba(109,0,26,0.4)); }
+.header-logo { transition: opacity 0.2s ease; cursor: pointer; }
+.header-logo:hover { opacity: 0.7; }
 
-.footer-logo { filter: drop-shadow(0 2px 6px rgba(109,0,26,0.2)); transition: filter 0.35s ease; }
+.footer-logo { transition: opacity 0.2s ease; }
+
+@keyframes heroRackFocus {
+  from { filter: blur(14px) brightness(0.5) saturate(0.85); }
+  to { filter: blur(0) brightness(0.5) saturate(0.85); }
+}
+
+/* Dashboard v2 hero cycling — the one client-approved auto-motion surface.
+   Slow cinematic push-in held for the slide duration, then a rack-focus blur
+   reveal as the next slide racks in. Gated by prefers-reduced-motion. */
+@keyframes heroKenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes heroRackIn {
+  from { opacity: 0; filter: blur(12px) brightness(0.5) saturate(0.85); }
+  to { opacity: 1; filter: blur(0) brightness(0.5) saturate(0.85); }
+}
+
+.hero-rack-in { animation: heroRackIn 0.8s ease-out both, heroKenburns 6.5s linear forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-kenburns { animation: none !important; }
+  .hero-rack-in { animation: none !important; }
+  .hero-slide-visible { opacity: 1 !important; }
+}
+
+*:focus-visible {
+  outline: 2px solid var(--apparatus);
+  outline-offset: 2px;
+}
+
+.ah-bracket-card { position: relative; }
+.ah-bracket-card::before,
+.ah-bracket-card::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--apparatus);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.ah-bracket-card::before { top: 6px; left: 6px; border-top-width: 2px; border-left-width: 2px; }
+.ah-bracket-card::after { bottom: 6px; right: 6px; border-bottom-width: 2px; border-right-width: 2px; }
+.ah-bracket-card:hover::before, .ah-bracket-card:focus-visible::before,
+.ah-bracket-card:focus-within::before, .ah-bracket-card:active::before,
+.ah-bracket-card:hover::after, .ah-bracket-card:focus-visible::after,
+.ah-bracket-card:focus-within::after, .ah-bracket-card:active::after { opacity: 1; }
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(109,0,26,0.4); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(109,0,26,0.6); }
+::-webkit-scrollbar-thumb { background: rgba(232,54,47,0.4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(232,54,47,0.6); }
 
 @media (prefers-reduced-motion: reduce) {
   .ah-spin { animation: none !important; }

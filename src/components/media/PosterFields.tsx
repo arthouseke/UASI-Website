@@ -46,7 +46,7 @@ function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: s
         {value && (
           <button
             onClick={(e) => { e.stopPropagation(); onChange(''); }}
-            style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', fontSize: 10, fontFamily: "'Inter', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}
           >
             Remove
           </button>
@@ -61,7 +61,7 @@ function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: s
       />
       <div
         onClick={() => inputRef.current?.click()}
-        style={{ ...dropzone, aspectRatio: def.ratio, borderColor: value ? 'rgba(109,0,26,0.55)' : def.required ? 'rgba(109,0,26,0.45)' : BORDER }}
+        style={{ ...dropzone, aspectRatio: def.ratio, borderColor: value ? 'rgba(155,160,172,0.55)' : def.required ? 'rgba(155,160,172,0.45)' : BORDER }}
       >
         {value ? (
           <img src={value} alt={def.label} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -70,10 +70,10 @@ function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: s
             {busy ? (
               <Loader2 size={20} color={ACCENT} style={{ animation: 'spin 1s linear infinite' }} />
             ) : (
-              <ImagePlus size={20} color="rgba(109,0,26,0.5)" style={{ marginBottom: 8 }} />
+              <ImagePlus size={20} color="rgba(155,160,172,0.5)" style={{ marginBottom: 8 }} />
             )}
-            <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.45)' }}>Click to upload</div>
-            <div style={{ fontSize: 9, color: 'rgba(244,239,231,0.25)', marginTop: 4 }}>{def.hint}</div>
+            <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.45)' }}>Click to upload</div>
+            <div style={{ fontSize: 9, color: 'rgba(237,230,214,0.25)', marginTop: 4 }}>{def.hint}</div>
           </div>
         )}
       </div>

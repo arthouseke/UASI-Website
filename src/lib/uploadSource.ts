@@ -1,18 +1,16 @@
 import { createClient } from '@/lib/supabase/client';
 
 // Source upload helpers for the upload screens.
-// Small files go to Supabase Storage (`films` bucket) exactly as before.
-// Large files go straight to R2 in ≤1GB parts using a server-issued multipart
-// upload — Supabase Storage caps single objects at 1GB on the free plan, which
-// would block features like 5GB+ 4K sources.
+// All sources go to R2 via multipart upload with XHR progress tracking.
+// Single-part uploads (files <1GB) still use the multipart API with one part
+// so the client gets the same progress interface for all file sizes.
 //
-// Returns the films column to populate: `video_url` (Supabase) or
-// `movie_file_url` (R2). Enqueue resolves either as the transcode source.
+// Returns 'movie_file_url' (R2 public URL) for all uploads.
 
-export const DIRECT_UPLOAD_MIN_BYTES = 900 * 1024 * 1024; // ~900MB — below Supabase's 1GB object cap
+export const MULTIPART_THRESHOLD_BYTES = 1024 * 1024 * 1024; // 1GB — single part below, multiple parts above
 
 export interface UploadSourceResult {
-  column: 'video_url' | 'movie_file_url';
+  column: 'movie_file_url';
   url: string;
   error?: string;
 }
@@ -24,7 +22,7 @@ interface StartUploadResponse {
   parts: { part: number; url: string }[];
 }
 
-export async function uploadSourceDirect(
+export async function uploadSourceR2(
   filmId: number,
   file: File,
   opts?: { onProgress?: (uploaded: number, total: number) => void; signal?: AbortSignal },
@@ -103,35 +101,13 @@ export async function uploadSourceDirect(
   }
 }
 
-export async function uploadSourceSupabase(
-  filmId: number,
-  file: File,
-): Promise<Omit<UploadSourceResult, 'column'>> {
-  try {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { url: '', error: 'You must be logged in' };
-
-    const ext = file.name.split('.').pop() || 'mp4';
-    const path = `${user.id}/${filmId}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('films').upload(path, file);
-    if (error) return { url: '', error: error.message };
-    const { data: { publicUrl } } = supabase.storage.from('films').getPublicUrl(path);
-    return { url: publicUrl };
-  } catch (err) {
-    return { url: '', error: err instanceof Error ? err.message : 'Upload failed' };
-  }
-}
-
 export async function uploadSource(
   filmId: number,
   file: File,
   opts?: { onProgress?: (uploaded: number, total: number) => void; signal?: AbortSignal },
 ): Promise<UploadSourceResult> {
-  if (file.size > DIRECT_UPLOAD_MIN_BYTES) {
-    const { url, error } = await uploadSourceDirect(filmId, file, opts);
-    return error ? { column: 'movie_file_url', url: '', error } : { column: 'movie_file_url', url };
-  }
-  const { url, error } = await uploadSourceSupabase(filmId, file);
-  return error ? { column: 'video_url', url: '', error } : { column: 'video_url', url };
+  // All sources go to R2 via the multipart upload API, regardless of size.
+  // Files <1GB use a single part; larger files use multiple 1GB parts.
+  const { url, error } = await uploadSourceR2(filmId, file, opts);
+  return error ? { column: 'movie_file_url', url: '', error } : { column: 'movie_file_url', url };
 }

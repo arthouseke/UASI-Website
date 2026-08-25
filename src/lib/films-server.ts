@@ -57,7 +57,7 @@ function toFilmMeta(row: FilmMetaRow): FilmMeta {
 // Server-role reads bypass RLS, so they must re-apply the release_at gate
 // themselves: a scheduled film is published-with-a-future-release_at and only
 // becomes publicly reachable once the time passes.
-const releaseGate = () => `and(status.in.(published,public),or(release_at.is.null,release_at.lte.${Date.now()}))`;
+const releaseGate = () => `and(status.in.(published,public),or(release_at.is.null,release_at.lte.${new Date().toISOString()}))`;
 
 export async function getFilmMetaById(id: number): Promise<FilmMeta | null> {
   if (!Number.isFinite(id) || id <= 0) return null;

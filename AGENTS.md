@@ -12,4 +12,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Read `docs/PLAN.md` before starting any task; follow its current focus & next step.
 - At the end of every task, update `docs/PLAN.md` (statuses, decisions, blockers, next step).
-- All UI work must follow `docs/DESIGN.md` (auto-loaded): cinematic not SaaS; `#111111`/`#F4EFE7`/`#6D001A`; Syne display-only, Inter for everything else; motion is fade/slow-zoom, never bouncy.
+- All UI work must follow `docs/DESIGN.md` (auto-loaded): Swiss structure, Brutalist imagery (never reference other brands); Void `#050505` / Newsprint `#EDE6D6` / Riso Red `#E8362F` (primary/action, never with Gold) / Protest Blue `#2D5FE8` (apparatus: focus, selection, status, active nav — never headings/labels) / Matatu Gold `#F2A93B` (one per screen) / Smoke `#9BA0AC` (secondary text, ~8:1); Syne display-only, Hanken Grotesk body, IBM Plex Mono for data/status, Big Shoulders 600 max 14px; static default, no looping animation (single approved exception: the dashboard hero carousel in DESIGN.md 6); header is transparent over the Home hero and solid elsewhere, desktop nav is plain text (Home · Discover · Search · Watchlist · The First Draft) with the Blue-underline active state (DESIGN.md 9); a11y is a hard requirement (4.5:1 contrast, hover ≡ focus-visible ≡ touch).
+- Transcode worker: `npm run worker` (single instance, job locks). Check it's running before any ingest/E2E task.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

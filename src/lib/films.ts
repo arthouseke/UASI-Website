@@ -236,6 +236,7 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     hero: frames[activeFrameIndex] || row.hero_url || '',
     synopsis: row.synopsis || '',
     arthouse: row.arthouse || false,
+    isDebut: (row as any).is_debut ?? false,
     publishedAt: row.published_at || undefined,
     curatorNote: row.curator_note || undefined,
     type: (row.film_type as Film['type']) || undefined,
@@ -259,6 +260,9 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     portraitPromo: row.poster_promo_url || undefined,
     landscapeArtwork: row.landscape_poster_url || undefined,
     landscapePromo: row.landscape_promo_url || undefined,
+    premiereDate: (row as any).premiere_date || undefined,
+    streamingDate: (row as any).streaming_date || undefined,
+    releaseAt: (row as any).release_at || undefined,
     frames,
     activeFrameIndex,
     extras: Array.isArray(row.extras) ? (row.extras as ExtraItem[]) : ((row as any).extras ? JSON.parse((row as any).extras) as ExtraItem[] : []),
@@ -354,6 +358,7 @@ export interface AppCollection {
   slug: string;
   description: string;
   coverUrl: string | null;
+  isFeatured?: boolean;
   sort_mode: SortMode;
   films: Film[];
 }
@@ -396,6 +401,7 @@ export async function getCollections(): Promise<AppCollection[]> {
         slug: col.slug,
         description: col.description || '',
         coverUrl: col.cover_url || null,
+        isFeatured: col.is_featured ?? false,
         sort_mode: sortMode,
         films: sorted.map(x => x.film),
       };

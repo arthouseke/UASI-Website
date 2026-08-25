@@ -33,7 +33,8 @@ export async function POST(request: NextRequest) {
   if (!Number.isInteger(filmId) || filmId <= 0) {
     return NextResponse.json({ error: 'film_id required' }, { status: 400 });
   }
-  const preset = ['fast', 'medium', 'slow'].includes(String(body.preset)) ? String(body.preset) : 'medium';
+  // New pipeline uses quality presets instead of x265 speed presets
+  const requestedPreset = ['premium', 'standard', 'compact'].includes(String(body.preset)) ? String(body.preset) : 'premium';
 
   // Ownership: admins may enqueue any film; creators only their own.
   const { data: film } = await (supabase.from('films') as any).select('creator_id').eq('id', filmId).single();
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { data: job, error: insErr } = await (supabase.from('transcode_jobs') as any)
-    .insert({ film_id: filmId, status: 'queued', source_url: sourceUrl, preset, worker_id: null })
+    .insert({ film_id: filmId, status: 'queued', source_url: sourceUrl, requested_preset: requestedPreset, worker_id: null })
     .select('id, film_id, status')
     .single();
   if (insErr) {

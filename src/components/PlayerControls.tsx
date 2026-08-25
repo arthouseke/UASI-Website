@@ -7,11 +7,11 @@ import {
 } from 'lucide-react';
 
 const C = {
-  text: '#F4EFE7',
-  accent: '#6d001a',
-  track: 'rgba(244,239,231,0.14)',
-  buffered: 'rgba(244,239,231,0.32)',
-  faint: 'rgba(244,239,231,0.55)',
+  text: '#EDE6D6',
+  accent: '#E8362F',
+  track: 'rgba(237,230,214,0.14)',
+  buffered: 'rgba(237,230,214,0.32)',
+  faint: 'rgba(237,230,214,0.55)',
 };
 
 type Range = { start: number; end: number };
@@ -131,7 +131,7 @@ function Scrubber({ value, buffered, duration, onSeek }: { value: number; buffer
       ))}
       <div style={{
         position: 'absolute', top: 0, height: 3, borderRadius: 2,
-        width: `${pct * 100}%`, background: C.accent, boxShadow: '0 0 8px rgba(109,0,26,0.7)',
+        width: `${pct * 100}%`, background: C.accent, boxShadow: '0 0 8px rgba(45,95,232,0.7)',
       }} />
       <div style={{
         position: 'absolute', top: '50%', left: `${pct * 100}%`,
@@ -143,7 +143,7 @@ function Scrubber({ value, buffered, duration, onSeek }: { value: number; buffer
         <div style={{
           position: 'absolute', top: -30, left: `${clamp((buzz / (duration || 1)) * 100, 0, 100)}%`,
           transform: 'translateX(-50%)', background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)',
-          padding: '2px 7px', fontSize: 11, fontFamily: "'Inter', sans-serif", color: C.text, whiteSpace: 'nowrap', pointerEvents: 'none',
+          padding: '2px 7px', fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif", color: C.text, whiteSpace: 'nowrap', pointerEvents: 'none',
         }}>{fmt(buzz)}</div>
       )}
     </div>
@@ -195,7 +195,7 @@ function MenuItem({ label, active, onClick }: { label: string; active: boolean; 
       className="ah-ctl"
       style={{
         display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer',
-        padding: '7px 10px', fontFamily: "'Inter', sans-serif", fontSize: 11.5, letterSpacing: '0.03em',
+        padding: '7px 10px', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11.5, letterSpacing: '0.03em',
         color: active ? C.text : C.faint, whiteSpace: 'nowrap', borderRadius: 3,
       }}
     >{label}</button>
@@ -213,7 +213,7 @@ function QualityMenu({ qualities, value, onSelect }: { qualities: { height: numb
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         className="ah-ctl"
-        style={{ ...CTA_STYLE, gap: 5, fontSize: 11, fontFamily: "'Inter', sans-serif", letterSpacing: '0.04em', color: C.text, background: open ? 'rgba(255,255,255,0.06)' : 'none' }}
+        style={{ ...CTA_STYLE, gap: 5, fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.04em', color: C.text, background: open ? 'rgba(255,255,255,0.06)' : 'none' }}
       >
         <Gauge size={15} /> {label}
       </button>
@@ -242,7 +242,7 @@ function RateMenu({ value, onSelect }: { value: number; onSelect: (r: number) =>
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         className="ah-ctl"
-        style={{ ...CTA_STYLE, fontSize: 11, fontFamily: "'Inter', sans-serif", letterSpacing: '0.04em', color: C.text, background: open ? 'rgba(255,255,255,0.06)' : 'none' }}
+        style={{ ...CTA_STYLE, fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.04em', color: C.text, background: open ? 'rgba(255,255,255,0.06)' : 'none' }}
       >
         {value}x
       </button>
@@ -300,7 +300,7 @@ export default function PlayerControls(props: Props) {
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      style={{ width: '100%', padding: '0 14px 8px', fontFamily: "'Inter', sans-serif", userSelect: 'none' }}
+      style={{ width: '100%', padding: '0 14px 8px', fontFamily: "'Hanken Grotesk', sans-serif", userSelect: 'none' }}
     >
       <Scrubber value={currentTime} duration={duration} buffered={buffered} onSeek={onSeek} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 1 }}>
@@ -314,7 +314,7 @@ export default function PlayerControls(props: Props) {
           <RotateCw size={15} />
         </button>
         <div style={{ fontSize: 11, color: C.faint, letterSpacing: '0.04em', margin: '0 6px 0 2px', minWidth: 84, fontVariantNumeric: 'tabular-nums' }}>
-          {fmt(currentTime)}<span style={{ color: 'rgba(244,239,231,0.35)' }}> / {fmt(duration)}</span>
+          {fmt(currentTime)}<span style={{ color: 'rgba(237,230,214,0.35)' }}> / {fmt(duration)}</span>
         </div>
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>

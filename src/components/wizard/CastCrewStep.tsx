@@ -15,7 +15,7 @@ function RowCard({ children }: { children: React.ReactNode }) {
 
 function EmptyState() {
   return (
-    <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.35)', padding: '16px 2px' }}>
+    <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.35)', padding: '16px 2px' }}>
       Everyone is searchable by name. If a person doesn’t exist yet, we create them when you save.
     </div>
   );
@@ -60,14 +60,14 @@ export function CastEditor({ w }: { w: FilmDraftApi }) {
             <label style={lbl}>Order</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <input type="number" value={c.billing_order} onChange={(e) => update(i, { billing_order: Number(e.target.value) || 0 })} style={{ ...inp, width: 64 }} />
-              <button onClick={() => move(i, -1)} style={{ background: 'none', border: 'none', color: 'rgba(244,239,231,0.5)', cursor: 'pointer', padding: 2 }}><ChevronUp size={14} /></button>
-              <button onClick={() => move(i, 1)} style={{ background: 'none', border: 'none', color: 'rgba(244,239,231,0.5)', cursor: 'pointer', padding: 2 }}><ChevronDown size={14} /></button>
+              <button onClick={() => move(i, -1)} style={{ background: 'none', border: 'none', color: 'rgba(237,230,214,0.5)', cursor: 'pointer', padding: 2 }}><ChevronUp size={14} /></button>
+              <button onClick={() => move(i, 1)} style={{ background: 'none', border: 'none', color: 'rgba(237,230,214,0.5)', cursor: 'pointer', padding: 2 }}><ChevronDown size={14} /></button>
             </div>
           </div>
           <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', padding: 4 }} aria-label="Remove"><Trash2 size={15} /></button>
         </RowCard>
       ))}
-      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: '#6d001a', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Inter', sans-serif", padding: 0 }}>
+      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: '#E8362F', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
         <Plus size={13} /> Add cast member
       </button>
     </div>
@@ -105,7 +105,7 @@ export function CrewEditor({ w }: { w: FilmDraftApi }) {
           <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', padding: 4 }} aria-label="Remove"><Trash2 size={15} /></button>
         </RowCard>
       ))}
-      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: '#6d001a', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Inter', sans-serif", padding: 0 }}>
+      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: '#E8362F', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
         <Plus size={13} /> Add crew member
       </button>
     </div>

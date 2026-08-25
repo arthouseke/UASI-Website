@@ -13,8 +13,8 @@ export interface PlayerFilmInfo {
   detailHref: string;
 }
 
-const ACCENT = '#6d001a';
-const TEXT = '#F4EFE7';
+const ACCENT = '#E8362F';
+const TEXT = '#EDE6D6';
 
 export default function PausePanel({ info, visible }: { info: PlayerFilmInfo; visible: boolean }) {
   if (!visible) return null;
@@ -35,15 +35,15 @@ export default function PausePanel({ info, visible }: { info: PlayerFilmInfo; vi
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
             {meta.map((m, i) => (
               <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 10.5, letterSpacing: '0.08em', color: 'rgba(244,239,231,0.6)', fontFamily: "'Inter', sans-serif", textTransform: 'uppercase' }}>{m}</span>
-                {i < meta.length - 1 && <span style={{ display: 'inline-block', width: 1, height: 9, background: 'rgba(244,239,231,0.25)' }} />}
+                <span style={{ fontSize: 10.5, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.6)', fontFamily: "'Hanken Grotesk', sans-serif", textTransform: 'uppercase' }}>{m}</span>
+                {i < meta.length - 1 && <span style={{ display: 'inline-block', width: 1, height: 9, background: 'rgba(237,230,214,0.25)' }} />}
               </span>
             ))}
           </div>
         )}
         <h2 style={{ margin: 0, fontSize: 'clamp(24px, 3.6vw, 40px)', fontWeight: 800, fontFamily: "'Syne', sans-serif", letterSpacing: '-0.02em', textTransform: 'uppercase', lineHeight: 0.95 }}>{info.title}</h2>
         {info.synopsis && (
-          <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: 1.65, color: 'rgba(244,239,231,0.72)', fontFamily: "'Inter', sans-serif", fontWeight: 300,
+          <p style={{ margin: '12px 0 0', fontSize: 13, lineHeight: 1.65, color: 'rgba(237,230,214,0.72)', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300,
             display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {info.synopsis}
           </p>
@@ -55,7 +55,7 @@ export default function PausePanel({ info, visible }: { info: PlayerFilmInfo; vi
           style={{
             pointerEvents: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8,
             marginTop: 18, padding: '9px 16px', background: ACCENT, color: TEXT, textDecoration: 'none',
-            fontFamily: "'Inter', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase',
+            fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase',
           }}
         >
           More Details <ArrowRight size={13} />

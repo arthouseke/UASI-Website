@@ -62,14 +62,14 @@ export default function FrameManager({ frames, activeFrameIndex, onChange, folde
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
         <label style={lbl}>Frames</label>
-        <span style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>{frames.length}/{MAX_FRAMES}</span>
+        <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{frames.length}/{MAX_FRAMES}</span>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
         {frames.map((src, i) => {
           const isActive = i === activeFrameIndex;
           return (
-            <div key={`${src}-${i}`} style={{ position: 'relative', border: `1px solid ${isActive ? 'rgba(109,0,26,0.7)' : BORDER}`, background: '#141414', padding: 4 }}>
+            <div key={`${src}-${i}`} style={{ position: 'relative', border: `1px solid ${isActive ? 'rgba(45,95,232,0.7)' : BORDER}`, background: '#141414', padding: 4 }}>
               <div
                 onClick={() => setActive(i)}
                 title={isActive ? 'Active frame' : 'Set as active frame'}
@@ -77,7 +77,7 @@ export default function FrameManager({ frames, activeFrameIndex, onChange, folde
               >
                 <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: isActive ? 'none' : 'brightness(0.7)' }} />
                 {isActive && (
-                  <div style={{ position: 'absolute', top: 6, left: 6, display: 'flex', alignItems: 'center', gap: 4, background: ACCENT, color: '#F4EFE7', padding: '2px 6px', fontSize: 8, letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>
+                  <div style={{ position: 'absolute', top: 6, left: 6, display: 'flex', alignItems: 'center', gap: 4, background: ACCENT, color: '#EDE6D6', padding: '2px 6px', fontSize: 8, letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>
                     <Star size={9} /> Active
                   </div>
                 )}
@@ -101,9 +101,9 @@ export default function FrameManager({ frames, activeFrameIndex, onChange, folde
             {busy ? (
               <Loader2 size={18} color={ACCENT} style={{ animation: 'spin 1s linear infinite' }} />
             ) : (
-              <ImagePlus size={18} color="rgba(109,0,26,0.5)" />
+              <ImagePlus size={18} color="rgba(155,160,172,0.5)" />
             )}
-            <div style={{ fontSize: 9, color: 'rgba(244,239,231,0.35)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 9, color: 'rgba(237,230,214,0.35)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
               {busy ? `Uploading ${picked.length}` : 'Add frames'}
             </div>
           </div>
@@ -120,13 +120,13 @@ export default function FrameManager({ frames, activeFrameIndex, onChange, folde
       />
 
       {err && <div style={{ marginTop: 8, fontSize: 10, color: '#e05555' }}>{err}</div>}
-      <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>
+      <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>
         {picked.length > 0 && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} /> {picked.length} file{picked.length > 1 ? 's' : ''} · max {formatBytes(Math.max(...picked.map(f => f.size), 0))}</span>}
         <span>Select multiple stills at once · click a frame to make it the active hero</span>
       </div>
-      <div style={{ marginTop: 6 }}><span style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)' }}>The active frame drives the film hero across the site. Frames are full-resolution uploads.</span></div>
+      <div style={{ marginTop: 6 }}><span style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>The active frame drives the film hero across the site. Frames are full-resolution uploads.</span></div>
     </div>
   );
 }
 
-const ghost: React.CSSProperties = { background: 'none', border: 'none', color: 'rgba(244,239,231,0.6)', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' };
+const ghost: React.CSSProperties = { background: 'none', border: 'none', color: 'rgba(237,230,214,0.6)', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' };

@@ -9,8 +9,8 @@ import type { Film } from '@/lib/allFilms';
 import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
 
-const TEXT = '#F4EFE7';
-const ACCENT = '#6d001a';
+const TEXT = '#EDE6D6';
+const ACCENT = '#E8362F';
 
 function fmtRuntime(min: number | undefined): string | undefined {
   if (!min || min <= 0) return undefined;
@@ -66,7 +66,7 @@ export default function WatchPage() {
   ].filter(Boolean) as string[];
 
   return (
-    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: '#000', color: TEXT, fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: '#000', color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif" }}>
       <div style={{
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40,
         display: 'flex', alignItems: 'center', padding: '12px 22px',
@@ -75,14 +75,14 @@ export default function WatchPage() {
       }}>
         <button
           onClick={() => router.push(`/film/${film.id}`)}
-          style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(244,239,231,0.75)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Inter', sans-serif" }}
+          style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(237,230,214,0.75)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Hanken Grotesk', sans-serif" }}
         >
           <ArrowLeft size={14} /> Back
         </button>
         <div style={{ flex: 1 }} />
         <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT, letterSpacing: '0.02em', opacity: 0.9 }}>{film.title}</span>
         <div style={{ flex: 1 }} />
-        <Link href={`/film/${film.id}`} style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, color: 'rgba(244,239,231,0.55)', textDecoration: 'none', fontSize: 11, letterSpacing: '0.05em' }}>
+        <Link href={`/film/${film.id}`} style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, color: 'rgba(237,230,214,0.55)', textDecoration: 'none', fontSize: 11, letterSpacing: '0.05em' }}>
           <Info size={14} /> Details
         </Link>
       </div>
@@ -92,8 +92,8 @@ export default function WatchPage() {
           <VideoPlayer src={videoSrc} poster={film.hero} fit="stage" info={playerInfo} subtitles={film.subtitles} />
         ) : (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-            <div style={{ fontSize: 14, color: 'rgba(244,239,231,0.4)', marginBottom: 12 }}>Video not available yet</div>
-            <p style={{ fontSize: 12, color: 'rgba(244,239,231,0.25)', maxWidth: 400, margin: '0 auto', lineHeight: 1.6, textAlign: 'center' }}>
+            <div style={{ fontSize: 14, color: 'rgba(237,230,214,0.4)', marginBottom: 12 }}>Video not available yet</div>
+            <p style={{ fontSize: 12, color: 'rgba(237,230,214,0.25)', maxWidth: 400, margin: '0 auto', lineHeight: 1.6, textAlign: 'center' }}>
               This film hasn&apos;t been uploaded for streaming. Check back later.
             </p>
           </div>
@@ -106,8 +106,8 @@ export default function WatchPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             {meta.map((m, i) => (
               <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 10.5, letterSpacing: '0.08em', color: 'rgba(244,239,231,0.55)', textTransform: 'uppercase' }}>{m}</span>
-                {i < meta.length - 1 && <span style={{ display: 'inline-block', width: 1, height: 9, background: 'rgba(244,239,231,0.25)' }} />}
+                <span style={{ fontSize: 10.5, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.55)', textTransform: 'uppercase' }}>{m}</span>
+                {i < meta.length - 1 && <span style={{ display: 'inline-block', width: 1, height: 9, background: 'rgba(237,230,214,0.25)' }} />}
               </span>
             ))}
           </div>
@@ -117,7 +117,7 @@ export default function WatchPage() {
           </Link>
         </div>
         {film.synopsis && (
-          <p style={{ margin: '8px 0 0', fontSize: 12.5, lineHeight: 1.6, color: 'rgba(244,239,231,0.55)', maxWidth: 720, fontWeight: 300,
+          <p style={{ margin: '8px 0 0', fontSize: 12.5, lineHeight: 1.6, color: 'rgba(237,230,214,0.55)', maxWidth: 720, fontWeight: 300,
             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {film.synopsis}
           </p>

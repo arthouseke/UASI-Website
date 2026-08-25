@@ -20,7 +20,7 @@ export default function ClassifyStep({ w }: { w: FilmDraftApi }) {
         placeholder={placeholder}
         style={inp}
       />
-      <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)', marginTop: 4 }}>{hint}</div>
+      <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)', marginTop: 4 }}>{hint}</div>
     </Field>
   );
 

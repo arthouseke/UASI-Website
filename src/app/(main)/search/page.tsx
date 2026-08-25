@@ -1,21 +1,21 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useMemo, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, X, ChevronDown } from 'lucide-react';
 import { searchFilms, getSearchFilters } from '@/lib/films';
 import { useWindowWidth } from '@/lib/data';
 import type { Film } from '@/lib/allFilms';
 
 function ChipGroup({ options, selected, onChange }: { options: string[]; selected: string[]; onChange: (v: string[]) => void }) {
-  if (options.length === 0) return <div style={{ fontSize: 11, color: 'rgba(244,239,231,0.2)', fontStyle: 'italic' }}>No data available yet</div>;
+  if (options.length === 0) return <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.2)', fontStyle: 'italic' }}>No data available yet</div>;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {options.map(opt => {
         const active = selected.includes(opt);
         return (
           <button key={opt} onClick={() => onChange(active ? selected.filter(s => s !== opt) : [...selected, opt])}
-            style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Inter', sans-serif", letterSpacing: '0.04em', background: active ? 'rgba(109,0,26,0.15)' : 'rgba(255,255,255,0.04)', border: active ? '1px solid rgba(109,0,26,0.3)' : '1px solid rgba(255,255,255,0.08)', color: active ? '#F4EFE7' : 'rgba(244,239,231,0.5)', cursor: 'pointer' }}>{opt}</button>
+            style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.04em', background: active ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.04)', border: active ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.08)', color: active ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>{opt}</button>
         );
       })}
     </div>
@@ -25,14 +25,14 @@ function ChipGroup({ options, selected, onChange }: { options: string[]; selecte
 function SingleSelect({ label, options, value, onChange }: { label: string; options: { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
   return (
     <div>
-      <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>{label}</div>
+      <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>{label}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <button onClick={() => onChange('')} style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Inter', sans-serif", background: !value ? 'rgba(109,0,26,0.15)' : 'rgba(255,255,255,0.04)', border: !value ? '1px solid rgba(109,0,26,0.3)' : '1px solid rgba(255,255,255,0.08)', color: !value ? '#F4EFE7' : 'rgba(244,239,231,0.5)', cursor: 'pointer' }}>Any</button>
+        <button onClick={() => onChange('')} style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", background: !value ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.04)', border: !value ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.08)', color: !value ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>Any</button>
         {options.map(opt => {
           const active = value === opt.value;
           return (
             <button key={opt.value} onClick={() => onChange(opt.value)}
-              style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Inter', sans-serif", background: active ? 'rgba(109,0,26,0.15)' : 'rgba(255,255,255,0.04)', border: active ? '1px solid rgba(109,0,26,0.3)' : '1px solid rgba(255,255,255,0.08)', color: active ? '#F4EFE7' : 'rgba(244,239,231,0.5)', cursor: 'pointer' }}>{opt.label}</button>
+              style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", background: active ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.04)', border: active ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.08)', color: active ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>{opt.label}</button>
           );
         })}
       </div>
@@ -47,8 +47,17 @@ const SORT_OPTIONS = [
   { value: 'za', label: 'Z–A' },
 ];
 
-export default function SearchPage() {
+export default function SearchPageWrapper() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#050505' }} />}>
+      <SearchPageInner />
+    </Suspense>
+  );
+}
+
+function SearchPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const w = useWindowWidth();
   const isMobile = w < 768;
   const pad = isMobile ? 24 : 64;
@@ -62,17 +71,17 @@ export default function SearchPage() {
 
   const DECADE_OPTIONS = useMemo(() => filterOptions.decades.map(d => ({ value: String(d), label: `${d}s` })), [filterOptions.decades]);
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
   const [showFilters, setShowFilters] = useState(false);
 
-  const [genres, setGenres] = useState<string[]>([]);
+  const [genres, setGenres] = useState<string[]>(() => (searchParams.get('genre') || '').split(',').map(s => s.trim()).filter(Boolean));
   const [countries, setCountries] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
   const [themes, setThemes] = useState<string[]>([]);
   const [crafts, setCrafts] = useState<string[]>([]);
   const [movements, setMovements] = useState<string[]>([]);
-  const [decade, setDecade] = useState('');
+  const [decade, setDecade] = useState(() => searchParams.get('decade') || '');
   const [sort, setSort] = useState('newest');
 
   const [hoveredId, setHoveredId] = useState<number | null>(null);
@@ -110,33 +119,33 @@ export default function SearchPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#111111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ color: 'rgba(244,239,231,0.2)', fontFamily: "'Inter', sans-serif", fontSize: 12, letterSpacing: '0.1em' }}>Loading&hellip;</div>
+      <div style={{ minHeight: '100vh', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ color: 'rgba(237,230,214,0.2)', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.1em' }}>Loading&hellip;</div>
       </div>
     );
   }
 
   return (
-    <div className="page-fade" style={{ minHeight: '100vh', background: '#111111', color: '#F4EFE7', padding: `${isMobile ? 28 : 48}px ${pad}px 80px` }}>
+    <div className="page-fade" style={{ minHeight: '100vh', background: '#050505', color: '#EDE6D6', padding: `${isMobile ? 28 : 48}px ${pad}px 80px` }}>
       {/* Search Bar */}
       <div style={{ position: 'relative', marginBottom: 28 }}>
-        <Search size={14} color="rgba(244,239,231,0.3)" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
+        <Search size={14} color="rgba(237,230,214,0.3)" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
         <input type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search films, directors, movements, themes..."
-          style={{ width: '100%', padding: '12px 14px 12px 40px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13, fontFamily: "'Inter', sans-serif", outline: 'none' }} />
+          style={{ width: '100%', padding: '12px 14px 12px 40px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
         {query && (
           <button onClick={() => setQuery('')} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-            <X size={14} color="rgba(244,239,231,0.4)" />
+            <X size={14} color="rgba(237,230,214,0.4)" />
           </button>
         )}
       </div>
 
       {/* Results bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-        <span style={{ fontSize: 11, color: 'rgba(244,239,231,0.35)', fontFamily: "'Inter', sans-serif" }}>{filtered.length} result{filtered.length !== 1 ? 's' : ''}</span>
+        <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.35)', fontFamily: "'Hanken Grotesk', sans-serif" }}>{filtered.length} result{filtered.length !== 1 ? 's' : ''}</span>
         <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.06)' }} />
         <SingleSelect label="Sort" options={SORT_OPTIONS} value={sort} onChange={setSort} />
         <button onClick={() => setShowFilters(!showFilters)}
-          style={{ padding: '6px 14px', background: hasActiveFilters ? 'rgba(109,0,26,0.15)' : 'transparent', border: hasActiveFilters ? '1px solid rgba(109,0,26,0.3)' : '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: '0.06em', color: hasActiveFilters ? '#F4EFE7' : 'rgba(244,239,231,0.5)', display: 'flex', alignItems: 'center', gap: 4 }}>
+          style={{ padding: '6px 14px', background: hasActiveFilters ? 'rgba(45,95,232,0.15)' : 'transparent', border: hasActiveFilters ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.06em', color: hasActiveFilters ? '#EDE6D6' : 'rgba(237,230,214,0.5)', display: 'flex', alignItems: 'center', gap: 4 }}>
           Filters {hasActiveFilters ? `(${[genres, countries, languages, moods, themes, crafts, movements].filter(a => a.length > 0).length + (decade ? 1 : 0)})` : ''} <ChevronDown size={10} />
         </button>
       </div>
@@ -147,37 +156,37 @@ export default function SearchPage() {
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 24 }}>
             <SingleSelect label="Decade" options={DECADE_OPTIONS} value={decade} onChange={setDecade} />
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Genres</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Genres</div>
               <ChipGroup options={filterOptions.genres} selected={genres} onChange={setGenres} />
             </div>
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Country</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Country</div>
               <ChipGroup options={filterOptions.countries} selected={countries} onChange={setCountries} />
             </div>
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Language</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Language</div>
               <ChipGroup options={filterOptions.languages} selected={languages} onChange={setLanguages} />
             </div>
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Mood</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Mood</div>
               <ChipGroup options={filterOptions.moods} selected={moods} onChange={setMoods} />
             </div>
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Themes</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Themes</div>
               <ChipGroup options={filterOptions.themes} selected={themes} onChange={setThemes} />
             </div>
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Craft</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Craft</div>
               <ChipGroup options={filterOptions.crafts} selected={crafts} onChange={setCrafts} />
             </div>
             <div>
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Inter', sans-serif", marginBottom: 8 }}>Movement</div>
+              <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>Movement</div>
               <ChipGroup options={filterOptions.movements} selected={movements} onChange={setMovements} />
             </div>
           </div>
           {hasActiveFilters && (
             <button onClick={() => { setGenres([]); setCountries([]); setLanguages([]); setMoods([]); setThemes([]); setCrafts([]); setMovements([]); setDecade(''); }}
-              style={{ marginTop: 16, padding: '6px 14px', background: 'transparent', border: '1px solid rgba(224,85,85,0.3)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", fontSize: 10, color: '#e05555' }}>
+              style={{ marginTop: 16, padding: '6px 14px', background: 'transparent', border: '1px solid rgba(224,85,85,0.3)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, color: '#e05555' }}>
               Clear all filters
             </button>
           )}
@@ -187,19 +196,19 @@ export default function SearchPage() {
       {/* Results Grid */}
       {filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '80px 0' }}>
-          <div style={{ fontSize: 14, color: 'rgba(244,239,231,0.3)', fontFamily: "'Inter', sans-serif" }}>No films match your search. Try adjusting your filters.</div>
+          <div style={{ fontSize: 14, color: 'rgba(237,230,214,0.3)', fontFamily: "'Hanken Grotesk', sans-serif" }}>No films match your search. Try adjusting your filters.</div>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(auto-fill, minmax(140px, 1fr))' : 'repeat(auto-fill, minmax(170px, 1fr))', gap: isMobile ? 12 : 16 }}>
           {filtered.slice(0, showCount).map(f => (
-            <div key={f.id} onClick={() => goToFilm(f)} onMouseEnter={() => setHoveredId(f.id)} onMouseLeave={() => setHoveredId(null)}
+            <div key={f.id} role="link" tabIndex={0} onClick={() => goToFilm(f)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(f)} onMouseEnter={() => setHoveredId(f.id)} onMouseLeave={() => setHoveredId(null)}
               style={{ cursor: 'pointer', transition: 'transform 0.2s', transform: hoveredId === f.id ? 'translateY(-4px)' : 'translateY(0)' }}>
-              <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredId === f.id ? '1.5px solid rgba(109,0,26,0.5)' : '1px solid rgba(255,255,255,0.06)', boxShadow: hoveredId === f.id ? '0 8px 30px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.2)', transition: 'border 0.2s' }}>
+              <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredId === f.id ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', boxShadow: hoveredId === f.id ? '0 8px 30px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.2)', transition: 'border 0.2s' }}>
                 <img src={f.portrait} alt={f.title} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s', transform: hoveredId === f.id ? 'scale(1.06)' : 'scale(1)' }} />
               </div>
               <div style={{ marginTop: 8, paddingLeft: 2 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: hoveredId === f.id ? '#6d001a' : '#C0C0C0', fontFamily: "'Inter', sans-serif", lineHeight: 1.3 }}>{f.title}</div>
-                <div style={{ fontSize: 10, color: '#555', fontFamily: "'Inter', sans-serif", marginTop: 2 }}>{f.year} · {f.genres[0]}</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: hoveredId === f.id ? '#E8362F' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{f.title}</div>
+                <div style={{ fontSize: 10, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", marginTop: 2 }}>{f.year} · {f.genres[0]}</div>
               </div>
             </div>
           ))}
@@ -209,7 +218,7 @@ export default function SearchPage() {
       {filtered.length > showCount && (
         <div style={{ textAlign: 'center', marginTop: 32 }}>
           <button onClick={() => setShowCount(c => c + 24)}
-            style={{ padding: '10px 28px', background: 'transparent', border: '1px solid rgba(244,239,231,0.15)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: '#F4EFE7', textTransform: 'uppercase' }}>
+            style={{ padding: '10px 28px', background: 'transparent', border: '1px solid rgba(237,230,214,0.15)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: '#EDE6D6', textTransform: 'uppercase' }}>
             Load More ({filtered.length - showCount} remaining)
           </button>
         </div>

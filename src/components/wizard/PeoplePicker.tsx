@@ -60,8 +60,8 @@ export default function PeoplePicker({ value, onChange, onPick, placeholder = 'S
         onFocus={() => setOpen(true)}
         style={{
           width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.09)', color: '#F4EFE7', fontSize: 13,
-          fontFamily: "'Inter', sans-serif", outline: 'none', borderRadius: 2, boxSizing: 'border-box',
+          border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13,
+          fontFamily: "'Hanken Grotesk', sans-serif",  borderRadius: 2, boxSizing: 'border-box',
         }}
       />
       {open && (value.trim().length >= 2) && options.length > 0 && (
@@ -75,12 +75,12 @@ export default function PeoplePicker({ value, onChange, onPick, placeholder = 'S
                 onPick?.(p);
                 setOpen(false);
               }}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', fontFamily: "'Inter', sans-serif", fontSize: 13, color: '#F4EFE7', textAlign: 'left' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13, color: '#EDE6D6', textAlign: 'left' }}
             >
               {p.photo_url ? (
                 <img src={p.photo_url} alt="" style={{ width: 26, height: 26, borderRadius: 4, objectFit: 'cover', flexShrink: 0 }} />
               ) : (
-                <span style={{ width: 26, height: 26, borderRadius: 4, background: 'rgba(109,0,26,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: 'rgba(244,239,231,0.5)', flexShrink: 0 }}>
+                <span style={{ width: 26, height: 26, borderRadius: 4, background: 'rgba(155,160,172,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: 'rgba(237,230,214,0.5)', flexShrink: 0 }}>
                   {p.name.slice(0, 2).toUpperCase()}
                 </span>
               )}

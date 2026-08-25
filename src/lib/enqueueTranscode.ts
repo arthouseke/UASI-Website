@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/client';
 
 // Client-side helper: after a film row exists with a source file, tell the
 // backend to create a transcode job for the worker.
-export async function enqueueTranscode(filmId: number, preset = 'medium'): Promise<{ jobId?: number; error?: string }> {
+export async function enqueueTranscode(filmId: number, preset = 'premium'): Promise<{ jobId?: number; error?: string }> {
   try {
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();

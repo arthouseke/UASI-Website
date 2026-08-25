@@ -4,9 +4,9 @@ import React from 'react';
 
 // Shared visual tokens for wizard steps — matches the rest of the app.
 
-export const ACCENT = '#6d001a';
-export const TEXT = '#F4EFE7';
-export const MUTED = 'rgba(244,239,231,0.35)';
+export const ACCENT = '#E8362F';
+export const TEXT = '#EDE6D6';
+export const MUTED = 'rgba(237,230,214,0.35)';
 export const BORDER = 'rgba(255,255,255,0.09)';
 export const PANEL = '#171717';
 
@@ -22,14 +22,14 @@ export const cardTitle: React.CSSProperties = {
   fontSize: 12,
   letterSpacing: '0.14em',
   textTransform: 'uppercase',
-  color: 'rgba(244,239,231,0.55)',
+  color: 'rgba(237,230,214,0.55)',
   fontWeight: 700,
   margin: '0 0 4px',
 };
 
 export const cardHint: React.CSSProperties = {
   fontSize: 11,
-  color: 'rgba(244,239,231,0.35)',
+  color: 'rgba(237,230,214,0.35)',
   margin: '0 0 16px',
 };
 
@@ -50,8 +50,8 @@ export const inp: React.CSSProperties = {
   border: `1px solid ${BORDER}`,
   color: TEXT,
   fontSize: 13,
-  fontFamily: "'Inter', sans-serif",
-  outline: 'none',
+  fontFamily: "'Hanken Grotesk', sans-serif",
+  
   borderRadius: 2,
   boxSizing: 'border-box',
 };

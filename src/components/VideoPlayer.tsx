@@ -16,8 +16,8 @@ interface Props {
   onEnded?: () => void;
 }
 
-const ACCENT = '#6d001a';
-const TEXT = '#F4EFE7';
+const ACCENT = '#E8362F';
+const TEXT = '#EDE6D6';
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -679,10 +679,10 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const showPanel = pauseInfoPref && pausePanelVisible && !error && loaded && playedOnce && !!info;
 
   const wrapperStyle: React.CSSProperties = fullscreen
-    ? { position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden', outline: 'none', cursor: playing ? 'none' : 'default' }
+    ? { position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden',  cursor: playing ? 'none' : 'default' }
     : fit === 'stage'
-      ? { position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden', outline: 'none', cursor: playing ? 'none' : 'default' }
-      : { position: 'relative', width: '100%', aspectRatio: '16 / 9', maxHeight: '85vh', background: '#000', overflow: 'hidden', margin: '0 auto', outline: 'none', cursor: playing ? 'none' : 'default' };
+      ? { position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden',  cursor: playing ? 'none' : 'default' }
+      : { position: 'relative', width: '100%', aspectRatio: '16 / 9', maxHeight: '85vh', background: '#000', overflow: 'hidden', margin: '0 auto',  cursor: playing ? 'none' : 'default' };
 
   return (
     <div
@@ -709,8 +709,8 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
         <div style={{
           position: 'absolute', top: 14, left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 5,
           background: 'rgba(0,0,0,0.78)', color: TEXT, padding: '8px 14px', borderRadius: 4,
-          fontFamily: "'Inter', sans-serif", fontSize: 12, letterSpacing: '0.02em',
-          border: '1px solid rgba(244,239,231,0.12)',
+          fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.02em',
+          border: '1px solid rgba(237,230,214,0.12)',
         }}>
           {notice}
         </div>
@@ -732,7 +732,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             onClick={(e) => { e.stopPropagation(); playPause(); }}
             style={{
               width: 92, height: 92, borderRadius: '50%', cursor: 'pointer',
-              border: '1px solid rgba(244,239,231,0.16)', background: 'rgba(0,0,0,0.4)',
+              border: '1px solid rgba(237,230,214,0.16)', background: 'rgba(0,0,0,0.4)',
               backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: '0 18px 50px rgba(0,0,0,0.5)',
             }}
@@ -740,7 +740,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             <span style={{
               width: 62, height: 62, borderRadius: '50%', background: ACCENT,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 0 0 1px rgb(109,0,26 / 0.9), 0 6px 24px rgba(0,0,0,0.6)',
+              boxShadow: '0 0 0 1px rgb(232,54,47 / 0.9), 0 6px 24px rgba(0,0,0,0.6)',
             }}>
               <Play size={28} fill={TEXT} color={TEXT} style={{ marginLeft: 3 }} />
             </span>
@@ -751,12 +751,12 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       {error ? (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(0,0,0,0.82)' }}>
           <AlertTriangle size={26} color={ACCENT} />
-          <div style={{ fontSize: 13, color: TEXT, fontFamily: "'Inter', sans-serif", textAlign: 'center', maxWidth: 380 }}>{error}</div>
+          <div style={{ fontSize: 13, color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif", textAlign: 'center', maxWidth: 380 }}>{error}</div>
           <button
             onClick={() => { setError(null); setRetry(r => r + 1); }}
             style={{
               marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, background: ACCENT, color: TEXT, border: 'none',
-              padding: '9px 18px', cursor: 'pointer', fontFamily: "'Inter', sans-serif", fontSize: 12, fontWeight: 600, letterSpacing: '0.05em',
+              padding: '9px 18px', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 600, letterSpacing: '0.05em',
             }}
           >
             <RotateCcw size={13} /> Retry
@@ -809,7 +809,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
           )}
 
           {!chromeVisible && playing && (
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(244,239,231,0.18)' }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(237,230,214,0.18)' }}>
               <div style={{ width: `${pct * 100}%`, height: '100%', background: ACCENT }} />
             </div>
           )}
@@ -818,7 +818,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             <div style={{
               position: 'absolute', bottom: showChrome ? 46 : 14, right: 14, pointerEvents: 'none',
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 10, letterSpacing: '0.05em',
-              color: 'rgba(244,239,231,0.65)', background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(244,239,231,0.08)',
+              color: 'rgba(237,230,214,0.65)', background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(237,230,214,0.08)',
               padding: '4px 9px', borderRadius: 3, whiteSpace: 'nowrap',
             }}>
               {statsText || '—'}

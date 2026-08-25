@@ -310,7 +310,6 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
           slug: `untitled-${Date.now()}`,
           year: '',
           synopsis: null,
-          director: null,
           genres: [],
           mood: [], themes: [], craft: [], festivals: [],
           availability: 'free',

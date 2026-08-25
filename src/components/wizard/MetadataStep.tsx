@@ -22,8 +22,8 @@ function fmtDuration(sec: unknown): string {
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
-      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(244,239,231,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: '#E0E0E0' }}>{value || '—'}</div>
+      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6' }}>{value || '—'}</div>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export default function MetadataStep({ w, ingest }: { w: FilmDraftApi; ingest: I
       <div style={cardHint}>Read from the source file by the transcoder (ffprobe). You can override the display values below — the ladder still encodes from the true source.</div>
 
       {!source ? (
-        <div style={{ fontSize: 12, color: 'rgba(244,239,231,0.4)', padding: '24px 0' }}>
+        <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)', padding: '24px 0' }}>
           The transcoder is still reading the source file. Specs will appear here automatically.
         </div>
       ) : (
@@ -96,7 +96,7 @@ export default function MetadataStep({ w, ingest }: { w: FilmDraftApi; ingest: I
               <input type="text" value={audio} onChange={(e) => setAudio(e.target.value)} onBlur={saveOverrides} placeholder="Surround / Stereo" style={inp} />
             </Field>
           </div>
-          <div style={{ fontSize: 10, color: 'rgba(244,239,231,0.3)', marginTop: 10 }}>Overrides apply to the film page display; the encoded ladder and masters always use the true source spec.</div>
+          <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)', marginTop: 10 }}>Overrides apply to the film page display; the encoded ladder and masters always use the true source spec.</div>
         </>
       )}
     </div>

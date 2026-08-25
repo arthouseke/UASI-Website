@@ -24,23 +24,23 @@ export default async function OpengraphImage({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, #0d0d0d 0%, #1a1a1a 55%, #2a0a12 100%)',
-          color: '#F4EFE7',
+          background: 'linear-gradient(135deg, #050505 0%, #1a1a1a 55%, #2a0a12 100%)',
+          color: '#EDE6D6',
           padding: 72,
         }}
       >
-        <div style={{ display: 'flex', fontSize: 28, letterSpacing: '0.24em', color: '#6d001a', fontWeight: 700 }}>
+        <div style={{ display: 'flex', fontSize: 28, letterSpacing: '0.24em', color: '#E8362F', fontWeight: 700 }}>
           ARTHOUSE
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', fontSize: 22, color: 'rgba(244,239,231,0.55)', letterSpacing: '0.14em', marginBottom: 20 }}>
+          <div style={{ display: 'flex', fontSize: 22, color: 'rgba(237,230,214,0.55)', letterSpacing: '0.14em', marginBottom: 20 }}>
             {[year, genres].filter(Boolean).join('  ·  ')}
           </div>
           <div style={{ display: 'flex', fontSize: 64, fontWeight: 800, lineHeight: 1.05 }}>
             {title}
           </div>
         </div>
-        <div style={{ display: 'flex', fontSize: 20, color: 'rgba(244,239,231,0.4)', letterSpacing: '0.1em' }}>
+        <div style={{ display: 'flex', fontSize: 20, color: 'rgba(237,230,214,0.4)', letterSpacing: '0.1em' }}>
           Curated independent cinema
         </div>
       </div>

@@ -71,7 +71,7 @@ export default function DetailsStep({ w }: { w: FilmDraftApi }) {
         {w.mode === 'admin' && text('filmmaker_notes', 'Filmmaker Notes', "Director's statement, context...", true)}
         {w.mode === 'admin' && (
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(244,239,231,0.5)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(237,230,214,0.5)' }}>
               <input type="checkbox" checked={d.arthouse} onChange={(e) => set({ arthouse: e.target.checked })} /> Arthouse Original
             </label>
           </div>
