@@ -8,12 +8,13 @@ import {
   ChevronRight, Eye, EyeOff, AlertTriangle, Check, X, Plus, Search,
   TrendingUp, Award, Users, Globe, Smartphone, Activity,
   Info, ExternalLink, ArrowLeft, ArrowLeftFromLine, MessageSquare,
-  PieChart, Star, Clock, Bookmark, Share2
+  PieChart, Star, Clock, Bookmark, Share2, Trash2
 } from 'lucide-react';
 import { ALL_FILMS } from '@/lib/allFilms';
 import { useWindowWidth } from '@/lib/data';
 import FilmWizard from '@/components/wizard/FilmWizard';
 import { createClient } from '@/lib/supabase/client';
+import { deleteFilm } from '@/lib/deleteFilm';
 
 type View = 'dashboard' | 'films' | 'upload' | 'analytics' | 'revenue' | 'settings';
 type FilmStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'published';
@@ -312,7 +313,22 @@ function DashboardView({ films, onNavigate, onFilmSelect }: { films: CreatorFilm
 
 function FilmsView({ films, onUploadClick, onFilmSelect }: { films: CreatorFilm[]; onUploadClick: () => void; onFilmSelect?: (f: CreatorFilm) => void }) {
   const [search, setSearch] = useState('');
+  const [deleting, setDeleting] = useState<number | null>(null);
   const filtered = films.filter(f => !search || f.title.toLowerCase().includes(search.toLowerCase()) || f.genre.toLowerCase().includes(search.toLowerCase()));
+
+  const handleDelete = async (filmId: number, title: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+    setDeleting(filmId);
+    const { error } = await deleteFilm(filmId);
+    setDeleting(null);
+    if (error) {
+      alert(`Failed to delete film: ${error}`);
+    } else {
+      window.location.reload();
+    }
+  };
+
   return (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
       <GhostText text="LIBRARY" right={-10} fontSize={100} />
@@ -365,6 +381,24 @@ function FilmsView({ films, onUploadClick, onFilmSelect }: { films: CreatorFilm[
                       <div><div style={{ fontSize: 9, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.3)', textTransform: 'uppercase' }}>Earnings</div><div style={{ fontSize: 13, fontWeight: 600, color: '#E8362F' }}>KSh {film.earnings.toLocaleString()}</div></div>
                     </div>
                   )}
+                  <button
+                    onClick={(e) => handleDelete(film.id, film.title, e)}
+                    disabled={deleting === film.id}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: deleting === film.id ? 'not-allowed' : 'pointer',
+                      padding: '8px',
+                      marginRight: 4,
+                      opacity: deleting === film.id ? 0.5 : 0.7,
+                      transition: 'opacity 0.15s'
+                    }}
+                    onMouseEnter={e => { if (deleting !== film.id) e.currentTarget.style.opacity = '1'; }}
+                    onMouseLeave={e => { e.currentTarget.style.opacity = '0.7'; }}
+                    title="Delete film"
+                  >
+                    <Trash2 size={14} color="rgba(224,85,85,0.8)" />
+                  </button>
                   <ChevronRight size={14} color="rgba(237,230,214,0.2)" />
                 </div>
               </div>

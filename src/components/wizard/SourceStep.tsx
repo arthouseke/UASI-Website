@@ -70,8 +70,9 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
 
   // edit mode: the film already has a source on record; we show it plus
   // replace / re-encode actions instead of a bare dropzone.
-  const showExisting = Boolean(w.isEdit && filmId && !videoFile);
+  // Also show when we just uploaded (filmId exists, source_url exists, no new file selected).
   const existingSource = ingest?.film?.video_url || (ingest?.film as any)?.movie_file_url || null;
+  const showExisting = Boolean(filmId && !videoFile && (w.isEdit || existingSource));
 
   const enqueue = async () => {
     if (!filmId) return;
