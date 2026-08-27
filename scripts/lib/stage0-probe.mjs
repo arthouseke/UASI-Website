@@ -146,8 +146,8 @@ export async function runStage0(supabase, job, sourcePath) {
     const creatorId = filmObj?.creator_id;
     let isCreatorRole = false;
     if (creatorId) {
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', creatorId).single();
-      isCreatorRole = profile?.role === 'creator';
+      const { data: profile } = await supabase.from('profiles').select('is_creator').eq('id', creatorId).single();
+      isCreatorRole = profile?.is_creator === true;
     }
 
     if (selection.pending_review && isCreatorRole) {

@@ -36,7 +36,7 @@ export default function ApplicationsPage() {
 
     if (decision === 'approved') {
       await (supabase.from('profiles') as any)
-        .update({ role: 'creator' })
+        .update({ role: 'creator', is_creator: true })
         .eq('id', app.user_id);
     }
 

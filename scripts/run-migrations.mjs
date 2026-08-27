@@ -33,6 +33,7 @@ const SQL = [
   '00027_admin_notifications.sql',
   '00028_admin_notifications_type.sql',
   '00029_claim_resume_statuses.sql',
+  '00030_surface_separation.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

@@ -112,8 +112,8 @@ export default function AdminPage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push('/auth'); return; }
-      const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', user.id).single();
-      if (profile?.role !== 'admin') { router.push('/dashboard'); return; }
+      const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', user.id).single();
+      if (profile?.is_admin !== true) { router.push('/dashboard'); return; }
       setAuthorized(true);
       const allFilms = await getAllFilms();
       setFilms(allFilms);
@@ -916,8 +916,8 @@ function CreatorsTab() {
       .select('*').order('created_at', { ascending: false });
     if (apps) setApplications(apps);
     const { data: profs } = await (supabase.from('profiles') as any)
-      .select('id, display_name, email, role, created_at')
-      .eq('role', 'creator')
+      .select('id, display_name, email, is_creator, created_at')
+      .eq('is_creator', true)
       .order('created_at', { ascending: false });
     if (profs) setProfiles(profs);
     setLoading(false);
@@ -931,7 +931,7 @@ function CreatorsTab() {
     await (supabase.from('creator_applications') as any)
       .update({ status: decision, reviewed_at: new Date().toISOString() }).eq('id', id);
     if (decision === 'approved') {
-      await (supabase.from('profiles') as any).update({ role: 'creator' }).eq('id', userId);
+      await (supabase.from('profiles') as any).update({ role: 'creator', is_creator: true }).eq('id', userId);
     }
     setProcessing(null);
     load();

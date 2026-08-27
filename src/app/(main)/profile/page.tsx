@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Play, X, CreditCard, User, Camera, XCircle, Loader, Shield } from 'lucide-react';
+import { Play, X, CreditCard, User, Camera, XCircle, Loader, Film as FilmIcon } from 'lucide-react';
 import { useWindowWidth } from '@/lib/data';
 import { getAllFilms } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
@@ -17,15 +17,15 @@ interface WatchHistoryEntry {
   watched_at: string;
 }
 
-const SMOKE = '19BA0AC';
+const SMOKE = '#9BA0AC';
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 12px',
   background: 'rgba(255,255,255,0.04)',
   border: '1px solid rgba(255,255,255,0.08)',
-  color: '1EDE6D6', fontSize: 13,
+  color: '#EDE6D6', fontSize: 13,
   fontFamily: "'Hanken Grotesk', sans-serif",
-   boxSizing: 'border-box',
+ boxSizing: 'border-box',
   transition: 'border 0.2s, background 0.2s',
 };
 
@@ -79,7 +79,7 @@ export default function ProfilePage() {
   const [subscription, setSubscription] = useState<{ plan: string; status: string; current_period_end: string } | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
-  const [role, setRole] = useState<string | null>(null);
+  const [isCreator, setIsCreator] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -100,7 +100,7 @@ export default function ProfilePage() {
           setDob(profile.date_of_birth || '');
           setCountry(profile.country || '');
           setUsername(profile.display_name || user.email?.split('@')[0] || '');
-          if (profile.role) setRole(profile.role);
+          setIsCreator(profile.is_creator === true);
           if (profile.created_at) setMemberSince(String(new Date(profile.created_at).getFullYear()));
         } else {
           setUsername(user.email?.split('@')[0] || '');
@@ -652,8 +652,8 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', gap: 12, marginTop: 28 }}>
               <button onClick={handleSave} disabled={saving}
                 style={{
-                  flex: 1, padding: '12px', background: '1E8362F',
-                  border: '1px solid 1E8362F', color: '1050505',
+                  flex: 1, padding: '12px', background: '#E8362F',
+                  border: '1px solid #E8362F', color: '#050505',
                   fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
                   textTransform: 'uppercase', cursor: saving ? 'not-allowed' : 'pointer',
                   fontFamily: "'Hanken Grotesk', sans-serif", opacity: saving ? 0.6 : 1,
@@ -673,33 +673,19 @@ export default function ProfilePage() {
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>Cancel</button>
             </div>
 
-            <Link href="/creator"
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                width: '100%', marginTop: 16, padding: '10px',
-                background: 'transparent', border: '1px solid rgba(255,255,255,0.06)',
-                color: '19BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
-                textTransform: 'uppercase', cursor: 'pointer', textDecoration: 'none',
-                fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.2s',
-              }}
-              onMouseEnter={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}
-              onMouseLeave={e => { e.currentTarget.style.color = '19BA0AC'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
-              Creator Dashboard
-            </Link>
-
-            {role === 'admin' && (
-              <Link href="/admin"
+            {isCreator && (
+              <Link href="/studio"
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  width: '100%', marginTop: 12, padding: '10px',
+                  width: '100%', marginTop: 16, padding: '10px',
                   background: 'transparent', border: '1px solid rgba(255,255,255,0.06)',
-                  color: '19BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
+                  color: SMOKE, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
                   textTransform: 'uppercase', cursor: 'pointer', textDecoration: 'none',
                   fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.2s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}
-                onMouseLeave={e => { e.currentTarget.style.color = '19BA0AC'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
-                <Shield size={12} /> Admin Panel
+                onMouseEnter={e => { e.currentTarget.style.color = '#EDE6D6'; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}
+                onMouseLeave={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
+                <FilmIcon size={12} /> Switch to Studio
               </Link>
             )}
 

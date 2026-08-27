@@ -3,7 +3,7 @@
 import { useState, useEffect, ReactNode, cloneElement } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Compass, Search as SearchIcon, Bookmark, FileText, Film, Shield, User, LogOut, Menu, X, Home as HomeIcon } from 'lucide-react';
+import { Compass, Search as SearchIcon, Bookmark, FileText, Film, User, LogOut, Menu, X, Home as HomeIcon } from 'lucide-react';
 import Wordmark from '@/components/Wordmark';
 import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
@@ -25,7 +25,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
-  const [role, setRole] = useState<string | null>(null);
+  const [isCreator, setIsCreator] = useState(false);
   const supabase = createClient();
 
   useEffect(() => {
@@ -34,13 +34,13 @@ export default function MainLayout({ children }: { children: ReactNode }) {
       if (user) {
         setDisplayName(user.email?.split('@')[0] || '');
         const { data: profile } = await (supabase.from('profiles') as any)
-          .select('avatar_url, display_name, role')
+          .select('avatar_url, display_name, is_creator')
           .eq('id', user.id)
           .single();
         if (profile) {
           setAvatarUrl(profile.avatar_url);
           if (profile.display_name) setDisplayName(profile.display_name);
-          if (profile.role) setRole(profile.role);
+          setIsCreator(profile.is_creator === true);
         }
       }
     })();
@@ -129,20 +129,6 @@ export default function MainLayout({ children }: { children: ReactNode }) {
               </Link>
             </nav>
             <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 6 }}>
-              {role === 'admin' && (
-                <Link href="/admin"
-                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 6, display: 'flex', color: pathname.startsWith('/admin') ? '#2D5FE8' : 'rgba(237,230,214,0.4)', transition: 'color 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#EDE6D6'}
-                  onMouseLeave={e => e.currentTarget.style.color = pathname.startsWith('/admin') ? '#2D5FE8' : 'rgba(237,230,214,0.4)'}>
-                  <Shield size={16} />
-                </Link>
-              )}
-              <Link href="/creator"
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 6, display: 'flex', color: pathname.startsWith('/creator') ? '#2D5FE8' : 'rgba(237,230,214,0.4)', transition: 'color 0.15s' }}
-                onMouseEnter={e => e.currentTarget.style.color = '#EDE6D6'}
-                onMouseLeave={e => e.currentTarget.style.color = pathname.startsWith('/creator') ? '#2D5FE8' : 'rgba(237,230,214,0.4)'}>
-                <Film size={16} />
-              </Link>
               <div style={{ position: 'relative' }}>
                 <button onClick={() => setAvatarOpen(o => !o)}
                   style={{ width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', padding: 0, border: '1.5px solid rgba(155,160,172,0.4)', overflow: 'hidden', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -160,7 +146,15 @@ export default function MainLayout({ children }: { children: ReactNode }) {
                         style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', textDecoration: 'none', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, color: 'rgba(237,230,214,0.7)' }}>
                         <User size={14} /> Profile
                       </Link>
-                      <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '4px 0' }} />
+                      {isCreator && (
+                        <>
+                          <Link href="/studio" onClick={() => setAvatarOpen(false)}
+                            style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', textDecoration: 'none', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, color: 'rgba(237,230,214,0.7)' }}>
+                            <Film size={14} /> Switch to Studio
+                          </Link>
+                          <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '4px 0' }} />
+                        </>
+                      )}
                       <button onClick={handleSignOut}
                         style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, color: 'rgba(237,230,214,0.4)', textAlign: 'left' }}>
                         <LogOut size={14} /> Sign Out
@@ -198,16 +192,12 @@ export default function MainLayout({ children }: { children: ReactNode }) {
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: isActive('/first-draft') ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: isActive('/first-draft') ? 600 : 400, color: isActive('/first-draft') ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: isActive('/first-draft') ? '3px solid #2D5FE8' : '3px solid transparent' }}>
               <FileText size={18} /> The First Draft
             </Link>
-            {role === 'admin' && (
-              <Link href="/admin" onClick={() => setMobileOpen(false)}
-                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: pathname.startsWith('/admin') ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: pathname.startsWith('/admin') ? 600 : 400, color: pathname.startsWith('/admin') ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: pathname.startsWith('/admin') ? '3px solid #2D5FE8' : '3px solid transparent' }}>
-                <Shield size={18} /> Admin
+            {isCreator && (
+              <Link href="/studio" onClick={() => setMobileOpen(false)}
+                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: pathname.startsWith('/studio') ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: pathname.startsWith('/studio') ? 600 : 400, color: pathname.startsWith('/studio') ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: pathname.startsWith('/studio') ? '3px solid #2D5FE8' : '3px solid transparent' }}>
+                <Film size={18} /> Switch to Studio
               </Link>
             )}
-            <Link href="/creator" onClick={() => setMobileOpen(false)}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: pathname.startsWith('/creator') ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: pathname.startsWith('/creator') ? 600 : 400, color: pathname.startsWith('/creator') ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: pathname.startsWith('/creator') ? '3px solid #2D5FE8' : '3px solid transparent' }}>
-              <Film size={18} /> Creator Portal
-            </Link>
             <div style={{ flex: 1 }} />
             <Link href="/profile" onClick={() => setMobileOpen(false)}
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, color: 'rgba(237,230,214,0.6)' }}>

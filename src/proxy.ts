@@ -50,19 +50,22 @@ export async function proxy(request: NextRequest) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('is_creator, is_admin')
     .eq('id', user.id)
     .single();
 
-  const role = profile?.role;
+  const isAdmin = profile?.is_admin === true;
+  const isCreator = profile?.is_creator === true;
 
-  if (pathname.startsWith('/admin') && role !== 'admin') {
+  // Admin is only reachable by direct navigation; it has zero inbound in-app links.
+  if (pathname.startsWith('/admin') && !isAdmin) {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';
     return NextResponse.redirect(url);
   }
 
-  if (pathname.startsWith('/creator') && role !== 'creator' && role !== 'admin') {
+  // Creator surface (Studio) is gated purely on is_creator, server-side.
+  if (pathname.startsWith('/studio') && !isCreator) {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';
     return NextResponse.redirect(url);

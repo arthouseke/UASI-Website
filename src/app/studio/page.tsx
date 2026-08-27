@@ -974,8 +974,8 @@ export default function CreatorPage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push('/auth'); return; }
-      const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', user.id).single();
-      if (profile?.role !== 'creator' && profile?.role !== 'admin') { router.push('/dashboard'); return; }
+      const { data: profile } = await (supabase.from('profiles') as any).select('is_creator').eq('id', user.id).single();
+      if (profile?.is_creator !== true) { router.push('/dashboard'); return; }
       await loadFilms(user.id);
       setAuthorized(true);
     })();

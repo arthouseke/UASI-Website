@@ -88,8 +88,8 @@ export async function requireUploadCaller(request: NextRequest): Promise<UploadC
   if (!film) {
     return { error: new Response(JSON.stringify({ error: 'film not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } }) };
   }
-  const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', userId).single();
-  const isAdmin = profile?.role === 'admin';
+  const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', userId).single();
+  const isAdmin = profile?.is_admin === true;
   if (!isAdmin && film.creator_id !== userId) {
     return { error: new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } }) };
   }

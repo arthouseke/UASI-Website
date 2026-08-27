@@ -30,8 +30,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'film not found' }, { status: 404 });
   }
 
-  const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', userId).single();
-  const isAdmin = profile?.role === 'admin';
+  const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', userId).single();
+  const isAdmin = profile?.is_admin === true;
   if (!isAdmin && film.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

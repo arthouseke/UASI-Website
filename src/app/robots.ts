@@ -13,7 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         '/watchlist',
         '/profile',
         '/admin',
-        '/creator',
+        '/studio',
         '/become-a-creator',
         '/first-draft',
       ],

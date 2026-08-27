@@ -8,9 +8,9 @@ export interface Database {
   public: {
     Tables: {
       profiles: {
-        Row: { id: string; display_name: string; avatar_url: string | null; role: UserRole; bio: string; mpesa_phone: string; payout_method: string; gender: string; date_of_birth: string; country: string; created_at: string; updated_at: string };
-        Insert: { id: string; display_name?: string; avatar_url?: string | null; role?: UserRole; bio?: string; gender?: string; date_of_birth?: string; country?: string };
-        Update: { display_name?: string; avatar_url?: string | null; role?: UserRole; bio?: string; mpesa_phone?: string; payout_method?: string; gender?: string; date_of_birth?: string; country?: string };
+        Row: { id: string; display_name: string; avatar_url: string | null; role: UserRole; is_creator: boolean; is_admin: boolean; bio: string; mpesa_phone: string; payout_method: string; gender: string; date_of_birth: string; country: string; created_at: string; updated_at: string };
+        Insert: { id: string; display_name?: string; avatar_url?: string | null; role?: UserRole; is_creator?: boolean; is_admin?: boolean; bio?: string; gender?: string; date_of_birth?: string; country?: string };
+        Update: { display_name?: string; avatar_url?: string | null; role?: UserRole; is_creator?: boolean; is_admin?: boolean; bio?: string; mpesa_phone?: string; payout_method?: string; gender?: string; date_of_birth?: string; country?: string };
       };
       films: {
         Row: { id: number; title: string; slug: string; year: string; genres: string[]; language: string | null; origin_country: string | null; tagline: string | null; synopsis: string | null; runtime: number | null; studio: string | null; movement: string | null; festivals: string[]; awards: string | null; mood: string[]; themes: string[]; craft: string[]; availability: string; rating: string | null; resolution: string | null; audio: string | null; poster_url: string | null; poster_promo_url: string | null; hero_url: string | null; landscape_poster_url: string | null; landscape_promo_url: string | null; backdrop_urls: string[]; frames: string[]; active_frame_index: number; extras: ExtraItem[]; arthouse: boolean; film_type: string | null; filmmaker_notes: string | null; curator_note: string | null; bts: string[]; original_title: string | null; movie_file_url: string | null; source_url: string | null; trailer_url: string | null; status: FilmStatus; visibility: FilmVisibility; views: number; earnings: number; creator_id: string | null; published_at: string | null; metadata: Record<string, unknown>; distribution_model: string | null; premiere_date: string | null; streaming_date: string | null; distribution_countries: string[]; created_at: string; updated_at: string };
@@ -88,6 +88,7 @@ export interface Database {
     Functions: {
       search_films: { Args: { query: string }; Returns: Database['public']['Tables']['films']['Row'][] };
       is_admin: { Args: Record<string, never>; Returns: boolean };
+      is_creator: { Args: Record<string, never>; Returns: boolean };
       claim_transcode_job: { Args: { worker: string }; Returns: Database['public']['Tables']['transcode_jobs']['Row'][] };
     };
   };

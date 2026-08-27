@@ -14,8 +14,8 @@ export async function POST(request: NextRequest) {
   }
   const userId = userData.user.id;
 
-  const { data: profile } = await (supabase.from('profiles') as any).select('role').eq('id', userId).single();
-  if (profile?.role !== 'admin') {
+  const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', userId).single();
+  if (profile?.is_admin !== true) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
