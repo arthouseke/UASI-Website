@@ -17,13 +17,13 @@ interface WatchHistoryEntry {
   watched_at: string;
 }
 
-const SMOKE = '#9BA0AC';
+const SMOKE = '19BA0AC';
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 12px',
   background: 'rgba(255,255,255,0.04)',
   border: '1px solid rgba(255,255,255,0.08)',
-  color: '#EDE6D6', fontSize: 13,
+  color: '1EDE6D6', fontSize: 13,
   fontFamily: "'Hanken Grotesk', sans-serif",
    boxSizing: 'border-box',
   transition: 'border 0.2s, background 0.2s',
@@ -266,15 +266,15 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Loader size={24} color="#2D5FE8" style={{ animation: 'spin 1s linear infinite' }} />
+      <div style={{ minHeight: '100vh', background: '1050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Loader size={24} color="12D5FE8" style={{ animation: 'spin 1s linear infinite' }} />
       </div>
     );
   }
 
   return (
     <div className="page-fade" style={{
-      minHeight: '100vh', background: '#050505', color: '#EDE6D6',
+      minHeight: '100vh', background: '1050505', color: '1EDE6D6',
       fontFamily: "'Hanken Grotesk', sans-serif",
       padding: `${isMobile ? 28 : 48}px ${pad}px 80px`,
     }}>
@@ -286,9 +286,9 @@ export default function ProfilePage() {
           <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
             <div style={{
               width: 80, height: 80, borderRadius: '50%', flexShrink: 0,
-              background: 'linear-gradient(135deg, #E8362F 0%, #2a1a00 60%, #E8362F 100%)',
+              background: 'linear-gradient(135deg, 1E8362F 0%, 12a1a00 60%, 1E8362F 100%)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 26, fontWeight: 800, color: '#EDE6D6',
+              fontSize: 26, fontWeight: 800, color: '1EDE6D6',
               border: '2px solid rgba(155,160,172,0.25)',
               boxShadow: '0 4px 20px rgba(155,160,172,0.12)',
               position: 'relative', overflow: 'hidden',
@@ -297,22 +297,22 @@ export default function ProfilePage() {
                 <img src={avatarUrl} alt="avatar"
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
               ) : (
-                <span style={{ fontSize: 28, fontWeight: 800, color: '#EDE6D6' }}>{avatarInitial}</span>
+                <span style={{ fontSize: 28, fontWeight: 800, color: '1EDE6D6' }}>{avatarInitial}</span>
               )}
             </div>
             <div>
               <h1 style={{
                 margin: '0 0 2px', fontSize: isMobile ? 26 : 34, fontWeight: 800,
-                letterSpacing: '-0.02em', color: '#EDE6D6', lineHeight: 1,
+                letterSpacing: '-0.02em', color: '1EDE6D6', lineHeight: 1,
                 fontFamily: "'Syne', sans-serif",
               }}>{greeting()}, {displayName || username}</h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#2D5FE8', border: '1px solid rgba(45,95,232,0.35)', padding: '3px 10px', fontFamily: "'IBM Plex Mono', monospace" }}>{subscription && subscription.status === 'active' ? (subscription.plan === 'standard' ? 'Standard' : subscription.plan) : 'Free'}</span>
-                {country && <span style={{ fontSize: 11, color: '#9BA0AC' }}>{country}</span>}
+                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '12D5FE8', border: '1px solid rgba(45,95,232,0.35)', padding: '3px 10px', fontFamily: "'IBM Plex Mono', monospace" }}>{subscription && subscription.status === 'active' ? (subscription.plan === 'standard' ? 'Standard' : subscription.plan) : 'Free'}</span>
+                {country && <span style={{ fontSize: 11, color: '19BA0AC' }}>{country}</span>}
                 {country && <span style={{ color: 'rgba(155,160,172,0.3)', fontSize: 11 }}>·</span>}
-                {watchHistory.length > 0 && <span style={{ fontSize: 11, color: '#9BA0AC' }}>{watchHistory.length} film{watchHistory.length === 1 ? '' : 's'} watched</span>}
+                {watchHistory.length > 0 && <span style={{ fontSize: 11, color: '19BA0AC' }}>{watchHistory.length} film{watchHistory.length === 1 ? '' : 's'} watched</span>}
                 {watchHistory.length > 0 && <span style={{ color: 'rgba(155,160,172,0.3)', fontSize: 11 }}>·</span>}
-                {memberSince && <span style={{ fontSize: 11, color: '#9BA0AC' }}>Member since {memberSince}</span>}
+                {memberSince && <span style={{ fontSize: 11, color: '19BA0AC' }}>Member since {memberSince}</span>}
               </div>
             </div>
           </div>
@@ -342,17 +342,17 @@ export default function ProfilePage() {
             alignItems: 'start',
           }}>
             <div style={{
-              background: '#161616',
+              background: '1161616',
               border: '1px solid rgba(155,160,172,0.06)',
               padding: isMobile ? 20 : 28,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
                 <div style={{ width: 3, height: 22, background: SMOKE }} />
                 <span style={{ fontSize: 11, letterSpacing: '0.16em', color: SMOKE, textTransform: 'uppercase', fontWeight: 700 }}>My List</span>
-                <span style={{ fontSize: 10, color: '#9BA0AC', marginLeft: 'auto' }}>{watchlistFilms.length} films</span>
+                <span style={{ fontSize: 10, color: '19BA0AC', marginLeft: 'auto' }}>{watchlistFilms.length} films</span>
               </div>
               {watchlistFilms.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>Your watchlist is empty. Tap the + icon on any film to save it here.</div>
+                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '19BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>Your watchlist is empty. Tap the + icon on any film to save it here.</div>
               ) : (
               <div style={{
                 display: 'grid',
@@ -369,18 +369,18 @@ export default function ProfilePage() {
                       <img src={film.portrait} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       {hoveredWL === i && (
                         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                          <button style={{ width: 32, height: 32, borderRadius: '50%', background: '#E8362F', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Play size={12} fill="#050505" color="#050505" />
+                          <button style={{ width: 32, height: 32, borderRadius: '50%', background: '1E8362F', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Play size={12} fill="1050505" color="1050505" />
                           </button>
                           <button style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <X size={12} color="#EDE6D6" />
+                            <X size={12} color="1EDE6D6" />
                           </button>
                         </div>
                       )}
                     </div>
                     <div style={{ marginTop: 6, paddingLeft: 1 }}>
-                      <div style={{ fontSize: 10, color: '#9BA0AC', fontWeight: 600, lineHeight: 1.3 }}>{film.title}</div>
-                      <div style={{ fontSize: 9, color: '#9BA0AC', marginTop: 1 }}>{film.year}</div>
+                      <div style={{ fontSize: 10, color: '19BA0AC', fontWeight: 600, lineHeight: 1.3 }}>{film.title}</div>
+                      <div style={{ fontSize: 9, color: '19BA0AC', marginTop: 1 }}>{film.year}</div>
                     </div>
                   </div>
                 ))}
@@ -389,7 +389,7 @@ export default function ProfilePage() {
             </div>
 
             <div style={{
-              background: '#161616',
+              background: '1161616',
               border: '1px solid rgba(155,160,172,0.06)',
               padding: isMobile ? 20 : 28,
             }}>
@@ -398,7 +398,7 @@ export default function ProfilePage() {
                 <span style={{ fontSize: 11, letterSpacing: '0.16em', color: SMOKE, textTransform: 'uppercase', fontWeight: 700 }}>Recently Watched</span>
               </div>
               {recentFilms.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>No recently watched films</div>
+                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '19BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>No recently watched films</div>
               ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
                 {recentFilms.map((film, i) => {
@@ -426,8 +426,8 @@ export default function ProfilePage() {
                       <img src={film.portrait} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{film.title}</div>
-                      <div style={{ fontSize: 10, color: '#9BA0AC', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: '1EDE6D6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{film.title}</div>
+                      <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>{film.year}</span>
                         <span style={{ color: 'rgba(155,160,172,0.2)' }}>·</span>
                         <span>{dateStr}</span>
@@ -457,12 +457,12 @@ export default function ProfilePage() {
           }} />
           <div style={{
             position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-            zIndex: 110, width: isMobile ? '94%' : 480, background: '#1a1a1a',
+            zIndex: 110, width: isMobile ? '94%' : 480, background: '11a1a1a',
             border: '1px solid rgba(155,160,172,0.15)',
             boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
             overflow: 'hidden',
           }}>
-            <div style={{ position: 'relative', width: '100%', height: isMobile ? 300 : 380, background: '#000' }}>
+            <div style={{ position: 'relative', width: '100%', height: isMobile ? 300 : 380, background: '1000' }}>
               {cropImage && (
                 <Cropper
                   image={cropImage}
@@ -474,20 +474,20 @@ export default function ProfilePage() {
                   onCropChange={setCrop}
                   onZoomChange={setZoom}
                   onCropComplete={onCropComplete}
-                  style={{ containerStyle: { background: '#000' } }}
+                  style={{ containerStyle: { background: '1000' } }}
                 />
               )}
             </div>
             <div style={{ padding: '16px 20px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                 <span style={{ fontSize: 9, letterSpacing: '0.18em', color: SMOKE, textTransform: 'uppercase', fontWeight: 600 }}>Crop Avatar</span>
-                <span style={{ fontSize: 10, color: '#9BA0AC', marginLeft: 'auto' }}>Drag to adjust · Scroll to zoom</span>
+                <span style={{ fontSize: 10, color: '19BA0AC', marginLeft: 'auto' }}>Drag to adjust · Scroll to zoom</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <span style={{ fontSize: 10, color: '#9BA0AC' }}>Zoom</span>
+                <span style={{ fontSize: 10, color: '19BA0AC' }}>Zoom</span>
                 <input type="range" min={1} max={3} step={0.05} value={zoom}
                   onChange={e => setZoom(Number(e.target.value))}
-                  style={{ flex: 1, height: 3, accentColor: '#E8362F', cursor: 'pointer' }} />
+                  style={{ flex: 1, height: 3, accentColor: '1E8362F', cursor: 'pointer' }} />
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={cancelCrop}
@@ -500,8 +500,8 @@ export default function ProfilePage() {
                   }}>Cancel</button>
                 <button onClick={applyCrop}
                   style={{
-                    flex: 1, padding: '10px', background: '#E8362F',
-                    border: '1px solid #E8362F', color: '#050505',
+                    flex: 1, padding: '10px', background: '1E8362F',
+                    border: '1px solid 1E8362F', color: '1050505',
                     fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
                     textTransform: 'uppercase', cursor: 'pointer',
                     fontFamily: "'Hanken Grotesk', sans-serif",
@@ -521,14 +521,14 @@ export default function ProfilePage() {
           <div style={{
             position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
             zIndex: 90, width: isMobile ? '90%' : 440, maxHeight: '90vh', overflowY: 'auto',
-            background: '#1a1a1a',
+            background: '11a1a1a',
             border: '1px solid rgba(155,160,172,0.15)',
             boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
             padding: isMobile ? 24 : 36,
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
               <span style={{ fontSize: 9, letterSpacing: '0.18em', color: SMOKE, textTransform: 'uppercase', fontWeight: 600 }}>Edit Profile</span>
-              <button onClick={() => setEditOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9BA0AC', padding: 0, display: 'flex' }}>
+              <button onClick={() => setEditOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '19BA0AC', padding: 0, display: 'flex' }}>
                 <XCircle size={18} />
               </button>
             </div>
@@ -536,9 +536,9 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 28 }}>
               <div style={{
                 width: 68, height: 68, borderRadius: '50%', flexShrink: 0,
-                background: 'linear-gradient(135deg, #E8362F 0%, #2a1a00 60%, #E8362F 100%)',
+                background: 'linear-gradient(135deg, 1E8362F 0%, 12a1a00 60%, 1E8362F 100%)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 22, fontWeight: 800, color: '#EDE6D6',
+                fontSize: 22, fontWeight: 800, color: '1EDE6D6',
                 border: '2px solid rgba(155,160,172,0.2)',
                 position: 'relative', overflow: 'hidden',
               }}>
@@ -546,7 +546,7 @@ export default function ProfilePage() {
                   <img src={avatarPreview || avatarUrl!} alt="avatar"
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
                 ) : (
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '#EDE6D6' }}>{avatarInitial}</span>
+                  <span style={{ fontSize: 24, fontWeight: 800, color: '1EDE6D6' }}>{avatarInitial}</span>
                 )}
               </div>
               <div>
@@ -555,7 +555,7 @@ export default function ProfilePage() {
                   <Camera size={13} color={SMOKE} />
                   <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: '1px solid rgba(155,160,172,0.3)' }}>Change photo</span>
                 </div>
-                <div style={{ fontSize: 10, color: '#9BA0AC', marginTop: 4 }}>PNG or JPG. Max 2MB.</div>
+                <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 4 }}>PNG or JPG. Max 2MB.</div>
                 <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg"
                   style={{ display: 'none' }} onChange={handleFileSelect} />
               </div>
@@ -563,26 +563,26 @@ export default function ProfilePage() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Display Name</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Display Name</label>
                 <input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)}
                   style={inputStyle}
                   onFocus={e => Object.assign(e.target.style, inputFocusStyle)}
                   onBlur={e => Object.assign(e.target.style, inputStyle)} />
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Username</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Username</label>
                 <input type="text" value={username} onChange={e => setUsername(e.target.value)}
                   style={inputStyle}
                   onFocus={e => Object.assign(e.target.style, inputFocusStyle)}
                   onBlur={e => Object.assign(e.target.style, inputStyle)} />
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Email</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Email</label>
                 <input type="email" value={email} readOnly
                   style={{ ...inputStyle, opacity: 0.5, cursor: 'not-allowed' }} />
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Gender</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Gender</label>
                 <select value={gender} onChange={e => setGender(e.target.value)}
                   style={{ ...inputStyle, cursor: 'pointer', appearance: 'none' }}>
                   <option value="">Select gender</option>
@@ -590,14 +590,14 @@ export default function ProfilePage() {
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Date of Birth</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Date of Birth</label>
                 <input type="date" value={dob} onChange={e => setDob(e.target.value)}
                   style={{ ...inputStyle, colorScheme: 'dark' }}
                   onFocus={e => Object.assign(e.target.style, inputFocusStyle)}
                   onBlur={e => Object.assign(e.target.style, inputStyle)} />
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Country</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Country</label>
                 <select value={country} onChange={e => setCountry(e.target.value)}
                   style={{ ...inputStyle, cursor: 'pointer', appearance: 'none' }}>
                   <option value="">Select country</option>
@@ -614,8 +614,8 @@ export default function ProfilePage() {
               {subscription && subscription.status === 'active' ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#EDE6D6' }}>{subscription.plan === 'standard' ? 'Standard Plan' : subscription.plan} · Active</div>
-                    <div style={{ fontSize: 10, color: '#9BA0AC', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '1EDE6D6' }}>{subscription.plan === 'standard' ? 'Standard Plan' : subscription.plan} · Active</div>
+                    <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 2 }}>
                       {subscription.current_period_end ? `Renews ${new Date(subscription.current_period_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
                     </div>
                   </div>
@@ -625,8 +625,8 @@ export default function ProfilePage() {
               ) : (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#EDE6D6' }}>No Active Plan</div>
-                    <div style={{ fontSize: 10, color: '#9BA0AC', marginTop: 2 }}>Subscribe to unlock unlimited streaming</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '1EDE6D6' }}>No Active Plan</div>
+                    <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 2 }}>Subscribe to unlock unlimited streaming</div>
                   </div>
                   <button onClick={async () => {
                     const { data: { user } } = await supabase.auth.getUser();
@@ -642,7 +642,7 @@ export default function ProfilePage() {
                       if (json.url) window.location.href = json.url;
                     } catch {}
                     setSubscribing(false);
-                  }} disabled={subscribing} style={{ padding: '8px 18px', background: '#E8362F', border: 'none', color: '#050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+                  }} disabled={subscribing} style={{ padding: '8px 18px', background: '1E8362F', border: 'none', color: '1050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
                     {subscribing ? 'Loading...' : 'Subscribe'}
                   </button>
                 </div>
@@ -652,8 +652,8 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', gap: 12, marginTop: 28 }}>
               <button onClick={handleSave} disabled={saving}
                 style={{
-                  flex: 1, padding: '12px', background: '#E8362F',
-                  border: '1px solid #E8362F', color: '#050505',
+                  flex: 1, padding: '12px', background: '1E8362F',
+                  border: '1px solid 1E8362F', color: '1050505',
                   fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
                   textTransform: 'uppercase', cursor: saving ? 'not-allowed' : 'pointer',
                   fontFamily: "'Hanken Grotesk', sans-serif", opacity: saving ? 0.6 : 1,
@@ -678,12 +678,12 @@ export default function ProfilePage() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 width: '100%', marginTop: 16, padding: '10px',
                 background: 'transparent', border: '1px solid rgba(255,255,255,0.06)',
-                color: '#9BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
+                color: '19BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
                 textTransform: 'uppercase', cursor: 'pointer', textDecoration: 'none',
                 fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.2s',
               }}
               onMouseEnter={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}
-              onMouseLeave={e => { e.currentTarget.style.color = '#9BA0AC'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
+              onMouseLeave={e => { e.currentTarget.style.color = '19BA0AC'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
               Creator Dashboard
             </Link>
 
@@ -693,12 +693,12 @@ export default function ProfilePage() {
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   width: '100%', marginTop: 12, padding: '10px',
                   background: 'transparent', border: '1px solid rgba(255,255,255,0.06)',
-                  color: '#9BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
+                  color: '19BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
                   textTransform: 'uppercase', cursor: 'pointer', textDecoration: 'none',
                   fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.2s',
                 }}
                 onMouseEnter={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}
-                onMouseLeave={e => { e.currentTarget.style.color = '#9BA0AC'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
+                onMouseLeave={e => { e.currentTarget.style.color = '19BA0AC'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
                 <Shield size={12} /> Admin Panel
               </Link>
             )}
@@ -707,11 +707,11 @@ export default function ProfilePage() {
               style={{
                 display: 'block', width: '100%', marginTop: 12, padding: '8px 0',
                 background: 'none', border: 'none', cursor: 'pointer',
-                color: '#444', fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif",
+                color: '1444', fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif",
                 textAlign: 'center', transition: 'color 0.2s',
               }}
-              onMouseEnter={e => e.currentTarget.style.color = '#E8362F'}
-              onMouseLeave={e => e.currentTarget.style.color = '#444'}>
+              onMouseEnter={e => e.currentTarget.style.color = '1E8362F'}
+              onMouseLeave={e => e.currentTarget.style.color = '1444'}>
               Sign Out
             </button>
           </div>

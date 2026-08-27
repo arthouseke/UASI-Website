@@ -304,7 +304,7 @@ export default function FilmDetailClient() {
                             : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #E8362F 0%, #2a1a00 60%, #E8362F 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 32, fontWeight: 700, color: '#EDE6D6' }}>{member.person.charAt(0)}</span></div>}
                         </div>
                         <div style={{ marginTop: 8, paddingLeft: 2 }}>
-                          <div style={{ fontSize: 11, fontWeight: 600, color: hoveredCast === i ? '#E8362F' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", transition: 'color 0.2s' }}>{member.person}</div>
+                          <div style={{ fontSize: 11, fontWeight: 600, color: hoveredCast === i ? '#2D5FE8' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", transition: 'color 0.2s' }}>{member.person}</div>
                           {member.character && <div style={{ fontSize: 9, color: 'rgba(237,230,214,0.35)', fontFamily: "'Hanken Grotesk', sans-serif", marginTop: 2, fontStyle: 'italic' }}>{member.character}</div>}
                         </div>
                       </div>
@@ -393,7 +393,7 @@ export default function FilmDetailClient() {
                 <div style={{ fontSize: 10, letterSpacing: '0.12em', color: '#9BA0AC', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Featured In</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {features.map(name => (
-                    <span key={name} style={{ padding: '6px 14px', background: 'rgba(155,160,172,0.08)', border: '1px solid rgba(155,160,172,0.25)', fontSize: 11, letterSpacing: '0.06em', color: '#E8362F', fontWeight: 600 }}>{name}</span>
+                    <span key={name} style={{ padding: '6px 14px', background: 'rgba(155,160,172,0.08)', border: '1px solid rgba(155,160,172,0.25)', fontFamily: "'Big Shoulders', sans-serif", fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9BA0AC', fontWeight: 600 }}>{name}</span>
                   ))}
                 </div>
               </div>
@@ -407,7 +407,7 @@ export default function FilmDetailClient() {
                 { label: 'Studio', value: film.studio || '—' },
               ].map(item => (
                 <div key={item.label}>
-                  <div style={{ fontSize: 8, letterSpacing: '0.18em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, marginBottom: 4 }}>{item.label}</div>
+                  <div style={{ fontFamily: "'Big Shoulders', sans-serif", fontSize: 11, letterSpacing: '0.12em', color: '#9BA0AC', textTransform: 'uppercase', fontWeight: 600, marginBottom: 4 }}>{item.label}</div>
                   <div style={{ fontSize: 13, color: '#9BA0AC', fontWeight: 300 }}>{item.value}</div>
                 </div>
               ))}

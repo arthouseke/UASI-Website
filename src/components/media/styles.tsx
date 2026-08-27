@@ -7,7 +7,7 @@ export const ACCENT = '#E8362F';
 export const TEXT = '#EDE6D6';
 export const MUTED = 'rgba(237,230,214,0.35)';
 export const BORDER = 'rgba(255,255,255,0.09)';
-export const PANEL = '#171717';
+export const PANEL = '#1a1a1a';
 
 export const CLIP: React.CSSProperties = { clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' };
 

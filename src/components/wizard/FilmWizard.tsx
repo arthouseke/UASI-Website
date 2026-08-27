@@ -106,7 +106,7 @@ export default function FilmWizard({ mode, filmId, onPublished }: { mode: Wizard
       )}
 
       {isDone ? (
-        <div style={{ background: '#171717', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 4, padding: 32, textAlign: 'center' }}>
+        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, padding: 32, textAlign: 'center' }}>
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(45,95,232,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Check size={24} color="#2D5FE8" />
           </div>

@@ -65,7 +65,7 @@ export default function ExtrasManager({ extras, onChange, folder, filmId }: Prop
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {extras.map((item, i) => (
-          <div key={item.id} style={{ border: `1px solid ${BORDER}`, background: '#141414', padding: 14 }}>
+          <div key={item.id} style={{ border: `1px solid ${BORDER}`, background: '#1a1a1a', padding: 14 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 12, marginBottom: 10 }}>
               <div>
                 <label style={lbl}>Type</label>

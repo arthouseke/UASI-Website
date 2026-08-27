@@ -8,12 +8,12 @@ export const ACCENT = '#E8362F';
 export const TEXT = '#EDE6D6';
 export const MUTED = 'rgba(237,230,214,0.35)';
 export const BORDER = 'rgba(255,255,255,0.09)';
-export const PANEL = '#171717';
+export const PANEL = '#1a1a1a';
 
 export const card: React.CSSProperties = {
-  background: '#171717',
+  background: '#1a1a1a',
   border: `1px solid ${BORDER}`,
-  borderRadius: 4,
+  borderRadius: 2,
   padding: 24,
   marginBottom: 20,
 };

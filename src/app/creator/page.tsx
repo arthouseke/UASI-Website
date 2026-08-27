@@ -190,7 +190,7 @@ function DashboardView({ films, onNavigate, onFilmSelect }: { films: CreatorFilm
                 <div style={{ fontSize: 9, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase', marginBottom: 4 }}>Creator Score</div>
                 <div style={{ fontSize: 36, fontWeight: 800, color: '#E8362F', letterSpacing: '-0.02em' }}>{CREATOR_POOL_DATA.yourPoints.toLocaleString()}</div>
                 <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.4)' }}>points this period</div>
-                <div style={{ marginTop: 8, padding: '5px 10px', background: 'rgba(155,160,172,0.08)', display: 'inline-block', fontSize: 10, color: '#B0C090', fontWeight: 600 }}>Top 12% of creators</div>
+                <div style={{ marginTop: 8, padding: '5px 10px', background: 'rgba(155,160,172,0.08)', display: 'inline-block', fontSize: 10, color: '#9BA0AC', fontWeight: 600 }}>Top 12% of creators</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                 {[
@@ -266,8 +266,8 @@ function DashboardView({ films, onNavigate, onFilmSelect }: { films: CreatorFilm
               <div style={{ padding: '14px 16px', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>Creator Pool Earnings</span><span style={{ fontSize: 11, color: '#9BA0AC' }}>KSh {PAYOUT_BREAKDOWN.poolEarnings.toLocaleString()}</span></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>Rental Revenue</span><span style={{ fontSize: 11, color: '#9BA0AC' }}>KSh {PAYOUT_BREAKDOWN.rentalRevenue.toLocaleString()}</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>Refund Adjustments</span><span style={{ fontSize: 11, color: '#c0392b' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.refundAdjustments).toLocaleString()}</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}><span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>Platform Fees</span><span style={{ fontSize: 11, color: '#c0392b' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.platformFees).toLocaleString()}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>Refund Adjustments</span><span style={{ fontSize: 11, color: '#E05555' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.refundAdjustments).toLocaleString()}</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}><span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>Platform Fees</span><span style={{ fontSize: 11, color: '#E05555' }}>- KSh {Math.abs(PAYOUT_BREAKDOWN.platformFees).toLocaleString()}</span></div>
                 <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: '#EDE6D6', fontWeight: 600 }}>Estimated Payout</span>
                   <div style={{ textAlign: 'right' }}>
@@ -476,10 +476,10 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
       </div>
 
       {film.status === 'rejected' && film.rejection && !showTabs && (
-        <div style={{ background: 'rgba(192,57,43,0.06)', border: '1px solid rgba(192,57,43,0.15)', padding: '20px', marginBottom: 24 }}>
+        <div style={{ background: 'rgba(224,85,85,0.06)', border: '1px solid rgba(224,85,85,0.15)', padding: '20px', marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-            <AlertTriangle size={14} color="#c0392b" />
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#c0392b', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Rejected</span>
+            <AlertTriangle size={14} color="#E05555" />
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#E05555', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Rejected</span>
           </div>
           <div style={{ marginBottom: 10 }}>
             <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.4)', marginBottom: 4 }}>Reason</div>
@@ -493,7 +493,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
             <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.4)', marginBottom: 6 }}>Required Changes</div>
             {film.rejection.requiredChanges.map((ch, ci) => (
               <div key={ci} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#c0392b', flexShrink: 0 }} />
+                <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#E05555', flexShrink: 0 }} />
                 <span style={{ fontSize: 12, color: 'rgba(237,230,214,0.7)' }}>{ch}</span>
               </div>
             ))}
@@ -503,7 +503,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
               <button onClick={() => setAppealMode('reupload')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: '#E8362F', border: '1px solid #E8362F', color: '#050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", ...CLIP }}>
                 <Upload size={12} /> Reupload
               </button>
-              <button onClick={() => setAppealMode('message')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'transparent', border: '1px solid rgba(192,57,43,0.3)', color: '#c0392b', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+              <button onClick={() => setAppealMode('message')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'transparent', border: '1px solid rgba(224,85,85,0.3)', color: '#E05555', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
                 <MessageSquare size={12} /> Write Appeal
               </button>
             </div>
@@ -546,7 +546,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 90 }}>
                 {earningsData.map((v, i) => (
                   <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                    <div style={{ width: '100%', height: `${(v / maxE) * 100}%`, background: 'rgba(109,127,181,0.25)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
+                    <div style={{ width: '100%', height: `${(v / maxE) * 100}%`, background: 'rgba(45,95,232,0.25)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
                     <span style={{ fontSize: 7, color: 'rgba(237,230,214,0.3)' }}>{MONTHLY_LABELS[i]}</span>
                   </div>
                 ))}
@@ -560,14 +560,14 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 80, paddingTop: 4 }}>
                 {retention.retention.map((r, i) => (
                   <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                    <div style={{ width: '100%', height: `${r.pct}%`, background: r.pct >= 50 ? 'rgba(45,95,232,0.25)' : 'rgba(109,127,181,0.15)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
+                    <div style={{ width: '100%', height: `${r.pct}%`, background: r.pct >= 50 ? 'rgba(45,95,232,0.25)' : 'rgba(45,95,232,0.15)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
                   </div>
                 ))}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 14 }}>
                 <MetricCard label="Avg Watch" value={`${retention.avgWatchPct}%`} />
                 <MetricCard label="Completion" value={`${retention.completionRate}%`} />
-                <MetricCard label="Drop-off" value={retention.dropOffPoint} accent="#c0392b" />
+                <MetricCard label="Drop-off" value={retention.dropOffPoint} accent="#E05555" />
                 <MetricCard label="Watch Time" value={retention.avgWatchTime} />
               </div>
             </div>
@@ -642,7 +642,7 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 140, paddingTop: 8 }}>
             {AGGREGATE_MONTHLY_VIEWS.map((v, i) => (
               <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: '100%', height: `${(v / Math.max(...AGGREGATE_MONTHLY_VIEWS, 1)) * 100}%`, background: i === AGGREGATE_MONTHLY_VIEWS.length - 1 ? '#2D5FE8' : 'rgba(45,95,232,0.2)', borderRadius: '3px 3px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
+                <div style={{ width: '100%', height: `${(v / Math.max(...AGGREGATE_MONTHLY_VIEWS, 1)) * 100}%`, background: i === AGGREGATE_MONTHLY_VIEWS.length - 1 ? '#2D5FE8' : 'rgba(45,95,232,0.2)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
                 <span style={{ fontSize: 8, color: 'rgba(237,230,214,0.3)' }}>{MONTHLY_LABELS[i]}</span>
               </div>
             ))}
@@ -656,7 +656,7 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 140, paddingTop: 8 }}>
             {AGGREGATE_MONTHLY_EARNINGS.map((v, i) => (
               <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: '100%', height: `${(v / Math.max(...AGGREGATE_MONTHLY_EARNINGS, 1)) * 100}%`, background: 'rgba(109,127,181,0.2)', borderRadius: '3px 3px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
+                <div style={{ width: '100%', height: `${(v / Math.max(...AGGREGATE_MONTHLY_EARNINGS, 1)) * 100}%`, background: 'rgba(45,95,232,0.2)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
                 <span style={{ fontSize: 8, color: 'rgba(237,230,214,0.3)' }}>{MONTHLY_LABELS[i]}</span>
               </div>
             ))}
@@ -677,14 +677,14 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 100, paddingTop: 8 }}>
             {selected.retention.map((r, i) => (
               <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                <div style={{ width: '100%', height: `${r.pct}%`, background: r.pct >= 50 ? 'rgba(45,95,232,0.25)' : 'rgba(109,127,181,0.15)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
+                <div style={{ width: '100%', height: `${r.pct}%`, background: r.pct >= 50 ? 'rgba(45,95,232,0.25)' : 'rgba(45,95,232,0.15)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 3 }} />
               </div>
             ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 16 }}>
             <MetricCard label="Avg Watch" value={`${selected.avgWatchPct}%`} />
             <MetricCard label="Completion" value={`${selected.completionRate}%`} />
-            <MetricCard label="Drop-off" value={selected.dropOffPoint} accent="#c0392b" />
+            <MetricCard label="Drop-off" value={selected.dropOffPoint} accent="#E05555" />
             <MetricCard label="Watch Time" value={selected.avgWatchTime} />
           </div>
         </div>
@@ -715,9 +715,9 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
           </div>
           {INSIGHTS.map((insight, i) => (
             <div key={i} style={{ padding: '14px 16px', marginBottom: 10, fontSize: 12, lineHeight: 1.6,
-              background: insight.type === 'positive' ? 'rgba(45,95,232,0.06)' : insight.type === 'warning' ? 'rgba(155,160,172,0.06)' : 'rgba(109,127,181,0.06)',
-              border: insight.type === 'positive' ? '1px solid rgba(45,95,232,0.15)' : insight.type === 'warning' ? '1px solid rgba(155,160,172,0.15)' : '1px solid rgba(109,127,181,0.15)',
-              color: insight.type === 'positive' ? '#B0C090' : insight.type === 'warning' ? '#C0A050' : '#90A0C0' }}>
+              background: 'rgba(45,95,232,0.06)',
+              border: '1px solid rgba(45,95,232,0.15)',
+              color: '#9BA0AC' }}>
               {insight.text}
             </div>
           ))}
@@ -800,7 +800,7 @@ function RevenueView() {
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 40 }}>
         <StatCard icon={DollarSign} value={`KSh ${currentMonthEarnings.toLocaleString()}`} label="Current Month" sub={noRevenue ? 'No revenue yet' : 'June 2025'} accent="#E8362F" />
-        <StatCard icon={DollarSign} value={`KSh ${currentMonthEarnings.toLocaleString()}`} label="Upcoming Payout" sub={noRevenue ? 'No pending payout' : '15 July 2026'} accent="#6D7FB5" />
+        <StatCard icon={DollarSign} value={`KSh ${currentMonthEarnings.toLocaleString()}`} label="Upcoming Payout" sub={noRevenue ? 'No pending payout' : '15 July 2026'} accent="#2D5FE8" />
         <StatCard icon={Award} value={`KSh ${totalEarnings.toLocaleString()}`} label="Lifetime Earnings" sub={noRevenue ? 'No revenue yet' : 'All time'} />
         <StatCard icon={TrendingUp} value="60/40" label="Revenue Share" sub="Subscription: Creator/Platform" accent="#E8362F" />
       </div>
@@ -829,7 +829,7 @@ function RevenueView() {
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, paddingTop: 8 }}>
               {AGGREGATE_MONTHLY_EARNINGS.map((v, i) => (
                 <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                  <div style={{ width: '100%', height: `${(v / maxEarnings) * 100}%`, background: i === AGGREGATE_MONTHLY_EARNINGS.length - 1 ? '#2D5FE8' : 'rgba(45,95,232,0.2)', borderRadius: '3px 3px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
+                  <div style={{ width: '100%', height: `${(v / maxEarnings) * 100}%`, background: i === AGGREGATE_MONTHLY_EARNINGS.length - 1 ? '#2D5FE8' : 'rgba(45,95,232,0.2)', borderRadius: '2px 2px 0 0', transition: 'height 0.5s', minHeight: 4 }} />
                   <span style={{ fontSize: 8, color: 'rgba(237,230,214,0.3)' }}>{MONTHLY_LABELS[i]}</span>
                 </div>
               ))}

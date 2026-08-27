@@ -24,7 +24,7 @@ interface Article {
 
 const TYPE_COLOURS: Record<string, string> = {
   'Review': '#E8362F',
-  'Interview': '#6D7FB5',
+  'Interview': '#2D5FE8',
   'Essay': '#E8362F',
   'Filmmaker Spotlight': '#E8362F',
 };

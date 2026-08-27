@@ -62,7 +62,7 @@ const fmt = (s: number) => {
 
 const CTA_STYLE: React.CSSProperties = {
   background: 'none', border: 'none', cursor: 'pointer', color: C.text, padding: 6,
-  display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4,
+  display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 2,
 };
 
 function Scrubber({ value, buffered, duration, onSeek }: { value: number; buffered: Range[]; duration: number; onSeek: (t: number) => void }) {
@@ -184,7 +184,7 @@ function VolumeSlider({ value, onVolume }: { value: number; onVolume: (v: number
 }
 
 const MENU_STYLE: React.CSSProperties = {
-  position: 'absolute', bottom: 'calc(100% + 10px)', right: 0, minWidth: 124, background: '#161616',
+  position: 'absolute', bottom: 'calc(100% + 10px)', right: 0, minWidth: 124, background: '#1a1a1a',
   border: '1px solid rgba(255,255,255,0.1)', padding: 4, zIndex: 30, boxShadow: '0 12px 30px rgba(0,0,0,0.45)',
 };
 
@@ -196,7 +196,7 @@ function MenuItem({ label, active, onClick }: { label: string; active: boolean; 
       style={{
         display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer',
         padding: '7px 10px', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11.5, letterSpacing: '0.03em',
-        color: active ? C.text : C.faint, whiteSpace: 'nowrap', borderRadius: 3,
+        color: active ? C.text : C.faint, whiteSpace: 'nowrap', borderRadius: 2,
       }}
     >{label}</button>
   );

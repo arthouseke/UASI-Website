@@ -41,7 +41,7 @@ export default function MediaPlayerModal({ url, title, onClose }: Props) {
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} role="dialog" aria-modal="true">
-      <div onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 100%)', background: '#101010', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 4, overflow: 'hidden' }}>
+      <div onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 100%)', background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif" }}>{title}</div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(237,230,214,0.6)' }} aria-label="Close">

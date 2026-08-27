@@ -69,7 +69,7 @@ export default function FrameManager({ frames, activeFrameIndex, onChange, folde
         {frames.map((src, i) => {
           const isActive = i === activeFrameIndex;
           return (
-            <div key={`${src}-${i}`} style={{ position: 'relative', border: `1px solid ${isActive ? 'rgba(45,95,232,0.7)' : BORDER}`, background: '#141414', padding: 4 }}>
+            <div key={`${src}-${i}`} style={{ position: 'relative', border: `1px solid ${isActive ? 'rgba(45,95,232,0.7)' : BORDER}`, background: '#1a1a1a', padding: 4 }}>
               <div
                 onClick={() => setActive(i)}
                 title={isActive ? 'Active frame' : 'Set as active frame'}
@@ -77,7 +77,7 @@ export default function FrameManager({ frames, activeFrameIndex, onChange, folde
               >
                 <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: isActive ? 'none' : 'brightness(0.7)' }} />
                 {isActive && (
-                  <div style={{ position: 'absolute', top: 6, left: 6, display: 'flex', alignItems: 'center', gap: 4, background: ACCENT, color: '#EDE6D6', padding: '2px 6px', fontSize: 8, letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>
+                  <div style={{ position: 'absolute', top: 6, left: 6, display: 'flex', alignItems: 'center', gap: 4, background: ACCENT, color: '#050505', padding: '2px 6px', fontSize: 8, letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 700 }}>
                     <Star size={9} /> Active
                   </div>
                 )}

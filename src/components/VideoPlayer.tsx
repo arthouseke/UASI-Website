@@ -736,7 +736,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       {notice && (
         <div style={{
           position: 'absolute', top: 14, left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 5,
-          background: 'rgba(0,0,0,0.78)', color: TEXT, padding: '8px 14px', borderRadius: 4,
+          background: 'rgba(0,0,0,0.78)', color: TEXT, padding: '8px 14px', borderRadius: 2,
           fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.02em',
           border: '1px solid rgba(237,230,214,0.12)',
         }}>
@@ -847,7 +847,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               position: 'absolute', bottom: showChrome ? 46 : 14, right: 14, pointerEvents: 'none',
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 10, letterSpacing: '0.05em',
               color: 'rgba(237,230,214,0.65)', background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(237,230,214,0.08)',
-              padding: '4px 9px', borderRadius: 3, whiteSpace: 'nowrap',
+              padding: '4px 9px', borderRadius: 2, whiteSpace: 'nowrap',
             }}>
               {statsText || '—'}
             </div>
