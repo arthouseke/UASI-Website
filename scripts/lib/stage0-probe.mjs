@@ -2,7 +2,7 @@
 // Spec: Stage 0 (all sections)
 // Extracts metadata, populates detail page fields, selects preset, validates budget
 
-import { probe as ffprobeJson } from './ingest-core.mjs';
+import { probeRaw } from './ingest-core.mjs';
 import { selectPreset } from './budget.mjs';
 
 /**
@@ -85,8 +85,8 @@ export async function runStage0(supabase, job, sourcePath) {
   console.log(`[stage0] job ${job.id}: probing ${sourcePath}`);
 
   try {
-    // Run ffprobe
-    const probeJson = await ffprobeJson(sourcePath);
+    // Run ffprobe (raw JSON — stage0's parseProbe expects the raw shape)
+    const probeJson = await probeRaw(sourcePath);
     const sourceMeta = parseProbe(probeJson);
 
     console.log(`[stage0] job ${job.id}: ${sourceMeta.width}x${sourceMeta.height}, ${sourceMeta.duration_sec.toFixed(1)}s, ${sourceMeta.hdr_format}, ${sourceMeta.audio_channels}ch`);
@@ -141,6 +141,36 @@ export async function runStage0(supabase, job, sourcePath) {
       return { status: 'rejected_budget' };
     }
 
+    // Fetch film & creator role to determine if we bypass manual review
+    const { data: filmObj } = await supabase.from('films').select('title, creator_id').eq('id', job.film_id).single();
+    const creatorId = filmObj?.creator_id;
+    let isCreatorRole = false;
+    if (creatorId) {
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', creatorId).single();
+      isCreatorRole = profile?.role === 'creator';
+    }
+
+    if (selection.pending_review && isCreatorRole) {
+      // Force auto-downgrade for creators
+      selection.pending_review = false;
+      selection.decision.selected_preset = selection.selected;
+      selection.decision.auto_downgraded = true;
+      selection.decision.reason += ' (forced auto-downgrade for creator)';
+
+      // Notify admins without blocking the transcode if notification delivery fails.
+      const { error: notifyError } = await supabase.from('admin_notifications').insert({
+        film_id: job.film_id,
+        creator_id: creatorId,
+        type: 'auto_downgrade',
+        message: `Creator's film "${filmObj?.title || 'Unknown'}" was auto-downgraded from ${job.requested_preset} to ${selection.selected} due to budget limits.`,
+      });
+      if (notifyError) {
+        console.error(`[stage0] admin notification insert failed: ${notifyError.message}`);
+      }
+
+      console.log(`[stage0] job ${job.id}: FORCED AUTO-DOWNGRADE for creator role (bypassed pending review)`);
+    }
+
     // Handle pending review (spec 0.5 step 7, ALLOW_AUTO_DOWNGRADE = false)
     if (selection.pending_review) {
       await supabase.from('transcode_jobs').update({
@@ -150,8 +180,20 @@ export async function runStage0(supabase, job, sourcePath) {
         estimated_bytes: selection.estimated_bytes,
       }).eq('id', job.id);
 
-      console.log(`[stage0] job ${job.id}: PENDING REVIEW — downgrade from ${job.requested_preset} to ${selection.selected} required`);
+      console.log(`[stage0] job ${job.id}: PENDING REVIEW � downgrade from ${job.requested_preset} to ${selection.selected} required`);
       console.log(`[stage0]   Set ALLOW_AUTO_DOWNGRADE=1 to enable automatic downgrade`);
+      // Surface an actionable notification to admins so they can approve the
+      // downgrade or wait for more storage (spec 0.5 step 7).
+      const { error: reviewNotifyError } = await supabase.from('admin_notifications').insert({
+        film_id: job.film_id,
+        creator_id: creatorId,
+        type: 'manual_review',
+        message: `${filmObj?.title || 'Unknown'}: requested ${job.requested_preset} won't fit remaining storage. Approve downgrade to ${selection.selected} to continue, or wait for more storage.`,
+      });
+      if (reviewNotifyError) {
+        console.error(`[stage0] review notification insert failed: ${reviewNotifyError.message}`);
+      }
+
       return { status: 'pending_manual_review' };
     }
 
@@ -188,3 +230,4 @@ export async function runStage0(supabase, job, sourcePath) {
     throw err;
   }
 }
+

@@ -83,6 +83,34 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
 
   const retry = enqueue;
 
+  const approveDowngrade = async () => {
+    if (!filmId) return;
+    try {
+      const { createClient } = await import('@/lib/supabase/client');
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      
+      const res = await fetch('/api/media/approve-downgrade', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ film_id: filmId })
+      });
+      
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        w.setError(json.error || 'Approval failed');
+      } else {
+        window.location.reload();
+      }
+    } catch (err: any) {
+      w.setError(err.message || 'Approval failed');
+    }
+  };
+
   const pick = (f: File) => w.submitFilm(f);
 
   return (
@@ -147,9 +175,12 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#F2A93B', marginBottom: 6 }}>
                 <AlertTriangle size={14} /> Manual review required
               </div>
-              <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5 }}>
-                The transcode would require downgrading from the requested preset to fit within the storage budget. Enable ALLOW_AUTO_DOWNGRADE in the environment or manually approve the downgrade.
+              <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>
+                The requested quality preset won't fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
               </div>
+              <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: '#F2A93B', border: 'none', cursor: 'pointer', color: '#050505', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <Check size={12} /> Approve Downgrade
+              </button>
             </div>
           )}
           {error && (
@@ -253,9 +284,12 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#F2A93B', marginBottom: 6 }}>
                 <AlertTriangle size={14} /> Manual review required
               </div>
-              <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5 }}>
-                The transcode would require downgrading from the requested preset to fit within the storage budget. Enable ALLOW_AUTO_DOWNGRADE in the environment or manually approve the downgrade.
+              <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>
+                The requested quality preset won't fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
               </div>
+              <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: '#F2A93B', border: 'none', cursor: 'pointer', color: '#050505', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <Check size={12} /> Approve Downgrade
+              </button>
             </div>
           )}
 

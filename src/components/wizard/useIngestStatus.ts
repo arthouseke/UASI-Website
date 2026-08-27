@@ -63,8 +63,8 @@ export function useIngestStatus(filmId: number | null): IngestState & { polling:
         if (res.ok) {
           setState(json);
           const status = json.job?.status;
-          // Stop polling when the job reaches a terminal state
-          if (status === 'done' || status === 'promoted' || status === 'failed' || status?.startsWith('failed_') || status === 'rejected_budget') {
+          // Stop polling when the job reaches a terminal state or waits for manual action
+          if (status === 'done' || status === 'promoted' || status === 'failed' || status?.startsWith('failed_') || status === 'rejected_budget' || status === 'pending_manual_review') {
             paused.current = true;
             setPolling(false);
             return;

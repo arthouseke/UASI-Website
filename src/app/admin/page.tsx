@@ -12,6 +12,7 @@ import { getAllFilms, getAdminFilms, clearCache } from '@/lib/films';
 import type { SortMode } from '@/lib/films';
 import type { Film as FilmType } from '@/lib/allFilms';
 import FilmWizard from '@/components/wizard/FilmWizard';
+import { deleteFilm } from '@/lib/deleteFilm';
 
 type AdminTab = 'hero' | 'collections' | 'homepage' | 'films' | 'creators' | 'submissions' | 'originals' | 'first-draft';
 
@@ -62,6 +63,16 @@ interface FilmCollectionEntry {
   film_id: number;
   collection_id: number;
   position: number;
+}
+
+interface AdminNotification {
+  id: number;
+  message: string;
+  film_id: number | null;
+  creator_id: string | null;
+  is_read: boolean;
+  created_at: string;
+  type?: string; // 'manual_review' = actionable (approve downgrade vs wait), 'auto_downgrade' | 'info' = informational
 }
 
 const TABS: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
@@ -141,6 +152,7 @@ export default function AdminPage() {
 
   const content = (
     <>
+      <AdminNotifications />
       {activeTab === 'hero' && <HeroTab films={films} />}
       {activeTab === 'collections' && <CollectionsTab films={films} />}
       {activeTab === 'homepage' && <HomepageTab films={films} />}
@@ -208,6 +220,101 @@ function PlaceholderTab({ title, desc }: { title: string; desc: string }) {
         <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)' }}>Coming soon</div>
       </div>
     </div>
+  );
+}
+
+function AdminNotifications() {
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    const { createClient } = await import('@/lib/supabase/client');
+    const supabase = createClient();
+    const { data } = await (supabase.from('admin_notifications') as any)
+      .select('id, message, film_id, creator_id, is_read, created_at, type')
+      .eq('is_read', false)
+      .order('created_at', { ascending: false })
+      .limit(6);
+    setNotifications(data || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const dismiss = async (id: number) => {
+    setNotifications(current => current.filter(n => n.id !== id));
+    const { createClient } = await import('@/lib/supabase/client');
+    const supabase = createClient();
+    const { error } = await (supabase.from('admin_notifications') as any)
+      .update({ is_read: true })
+      .eq('id', id);
+    if (error) {
+      load();
+      alert(error.message);
+    }
+  };
+
+  const approveDowngrade = async (notification: AdminNotification) => {
+    if (!notification.film_id) return;
+    try {
+      const { createClient } = await import('@/lib/supabase/client');
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      const res = await fetch('/api/media/approve-downgrade', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ film_id: notification.film_id }),
+      });
+
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        alert(json.error || 'Approval failed');
+        load();
+        return;
+      }
+      // The route marks this film's manual_review notifications as read — drop them from view.
+      setNotifications(current => current.filter(n => n.id !== notification.id));
+      alert('Downgrade approved — the transcode will continue automatically.');
+    } catch (err: any) {
+      alert(err?.message || 'Approval failed');
+      load();
+    }
+  };
+
+  if (loading || notifications.length === 0) return null;
+
+  return (
+    <section style={{ marginBottom: 24, border: '1px solid rgba(45,95,232,0.34)', background: 'rgba(45,95,232,0.08)', borderRadius: 2, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: '1px solid rgba(45,95,232,0.24)' }}>
+        <Inbox size={14} color="#2D5FE8" />
+        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, letterSpacing: '0.14em', color: '#EDE6D6', textTransform: 'uppercase' }}>Admin Notifications</div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {notifications.map(notification => (
+          <div key={notification.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px', borderTop: '1px solid rgba(237,230,214,0.06)', borderLeft: notification.type === 'manual_review' ? '2px solid #F2A93B' : '2px solid transparent' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, lineHeight: 1.45, color: '#EDE6D6' }}>{notification.message}</div>
+              <div style={{ marginTop: 4, fontFamily: "'IBM Plex Mono', monospace", fontSize: 9, color: '#9BA0AC' }}>{new Date(notification.created_at).toLocaleString()}</div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
+              {notification.type === 'manual_review' && notification.film_id && (
+                <button onClick={() => approveDowngrade(notification)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', background: '#F2A93B', border: 'none', cursor: 'pointer', color: '#050505', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                  <Check size={12} /> Approve downgrade
+                </button>
+              )}
+              <button onClick={() => dismiss(notification.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: 'transparent', border: '1px solid rgba(155,160,172,0.38)', color: '#9BA0AC', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', borderRadius: 2 }}>
+                <X size={12} /> {notification.type === 'manual_review' ? 'Wait for storage' : 'Dismiss'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -728,6 +835,17 @@ function FilmsTab() {
 
   useEffect(() => { load(); }, []);
 
+  const handleDelete = async (e: React.MouseEvent, id: number, title: string) => {
+    e.stopPropagation();
+    if (!confirm(`Delete film "${title}"? This cannot be undone.`)) return;
+    const { error } = await deleteFilm(id);
+    if (error) {
+      alert(error);
+    } else {
+      load();
+    }
+  };
+
   const filtered = films.filter(f =>
     f.title.toLowerCase().includes(q.toLowerCase()) ||
     f.director?.toLowerCase().includes(q.toLowerCase())
@@ -770,6 +888,9 @@ function FilmsTab() {
               </div>
               {film.arthouse && <Star size={12} color="#E8362F" />}
               <span style={{ fontSize: 9, padding: '2px 8px', background: 'rgba(255,255,255,0.06)', color: 'rgba(237,230,214,0.4)', borderRadius: 2 }}>{film.status || 'draft'}</span>
+              <button onClick={e => handleDelete(e, film.id, film.title)} title={`Delete ${film.title}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, background: 'transparent', border: '1px solid rgba(232,54,47,0.34)', color: '#E8362F', cursor: 'pointer', borderRadius: 2 }}>
+                <Trash2 size={13} />
+              </button>
             </div>
           ))}
           {filtered.length === 0 && <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)', textAlign: 'center', padding: 40 }}>No films match your search</div>}
@@ -2090,3 +2211,5 @@ function CollectionsTab({ films }: { films: FilmType[] }) {
     </div>
   );
 }
+
+

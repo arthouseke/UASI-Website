@@ -48,6 +48,15 @@ export function createR2() {
 export const BUCKET = requireEnv('R2_BUCKET');
 export const PUBLIC_BASE = requireEnv('R2_PUBLIC_URL').replace(/\/$/, '');
 
+// Base directory for transcode intermediates (source, rungs, audio, CMAF).
+// Defaults to the OS temp dir; override with TRANSCODE_WORK_DIR (in .env.local
+// or the process env) to keep large encodes off the system drive.
+export function getWorkDir() {
+  const base = process.env.TRANSCODE_WORK_DIR || getSecret('TRANSCODE_WORK_DIR') || tmpdir();
+  try { mkdirSync(base, { recursive: true }); } catch { /* best effort */ }
+  return base;
+}
+
 // ---------------------------------------------------------------------------
 // subprocess helpers
 // ---------------------------------------------------------------------------
@@ -102,13 +111,13 @@ export function ffmpegProgress(argsArr, { cwd, durationSec, onProgress } = {}) {
   });
 }
 
-export function ffprobeJson(input) {
+export function probeRaw(input) {
   return runBin(ffprobeStatic.path, ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', input])
     .then((out) => JSON.parse(out));
 }
 
 // ---------------------------------------------------------------------------
-// probe: structured source metadata (video + audio) via ffprobe JSON
+// probeParsed: structured source metadata (video + audio) via ffprobe JSON
 // ---------------------------------------------------------------------------
 export function parseProbe(json) {
   const fmt = json.format || {};
@@ -157,8 +166,8 @@ export function parseProbe(json) {
   };
 }
 
-export async function probe(input) {
-  const json = await ffprobeJson(input);
+export async function probeParsed(input) {
+  const json = await probeRaw(input);
   const info = parseProbe(json);
   if (existsSync(input)) {
     info.fileSize = statSync(input).size;
@@ -323,7 +332,7 @@ export async function transcode({ r2, info, filePath, filmId, ladderMode = true,
   const ladderDest = STAGED ? `staging/${filmId}/${version}/ladder` : `ladder/${filmId}`;
   const filmV = STAGED ? `staging/${filmId}/${version}/films` : 'films';
 
-  const work = join(tmpdir(), `ingest-${filmId}-${Date.now()}`);
+  const work = join(getWorkDir(), `ingest-${filmId}-${Date.now()}`);
   mkdirSync(work, { recursive: true });
 
   const audioFlags = info.hasAudio ? ['-map', '0:a:0'] : [];

@@ -10,7 +10,14 @@ const ALLOWED_HOST = (() => {
 
 function proxifyUrl(abs: URL): string {
   if (abs.protocol === 'https:' && abs.hostname.endsWith('r2.dev')) {
-    return `/api/media?u=${encodeURIComponent(abs.toString())}`;
+    const name = abs.pathname.split('/').pop() || 'media';
+    // Keep a shaka-recognizable extension in the rewritten path so the HLS/DASH
+    // parser can detect the container: playlists/dash/vtt keep their real
+    // extension, while fMP4 segments (.m4s / init.mp4) are presented as .mp4
+    // (shaka maps .m4s -> video/iso.segment, which MSE rejects).
+    const ext = name.includes('.') ? name.split('.').pop()! : 'mp4';
+    const safe = /^(m3u8|mpd|vtt|mp4)$/.test(ext) ? ext : 'mp4';
+    return `/api/media/f.${safe}?u=${encodeURIComponent(abs.toString())}`;
   }
   return abs.toString();
 }

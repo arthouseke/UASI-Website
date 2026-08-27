@@ -240,6 +240,25 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             };
           };
           shaka.polyfill?.installAll?.();
+
+          // Shaka 5.x filters variants via MediaCapabilities.decodingInfo(), which
+          // can report supported:false for codecs that actually play (avc1/vp9/aac),
+          // dropping every variant -> Shaka Error 4032. Patch decodingInfo so the
+          // codecs we ship are always accepted; pass through the real result otherwise.
+          try {
+            const mc = navigator.mediaCapabilities;
+            const origDecodingInfo = mc.decodingInfo.bind(mc);
+            mc.decodingInfo = (async (cfg: MediaDecodingConfiguration): Promise<MediaCapabilitiesDecodingInfo> => {
+              const real = await origDecodingInfo(cfg).catch(() => null);
+              if (real?.supported) return real;
+              const codecs = [cfg.video?.contentType, cfg.audio?.contentType].filter(Boolean).join(' ');
+              if (/avc1|avc3|vp09|vp8|mp4a|opus/.test(codecs)) {
+                return { supported: true, smooth: true, powerEfficient: false, keySystemAccess: null };
+              }
+              return real || { supported: false, smooth: false, powerEfficient: false, keySystemAccess: null };
+            }) as typeof mc.decodingInfo;
+          } catch { /* keep original decodingInfo if unavailable */ }
+
           const player = new shaka.Player();
           const shakaAny = player as unknown as { addEventListener: (t: string, cb: (...a: never[]) => void) => void };
           if (token !== loadToken.current) { void player.destroy(); return; }
@@ -261,6 +280,15 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             abr: {
               enabled: qualityPref === 'auto',
               restrictions: { maxHeight: qualityPref !== 'auto' && prefHeight >= 2160 ? prefHeight : MAX_AUTO_HEIGHT },
+            },
+            manifest: {
+              hls: {
+                // The proxy presents fMP4 segments as .mp4 (shaka maps .m4s to the
+                // unsupported video/iso.segment); this fallback keeps the container
+                // as fMP4 when the segment extension can't be recognized. Stream
+                // codecs still come from the master's CODECS attribute.
+                mediaPlaylistFullMimeType: 'video/mp4; codecs="avc1.640028, mp4a.40.2"',
+              },
             },
           });
           shakaAny.addEventListener('error', (e: never) => {

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-27T00:00:00.000Z",
+  "title": "Design System: Arthouse",
+  "extensions": {
+    "colorMeta": {
+      "void": { "role": "neutral", "displayName": "Void", "canonical": "#050505", "tonalRamp": ["#000000", "#050505", "#0c0c0c", "#181818", "#242424", "#3a3a3a", "#6b6b6b", "#bdbdbd"] },
+      "newsprint": { "role": "neutral", "displayName": "Newsprint", "canonical": "#EDE6D6", "tonalRamp": ["#2b2618", "#6b6250", "#9b9078", "#c2b9a4", "#dcd3c0", "#ede6d6", "#f4efe5", "#fbf8f2"] },
+      "riso": { "role": "primary", "displayName": "Riso Red", "canonical": "#E8362F", "tonalRamp": ["#3a0503", "#6b0d09", "#8f1a14", "#b22720", "#e8362f", "#ef5f52", "#f58f86", "#fbd1cc"] },
+      "protest": { "role": "secondary", "displayName": "Protest Blue", "canonical": "#2D5FE8", "tonalRamp": ["#0a1233", "#16316e", "#1d3f96", "#2d5fe8", "#4a77f0", "#7599f5", "#aec4fb", "#e0e9ff"] },
+      "matatu": { "role": "tertiary", "displayName": "Matatu Gold", "canonical": "#F2A93B", "tonalRamp": ["#3a2203", "#6b3f09", "#8f5a12", "#b3761c", "#e8952b", "#f2a93b", "#f8c06d", "#fce2b5"] },
+      "smoke": { "role": "neutral", "displayName": "Smoke", "canonical": "#9BA0AC", "tonalRamp": ["#26292e", "#44484f", "#60656e", "#7d828d", "#9ba0ac", "#afb4bf", "#d2d5dc", "#f0f1f4"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Syne Display", "purpose": "Headlines, hero, section and collection titles only." },
+      "body": { "displayName": "Hanken Grotesk", "purpose": "Descriptions, metadata, navigation, forms, buttons." },
+      "mono": { "displayName": "IBM Plex Mono", "purpose": "Timestamps, status, earnings, frame data — never decorative." },
+      "tag": { "displayName": "Big Shoulders", "purpose": "Small labels, credits, tags. Max 14px." }
+    },
+    "shadows": [
+      { "name": "lift", "value": "0 8px 30px rgba(0,0,0,0.5)", "purpose": "Interactive confirmation lift on cards (hover/focus/touch)." },
+      { "name": "red-glow", "value": "0 0 20px rgba(232,54,47,0.35)", "purpose": "Primary button hover glow." },
+      { "name": "rest", "value": "none", "purpose": "Flat-by-default; surfaces never cast shadows at rest." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state transitions." },
+      { "name": "burst", "value": "300-500ms", "purpose": "Interaction bursts; return to static afterward." },
+      { "name": "rack-focus", "value": "blur 14px to 0 over ~0.5s", "purpose": "Reveal of hidden information — filmic blur-to-sharp, never redaction bars." },
+      { "name": "hero-carousel", "value": "6.5s hold + Ken Burns push-in + rack-focus", "purpose": "The single approved auto-motion surface (dashboard hero); honors prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "768px" }
+    ]
+  },
+"components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action CTA (Riso fill, Void text).",
+      "html": "<button class=\"ds-btn-primary\">SUBMIT</button>",
+      "css": ".ds-btn-primary { background: #E8362F; color: #050505; font-family: 'Hanken Grotesk', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; padding: 10px 24px; border: none; border-radius: 2px; cursor: pointer; transition: box-shadow 0.2s, transform 0.1s; } .ds-btn-primary:hover { box-shadow: 0 0 20px rgba(232,54,47,0.35); } .ds-btn-primary:focus-visible { outline: 2px solid #2D5FE8; outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary (Ghost) Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outline-only; border shifts Smoke to Blue on hover/focus.",
+      "html": "<button class=\"ds-btn-secondary\">DISMISS</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: #9BA0AC; font-family: 'Hanken Grotesk', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 24px; border: 1px solid rgba(155,160,172,0.38); border-radius: 2px; cursor: pointer; transition: border-color 0.2s, color 0.2s; } .ds-btn-secondary:hover { border-color: #2D5FE8; color: #EDE6D6; } .ds-btn-secondary:focus-visible { outline: 2px solid #2D5FE8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tag Chip",
+      "kind": "chip",
+      "refersTo": "tag-chip",
+      "description": "Taxonomy / metadata pill tag.",
+      "html": "<span class=\"ds-chip\">PUBLISHED</span>",
+      "css": ".ds-chip { background: rgba(255,255,255,0.04); color: rgba(237,230,214,0.6); font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.06); white-space: nowrap; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form text field on Void.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search films...\" />",
+      "css": ".ds-input { background: rgba(255,255,255,0.04); color: #EDE6D6; font-family: 'Hanken Grotesk', sans-serif; font-size: 13px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.09); border-radius: 2px; outline: none; transition: border-color 0.2s; } .ds-input::placeholder { color: rgba(237,230,214,0.35); } .ds-input:focus { border-color: #2D5FE8; outline: 2px solid #2D5FE8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Desktop nav label with thin Blue underline on active/hover.",
+      "html": "<a class=\"ds-nav\" href=\"#\">Discover</a><a class=\"ds-nav ds-nav-active\" href=\"#\">Home</a>",
+      "css": ".ds-nav { position: relative; color: rgba(237,230,214,0.6); font-family: 'Hanken Grotesk', sans-serif; font-size: 13px; font-weight: 500; text-decoration: none; padding: 8px 4px; margin-right: 24px; transition: color 0.2s; } .ds-nav::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 0; height: 1px; background: #2D5FE8; transition: width 0.3s; } .ds-nav:hover, .ds-nav-active { color: #EDE6D6; } .ds-nav:hover::after, .ds-nav-active::after { width: 100%; } .ds-nav:focus-visible { outline: 2px solid #2D5FE8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Poster / Film Card",
+      "kind": "card",
+      "refersTo": "card-posters",
+      "description": "2:3 portrait film card; lifts with blue border on hover/focus/touch.",
+      "html": "<a class=\"ds-card\" href=\"#\" role=\"link\"><img src=\"\" alt=\"Film\" /></a>",
+      "css": ".ds-card { display: block; width: 160px; aspect-ratio: 2/3; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.06); border-radius: 2px; transition: transform 0.2s, box-shadow 0.25s; } .ds-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; } .ds-card:hover, .ds-card:focus-visible { border-color: rgba(45,95,232,0.6); box-shadow: 0 8px 30px rgba(0,0,0,0.5); transform: translateY(-4px); } .ds-card:hover img { transform: scale(1.06); } .ds-card:focus-visible { outline: 2px solid #2D5FE8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Corner-Bracket Card",
+      "kind": "card",
+      "refersTo": "bracket-card",
+      "description": "Selection card revealing 2px crosshair corner brackets in Protest Blue on state.",
+      "html": "<button class=\"ds-bracket\">SELECT</button>",
+      "css": ".ds-bracket { position: relative; background: rgba(255,255,255,0.02); color: #EDE6D6; font-family: 'Hanken Grotesk', sans-serif; font-size: 12px; padding: 16px 20px; border: 1px solid rgba(255,255,255,0.06); border-radius: 2px; cursor: pointer; } .ds-bracket::before, .ds-bracket::after { content: ''; position: absolute; width: 10px; height: 10px; border: 0 solid #2D5FE8; opacity: 0; transition: opacity 0.15s; } .ds-bracket::before { left: 6px; top: 6px; border-top-width: 2px; border-left-width: 2px; } .ds-bracket::after { right: 6px; bottom: 6px; border-bottom-width: 2px; border-right-width: 2px; } .ds-bracket:hover::before, .ds-bracket:hover::after, .ds-bracket:focus-visible::before, .ds-bracket:focus-visible::after { opacity: 1; } .ds-bracket:focus-visible { outline: 2px solid #2D5FE8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Wordmark",
+      "kind": "custom",
+      "refersTo": "wordmark",
+      "description": "ARTHOUSE wordmark, Syne 800 uppercase tight tracking.",
+      "html": "<a class=\"ds-wordmark\" href=\"#\">ARTHOUSE</a>",
+      "css": ".ds-wordmark { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; color: #EDE6D6; text-decoration: none; } .ds-wordmark:hover { opacity: 0.7; } .ds-wordmark:focus-visible { outline: 2px solid #2D5FE8; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Gatekeeper's Projection Booth",
+    "overview": "Arthouse is curated analogue cinema: the union of Swiss editorial structure and brutalist filmmaker-authored imagery, presented at projection-room gravity. Every screen behaves like a curated film program rather than a software dashboard. The point of view is editorial and quiet.",
+    "keyCharacteristics": [
+      "Swiss International grid and alignment; nothing decorated for decoration's sake.",
+      "Brutalist, authored imagery and posters; clean, structured UI chrome.",
+      "Typography is the primary design element; hierarchy via size and weight.",
+      "Whitespace is intentional, not leftover. Never fill space by default.",
+      "Accessibility is a hard, non-negotiable requirement.",
+      "Motion follows camera mechanics, not software conventions."
+    ],
+    "rules": [
+      { "name": "The Rarity Rule", "body": "The primary accent is rationed. If a color is needed, fix the problem with size, weight, or spacing.", "section": "colors" },
+      { "name": "The Gold-Once Rule", "body": "Matatu Gold is spendable exactly once per screen. A second gold element is a design bug.", "section": "colors" },
+      { "name": "The Syne-Never-Body Rule", "body": "Syne is a display face. Body copy is always Hanken.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "No panel casts a shadow at rest. Elevation is interactive only.", "section": "elevation" },
+      { "name": "The No-Soft-Foundry Rule", "body": "Card-like surfaces start at 2px; pills are for tags only.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do use the 2px Protest focus outline on everything interactive.",
+      "Do keep surfaces Void with Newsprint text, and leave generous whitespace.",
+      "Do let the single gold moment carry a screen.",
+      "Do make screens feel like a curated program."
+    ],
+    "donts": [
+      "Don't use pure white, heavy resting shadows, or SaaS-tool dashboard patterns.",
+      "Don't pair Riso with Matatu in the same element, or use red/green as status.",
+      "Don't loop idle animations; the only approved auto-motion is the dashboard hero.",
+      "Don't aim for premium streaming polish."
+    ]
+  }
+}

@@ -4,6 +4,7 @@
 
 import { DeleteObjectsCommand, CopyObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { decrementBudget } from './budget.mjs';
+import { BUCKET, PUBLIC_BASE } from './ingest-core.mjs';
 
 /**
  * Run Stage 5: Promote staging to live, cleanup, decrement old budget
@@ -22,7 +23,8 @@ export async function runStage5(supabase, r2, job, workDir) {
     console.log(`[stage5] staging has ${stagingKeys.length} objects`);
 
     // 2. List existing live keys for GC (spec 5.5)
-    const oldLiveKeys = await listAllKeys(r2, livePrefix);
+    const oldLiveObjs = await listAllKeysWithSize(r2, livePrefix);
+    const oldLiveKeys = oldLiveObjs.map(o => o.Key);
     console.log(`[stage5] live has ${oldLiveKeys.length} existing objects`);
 
     // 3. Promote in careful order (spec 5.2)
@@ -38,10 +40,9 @@ export async function runStage5(supabase, r2, job, workDir) {
       await copyObject(r2, key, destKey);
     }
 
-    // Second pass: rung playlists
+    // Second pass: rung playlists (all .m3u8 except the master)
     const rungPlaylists = stagingKeys.filter(k =>
-      k.includes('/video/') && k.endsWith('.m3u8') ||
-      k.includes('/audio/') && k.endsWith('.m3u8')
+      k.endsWith('.m3u8') && k !== `${stagingPrefix}master.m3u8`
     );
 
     for (const key of rungPlaylists) {
@@ -63,20 +64,21 @@ export async function runStage5(supabase, r2, job, workDir) {
     console.log(`[stage5] promotion complete — all ${stagingKeys.length} objects copied`);
 
     // 4. Wire database (spec 5.3)
-    const hlsUrl = `${process.env.R2_PUBLIC_URL}/${livePrefix}master.m3u8`;
-    const dashUrl = `${process.env.R2_PUBLIC_URL}/${livePrefix}manifest.mpd`;
+    const hlsUrl = `${PUBLIC_BASE}/${livePrefix}master.m3u8`;
+    const dashUrl = `${PUBLIC_BASE}/${livePrefix}manifest.mpd`;
 
+    // Read-modify-write the jsonb metadata (supabase-js v2 has no .raw()).
+    const { data: cur } = await supabase.from('films').select('metadata').eq('id', filmId).single();
+    const metadata = {
+      ...(cur?.metadata || {}),
+      hls_url: hlsUrl,
+      dash_url: dashUrl,
+      promoted_at: new Date().toISOString(),
+      job_id: job.id,
+    };
     await supabase.from('films').update({
       video_url: hlsUrl,
-      metadata: supabase.raw(`
-        COALESCE(metadata, '{}'::jsonb) ||
-        jsonb_build_object(
-          'hls_url', '${hlsUrl}',
-          'dash_url', '${dashUrl}',
-          'promoted_at', NOW(),
-          'job_id', ${job.id}
-        )
-      `),
+      metadata,
     }).eq('id', filmId);
 
     console.log(`[stage5] films.video_url → ${hlsUrl}`);
@@ -87,10 +89,14 @@ export async function runStage5(supabase, r2, job, workDir) {
 
     if (staleKeys.length > 0) {
       console.log(`[stage5] deleting ${staleKeys.length} stale objects...`);
-      await deleteObjects(r2, staleKeys);
 
+      // Measure stale bytes before deletion so the budget is decremented
+      // accurately (spec 5.4). Sizes come from the live-object listing above.
+      const sizeByKey = new Map(oldLiveObjs.map(o => [o.Key, o.Size || 0]));
+      const deletedBytes = staleKeys.reduce((sum, k) => sum + (sizeByKey.get(k) || 0), 0);
+
+      await deleteObjects(r2, staleKeys);
       // Decrement budget for deleted bytes (spec 5.4)
-      const deletedBytes = await measureKeys(r2, staleKeys);
       if (deletedBytes > 0) {
         await decrementBudget(supabase, deletedBytes);
         console.log(`[stage5] decremented budget by ${(deletedBytes / 1e9).toFixed(2)}GB`);
@@ -109,10 +115,9 @@ export async function runStage5(supabase, r2, job, workDir) {
       console.log(`[stage5] source deleted: ${sourceKey}`);
     }
 
-    // 8. Mark complete (spec 5.6)
+    // 8. Mark complete (spec 5.6): promotion is a single atomic status flip.
     await supabase.from('transcode_jobs').update({
       status: 'promoted',
-      stage5_status: 'complete',
       finished_at: new Date().toISOString(),
     }).eq('id', job.id);
 
@@ -122,7 +127,6 @@ export async function runStage5(supabase, r2, job, workDir) {
     console.error(`[stage5] job ${job.id} FAILED: ${err.message}`);
     await supabase.from('transcode_jobs').update({
       status: 'failed_stage5',
-      stage5_status: 'failed',
       error: err.message,
     }).eq('id', job.id);
     throw err;
@@ -136,8 +140,8 @@ async function copyObject(r2, sourceKey, destKey, retries = 3) {
   for (let i = 0; i < retries; i++) {
     try {
       await r2.send(new CopyObjectCommand({
-        Bucket: process.env.R2_BUCKET,
-        CopySource: `${process.env.R2_BUCKET}/${sourceKey}`,
+        Bucket: BUCKET,
+        CopySource: `${BUCKET}/${sourceKey}`,
         Key: destKey,
         MetadataDirective: 'COPY',
       }));
@@ -159,7 +163,7 @@ async function listAllKeys(r2, prefix) {
 
   while (true) {
     const res = await r2.send(new ListObjectsV2Command({
-      Bucket: process.env.R2_BUCKET,
+      Bucket: BUCKET,
       Prefix: prefix,
       ContinuationToken: token,
     }));
@@ -176,16 +180,28 @@ async function listAllKeys(r2, prefix) {
 }
 
 /**
- * Measure total size of keys (for budget decrement)
+ * List all objects under a prefix, including sizes (for budget decrement).
  */
-async function measureKeys(r2, keys) {
-  let total = 0;
+async function listAllKeysWithSize(r2, prefix) {
+  const objs = [];
   let token = undefined;
 
-  // We already deleted them, so we can't measure — fallback to 0
-  // (In production, you'd store old sizes before deletion or track in DB)
-  // For now, skip measurement to avoid errors
-  return 0;
+  while (true) {
+    const res = await r2.send(new ListObjectsV2Command({
+      Bucket: BUCKET,
+      Prefix: prefix,
+      ContinuationToken: token,
+    }));
+
+    if (res.Contents) {
+      objs.push(...res.Contents.map(o => ({ Key: o.Key, Size: o.Size || 0 })));
+    }
+
+    if (!res.IsTruncated) break;
+    token = res.NextContinuationToken;
+  }
+
+  return objs;
 }
 
 /**
@@ -198,7 +214,7 @@ async function deleteObjects(r2, keys) {
   for (let i = 0; i < keys.length; i += BATCH_SIZE) {
     const batch = keys.slice(i, i + BATCH_SIZE);
     await r2.send(new DeleteObjectsCommand({
-      Bucket: process.env.R2_BUCKET,
+      Bucket: BUCKET,
       Delete: {
         Objects: batch.map(Key => ({ Key })),
         Quiet: true,

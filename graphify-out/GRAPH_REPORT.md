@@ -1,40 +1,40 @@
-# Graph Report - arthouse-next  (2026-08-24)
+# Graph Report - arthouse-next  (2026-08-25)
 
 ## Corpus Check
-- 419 files · ~7,427,006 words
+- 413 files · ~7,430,397 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 6561 nodes · 12589 edges · 389 communities (322 shown, 67 thin omitted)
+- 6522 nodes · 12598 edges · 372 communities (314 shown, 58 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 147 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a803f867`
+- Built from commit: `6c80d0e7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- useWindowWidth
+- createClient
 - useFilmDraft.ts
-- _cleanup-test-films.mjs
+- detect-html.mjs
 - client.ts
 - uploadServer.ts
 - media.ts
 - films-server.ts
 - creator/page.tsx
-- films
+- 00001_initial.sql
 - PlayerControls.tsx
 - Arthouse Design System
-- e2e-media.mjs
-- _fix-cleo.mjs
+- staleness-deep.mjs
+- DesignSystemGenerator
 - uploadSource.ts
-- _phase0-insert.mjs
-- _phase0-upload.mjs
+- StaticElement
+- renderGroupedTemplate
 - MediaPlayerModal.tsx
 - enrich-films.mjs
-- _fix-batman.mjs
-- apply-00002.mjs
+- critique-storage.mjs
+- applyEditing
 - seed-films.mjs
 - media/route.ts
 - _watch-release.mjs
@@ -43,13 +43,13 @@
 - enrich-people.mjs
 - proxy.ts
 - _allFilms.js
-- _check-locks.mjs
-- _check-people.mjs
-- _check-quality.mjs
-- _check-state.mjs
-- fix-fk.mjs
-- _test-film2.mjs
-- _test-hang.mjs
+- source-lock.mjs
+- live-complete.mjs
+- Extract Flow
+- normalizeGitHubEvent
+- Generate Report
+- md
+- _watch-auth-probe.mjs
 - 00015_editorial_sections.sql
 - checks.mjs
 - live-browser.js
@@ -78,12 +78,12 @@
 - initPageChat
 - initGlobalBar
 - Tailwind CSS Utility Reference
-- _dash-cycle-check.mjs
+- checkElementRadialSpotlightDOM
 - live-copy-edit-agent.mjs
 - slide_search_core.py
 - live-wrap.mjs
-- impeccable/SKILL.md
-- primitive
+- new-work.md
+- lg
 - live-poll.mjs
 - design-parser.mjs
 - setLiveState
@@ -104,9 +104,9 @@
 - Typography Specifications
 - TestTailwindConfigGenerator
 - parseRgb
-- critique-storage.mjs
+- context-signals.mjs
 - Transcode Pipeline (HLS Ladder)
-- test_design_system_mode.py
+- budget.mjs
 - compilerOptions
 - Logo Usage Rules
 - Component Specifications
@@ -114,7 +114,7 @@
 - html-token-validator.py
 - event-validation.mjs
 - roots.mjs
-- _select_palette_for_mode
+- test_design_system_mode.py
 - resolveLengthPx
 - insert-ui.mjs
 - live-manual-edit-evidence.mjs
@@ -126,13 +126,13 @@
 - CIP Deliverable Guide
 - BM25
 - States and Variants
-- Operate mode depth (and Read notes)
+- impeccable/SKILL.md
 - handleManualEditActivity
 - manual-edit-routes.mjs
 - UI Styling Skill
 - BM25
 - Workflow
-- Responsive Design
+- adapt.md
 - document.md
 - accept-css.mjs
 - svelte-ast.mjs
@@ -150,7 +150,7 @@
 - impeccable-paths.mjs
 - serve-question.mjs
 - onAnnotDown
-- _coverflow-check.mjs
+- sm
 - Routing by Task Type
 - generate-slide.py
 - collectBrowserFindings
@@ -169,11 +169,11 @@
 - Color Semantics
 - fetch-background.py
 - sampleCssBackground
-- _e2e-short.mjs
+- _e2e-pipeline.mjs
 - devDependencies
 - generate-image.mjs
-- test_core_data_quality.py
-- context-signals.mjs
+- xl
+- Responsive Design
 - createLiveBrowserSessionState
 - detect-utils.mjs
 - TestThresholdGate
@@ -188,7 +188,7 @@
 - checkHeadingRhythmDOM
 - TestShadcnInstaller
 - CatalogRefreshTest
-- server.ts
+- createServiceClient
 - CIP Design Reference
 - Icon Design Reference
 - Copywriting Formulas
@@ -205,7 +205,7 @@
 - validate-asset.cjs
 - Layout Patterns
 - Tailwind Integration
-- shadow
+- input
 - Impeccable Asset Producer
 - optimize.md
 - surface-briefs.mjs
@@ -215,11 +215,11 @@
 - Logo Design Reference
 - Token Architecture
 - design-tokens-starter.json
-- StaticElement
+- 0
 - embed-prompt.mjs
-- captureElementToBlob
+- destructive
 - checkHtmlPatterns
-- inlineSvelteComponentAccept
+- Operate mode depth (and Read notes)
 - card
 - pin.mjs
 - Primitive Tokens
@@ -249,7 +249,7 @@
 - test_tailwind_config_gen.py
 - Product
 - ._base_config
-- _ingest-clip.mjs
+- stage5-promote.mjs
 - Brand
 - Slide Strategies
 - logo/generate.py
@@ -257,7 +257,7 @@
 - generate-tokens.cjs
 - radius
 - duration
-- handlePollPost
+- provider.mjs
 - Generate Combined Critique Report
 - Init flow
 - Slide Strategies
@@ -270,14 +270,14 @@
 - iOS platform
 - syncEditBadgeHitProxies
 - Shape
-- live-inject.mjs
+- nuxt.mjs
 - checkElementGptBorderShadowDOM
 - Android platform
 - Persona-Based Design Testing
-- DesignSystemGenerator
-- filterFindings
-- _watch-auth-probe.mjs
-- renderGroupedTemplate
+- 12
+- 2
+- .generate
+- lucide-react
 - createClient
 - runHook
 - Slides Reference
@@ -286,57 +286,49 @@
 - Cognitive Load Assessment
 - Impeccable Finish Reviewer
 - Impeccable Manual Edit Applier
-- nuxt.mjs
+- 8
 - template-extensions.mjs
 - HTML Slide Template
 - validateVideo.ts
 - _nav-check.mjs
 - Slides
-- readLiveServerInfo
+- pg
+- @stripe/stripe-js
 - package.json
-- scripts
-- journal.mjs
+- live-inject.mjs
 - instructions
 - Brand Guidelines Template
-- _row_identities
-- input
+- useIngestStatus.ts
+- padding-y
 - _dash-dom-check.mjs
 - checkHeadingRhythmDOM
 - AGENTS.md
-- Extract Flow
+- .test_add_components_no_config
 - button
-- 00007_editorial.sql
+- films
 - Heuristics Scoring Guide
 - detect.mjs
 - Color System
 - README.md
-- $type
+- install-packager.mjs
 - 00003_film_people.sql
 - .temp_project
 - graphify.js
 - test_sync_brand_to_tokens.py
 - main
-- watchlist
-- test_data_contracts.py
+- ffmpeg
+- @tiptap/starter-kit
 - watch_history
-- bolder.md
-- landing_config
-- @tiptap/react
-- Diagnostic Scan
-- 800
-- Diagnostic Scan
+- $type
 - .__init__
 - eslint.config.mjs
 - ffmpeg-static
-- Generate Report
 - next
 - next.config.ts
 - slides-create.md
 - create.md
-- .test_add_components_no_config
 - hook.mjs
 - .test_list_installed_no_config
-- Adaptation Strategies
 - .test_init_dry_run
 - .test_get_installed_components_empty
 - .test_get_installed_components_no_config
@@ -356,34 +348,24 @@
 - .test_base_config_structure
 - .test_default_content_paths_vue
 - .test_add_colors
-- pg
-- Impeccable Documenter
-- react-easy-crop
 - .test_add_components_dry_run
-- @supabase/ssr
-- padding-y
-- checkElementRadialSpotlightDOM
-- source-search.mjs
+- destructive-foreground
 - postcss.config.mjs
-- TestLandingAndStackContract
+- muted
 - radius
-- applyDeferredSvelteComponentAccepts
-- lucide-react
+- primary-foreground
+- secondary-foreground
 - _film-check.mjs
 - react-dom
 - shaka-player
 - stripe
 - @supabase/supabase-js
-- destructive
-- foreground
-- primary
-- muted-foreground
-- primary-hover
+- @tiptap/extension-link
+- @tiptap/extension-underline
 - ring
-- selectAvailablePendingEvent
-- ffprobe-static
+- @tiptap/pm
 - .test_add_components_no_components
-- white
+- 00026_pipeline_stages.sql
 
 ## God Nodes (most connected - your core abstractions)
 1. `TailwindConfigGenerator` - 58 edges
@@ -391,7 +373,7 @@
 3. `search()` - 43 edges
 4. `parseAnyColor()` - 40 edges
 5. `runHook()` - 40 edges
-6. `createClient()` - 39 edges
+6. `createClient()` - 40 edges
 7. `collectBrowserFindings()` - 37 edges
 8. `TestTailwindConfigGenerator` - 35 edges
 9. `search_stack()` - 35 edges
@@ -417,31 +399,31 @@
 - **Design Principles** — docs_design_cinema_before_software, docs_design_curation_before_consumption, docs_design_typography_leads, docs_design_negative_space, docs_design_motion [EXTRACTED 1.00]
 - **No-Downtime Transcode Pipeline** — docs_plan_transcode_pipeline, docs_plan_transcode_worker, docs_plan_no_downtime_reencode, docs_plan_codec_ladder, docs_plan_source_retention, scripts_lib_ingest_core_swapstaged, supabase_migrations_00018_transcode_jobs_claim_transcode_job [EXTRACTED 1.00]
 
-## Communities (389 total, 67 thin omitted)
+## Communities (372 total, 58 thin omitted)
 
-### Community 0 - "useWindowWidth"
-Cohesion: 0.09
-Nodes (25): AuthPage(), FALLBACK_POSTERS, inputFocusStyle, inputStyle, BecomeACreatorPage(), STEPS, CreatorPage(), FilmDetailClient() (+17 more)
+### Community 0 - "createClient"
+Cohesion: 0.07
+Nodes (43): AuthPage(), FALLBACK_POSTERS, inputFocusStyle, inputStyle, BecomeACreatorPage(), STEPS, CreatorPage(), FilmDetailClient() (+35 more)
 
 ### Community 1 - "useFilmDraft.ts"
-Cohesion: 0.07
-Nodes (54): CastEditor(), CrewEditor(), ClassifyStep(), splitList(), DetailsStep(), splitList(), COMMON_COUNTRIES, DistributionStep() (+46 more)
+Cohesion: 0.08
+Nodes (49): CastEditor(), CrewEditor(), ClassifyStep(), splitList(), DetailsStep(), splitList(), COMMON_COUNTRIES, DistributionStep() (+41 more)
 
-### Community 2 - "_cleanup-test-films.mjs"
-Cohesion: 0.16
-Nodes (11): sb, r2, sb, FILM_IDS, r2, sb, copyObject(), createSupabase() (+3 more)
+### Community 2 - "detect-html.mjs"
+Cohesion: 0.11
+Nodes (21): collectStaticCssText(), checkStaticPageTypography(), detectHtml(), STATIC_ELEMENT_RULES, checkCreamPalette(), checkElementGlow(), checkPageQualityDOM(), checkPageQualityFromDoc() (+13 more)
 
 ### Community 3 - "client.ts"
 Cohesion: 0.07
-Nodes (34): ApplicationsPage(), AdminPage(), AdminTab, blocksToHtml(), CollectionCoverUpload(), CollectionItem, CollectionsTab(), CreatorsTab() (+26 more)
+Nodes (37): ApplicationsPage(), AdminPage(), AdminTab, blocksToHtml(), CollectionCoverUpload(), CollectionItem, CollectionsTab(), CreatorsTab() (+29 more)
 
 ### Community 4 - "uploadServer.ts"
 Cohesion: 0.31
 Nodes (14): POST(), POST(), POST(), createR2ServerClient(), extOf(), MAX_PART_BYTES, r2Bucket(), r2PublicBase() (+6 more)
 
 ### Community 5 - "media.ts"
-Cohesion: 0.08
-Nodes (44): ExtrasManager(), Props, segBtn(), FrameManager(), ghost, Props, FIELDS, PosterFieldDef (+36 more)
+Cohesion: 0.09
+Nodes (38): ExtrasManager(), segBtn(), FrameManager(), ghost, Props, FIELDS, PosterFieldDef, PosterFields() (+30 more)
 
 ### Community 6 - "films-server.ts"
 Cohesion: 0.15
@@ -449,11 +431,11 @@ Nodes (16): Premiere Window Release, Scheduled Release, contentType, OpengraphIm
 
 ### Community 7 - "creator/page.tsx"
 Cohesion: 0.05
-Nodes (25): AGGREGATE_MONTHLY_EARNINGS, AGGREGATE_MONTHLY_VIEWS, CLIP, COMPLETION_RATES, CREATOR_POOL_DATA, CreatorFilm, DEMO_DATA, DEVICE_DATA (+17 more)
+Nodes (27): AGGREGATE_MONTHLY_EARNINGS, AGGREGATE_MONTHLY_VIEWS, CLIP, COMPLETION_RATES, CREATOR_POOL_DATA, CreatorFilm, DEMO_DATA, DEVICE_DATA (+19 more)
 
-### Community 8 - "films"
-Cohesion: 0.27
-Nodes (14): analytics_events, collections, creator_applications, film_collections, films, handle_new_user(), is_admin(), on_auth_user_created (+6 more)
+### Community 8 - "00001_initial.sql"
+Cohesion: 0.26
+Nodes (12): analytics_events, collections, creator_applications, film_collections, handle_new_user(), is_admin(), on_auth_user_created, payouts (+4 more)
 
 ### Community 9 - "PlayerControls.tsx"
 Cohesion: 0.11
@@ -463,25 +445,21 @@ Nodes (19): PausePanel(), PlayerFilmInfo, C, clamp(), CTA_STYLE, fmt(), MENU_STY
 Cohesion: 0.17
 Nodes (15): Arthouse Design System, Cinema before Software, Component Style, Curation before Consumption, Design Inspiration, Imagery, Inter (Product Font), Motion (+7 more)
 
-### Community 11 - "e2e-media.mjs"
-Cohesion: 0.27
-Nodes (10): ENV_PATH, filmsColumns(), loadEnv(), NEW_COLUMNS, pgClient(), PGPASSWORD, REQUIRED_COLUMNS, roundtrip() (+2 more)
+### Community 11 - "staleness-deep.mjs"
+Cohesion: 0.18
+Nodes (19): checkDesignCoverage(), checkDesignDrift(), checkDetectorIgnores(), checkHookInstallation(), checkLegacyLiveState(), checkWorkspaces(), collectHookCommands(), finding() (+11 more)
 
-### Community 12 - "_fix-cleo.mjs"
-Cohesion: 0.20
-Nodes (8): credits, existingCastSet, existingCrewSet, JOB_MAP, knownDepts, peopleMap, searchRes, sql
+### Community 12 - "DesignSystemGenerator"
+Cohesion: 0.06
+Nodes (21): DesignSystemGenerator, Generates design system recommendations from aggregated searches., Load reasoning rules from CSV., Find matching reasoning rule for a category., Apply reasoning rules to search results., Select best matching result based on priority keywords., apply_decision_rules(), _object_without_duplicates() (+13 more)
 
 ### Community 13 - "uploadSource.ts"
-Cohesion: 0.28
-Nodes (6): DIRECT_UPLOAD_MIN_BYTES, StartUploadResponse, uploadSource(), uploadSourceDirect(), UploadSourceResult, uploadSourceSupabase()
-
-### Community 14 - "_phase0-insert.mjs"
 Cohesion: 0.29
-Nodes (5): clips, env, serviceKey, supabase, url
+Nodes (4): MULTIPART_THRESHOLD_BYTES, StartUploadResponse, uploadSourceR2(), UploadSourceResult
 
-### Community 15 - "_phase0-upload.mjs"
-Cohesion: 0.29
-Nodes (5): env, files, serviceKey, supabase, url
+### Community 15 - "renderGroupedTemplate"
+Cohesion: 0.42
+Nodes (9): clampGroupedToBudget(), clampLastLine(), clampToBudget(), directiveFooter(), footerFallbacks(), formatDedupedFindingLine(), isFindingLine(), renderGroupedTemplate() (+1 more)
 
 ### Community 16 - "MediaPlayerModal.tsx"
 Cohesion: 0.43
@@ -491,69 +469,97 @@ Nodes (6): detectPlaybackKind(), MediaPlayerModal(), PlaybackKind, Props, vimeoE
 Cohesion: 0.33
 Nodes (3): JOB_MAP, knownDepartments, peopleByName
 
-### Community 18 - "_fix-batman.mjs"
-Cohesion: 0.33
-Nodes (5): credits, existingCast, peopleMap, searchRes, sql
+### Community 18 - "critique-storage.mjs"
+Cohesion: 0.30
+Nodes (12): coerceSlug(), listSnapshots(), main(), nowFilenameStamp(), parseFrontmatter(), readLatestSnapshot(), readLatestSnapshotAcrossTargets(), readLatestSnapshotMatching() (+4 more)
 
-### Community 19 - "apply-00002.mjs"
-Cohesion: 0.40
-Nodes (4): __dirname, migration, sql, sqlPath
+### Community 19 - "applyEditing"
+Cohesion: 0.13
+Nodes (20): applyEditing(), buildLocatorForLeaf(), collectEditableTextRows(), visit(), copyEditContainerContext(), copyEditLeafContext(), documentRefForElement(), enableInlineEdit() (+12 more)
 
 ### Community 20 - "seed-films.mjs"
 Cohesion: 0.40
 Nodes (3): ALL_FILMS, COLLECTIONS, sql
 
 ### Community 21 - "media/route.ts"
-Cohesion: 0.60
+Cohesion: 0.53
 Nodes (4): ALLOWED_HOST, GET(), proxifyUrl(), rewritePlaylist()
+
+### Community 28 - "source-lock.mjs"
+Cohesion: 0.50
+Nodes (7): isLiveServerPidReachable(), clearStaleLock(), readLock(), releaseOwnLock(), sleepSync(), sourceLockPath(), withSourceLockSync()
+
+### Community 29 - "live-complete.mjs"
+Cohesion: 0.39
+Nodes (7): FORBIDDEN, verifyAcceptedFile(), verifyAcceptedSource(), completeCli(), completeThroughServer(), parseArgs(), readServerInfo()
+
+### Community 30 - "Extract Flow"
+Cohesion: 0.25
+Nodes (7): Extract Flow, Step 1: Discover the Design System, Step 2: Identify Patterns, Step 3: Plan Extraction, Step 4: Extract & Enrich, Step 5: Migrate, Step 6: Document
+
+### Community 31 - "normalizeGitHubEvent"
+Cohesion: 0.47
+Nodes (6): applyPatchText(), envProjectDir(), looksLikeApplyPatch(), normalizeGitHubEvent(), normalizeHookEvent(), parseGitHubToolArgs()
+
+### Community 32 - "Generate Report"
+Cohesion: 0.29
+Nodes (7): Audit Health Score, Detailed Findings by Severity, Executive Summary, Generate Report, Patterns & Systemic Issues, Platform Conformance Verdict, Positive Findings
+
+### Community 33 - "md"
+Cohesion: 0.67
+Nodes (4): $type, $value, md, md
+
+### Community 34 - "_watch-auth-probe.mjs"
+Cohesion: 0.29
+Nodes (6): anon, anonKey, service, serviceKey, sess, url
 
 ### Community 52 - "checks.mjs"
 Cohesion: 0.03
-Nodes (124): ANIMATION_VALUE_KEYWORDS, borderColorsFromStyle(), borderWidthsFromStyle(), checkClippedOverflow(), checkEdgeFlushCardsDOM(), checkElementBlinkingCursorDOM(), checkElementClippedOverflow(), checkElementClippedOverflowDOM() (+116 more)
+Nodes (116): ANIMATION_VALUE_KEYWORDS, borderColorsFromStyle(), borderWidthsFromStyle(), checkClippedOverflow(), checkEdgeFlushCardsDOM(), checkElementBlinkingCursorDOM(), checkElementClippedOverflow(), checkElementClippedOverflowDOM() (+108 more)
 
 ### Community 53 - "live-browser.js"
 Cohesion: 0.03
-Nodes (126): addManualContextText(), applyEditing(), applyGlobalBarLabelState(), applyPlaceholderSizingStyles(), bufferToBase64(), buildCollapsible(), buildColorModels(), buildListHtml() (+118 more)
+Nodes (126): addManualContextText(), applyGlobalBarLabelState(), applyPlaceholderSizingStyles(), averageRgb01(), bufferToBase64(), buildCollapsible(), buildColorModels(), buildListHtml() (+118 more)
 
 ### Community 54 - "context.mjs"
 Cohesion: 0.05
-Nodes (91): appendAutonomyCounterDirective(), appendBuildPathDirective(), appendDetectorFallback(), appendImageGenDirective(), appendImageToolsDirective(), appendSubagentAuthorizationDirective(), appendSurfaceBriefContext(), automaticHookMode() (+83 more)
+Nodes (90): appendAutonomyCounterDirective(), appendBuildPathDirective(), appendDetectorFallback(), appendImageGenDirective(), appendImageToolsDirective(), appendSubagentAuthorizationDirective(), appendSurfaceBriefContext(), automaticHookMode() (+82 more)
 
 ### Community 55 - "connectSSE"
 Cohesion: 0.07
-Nodes (71): abortSvelteComponentInjection(), applyParamDefaults(), applyParamValue(), applySavedSessionMeta(), clampVariantIndex(), clearSession(), closedClipPath(), completeParameterPublication() (+63 more)
+Nodes (69): applyParamDefaults(), applyParamValue(), applySavedSessionMeta(), clampVariantIndex(), clearSession(), closedClipPath(), completeParameterPublication(), connectSSE() (+61 more)
 
 ### Community 56 - "detect-antipatterns-browser.js"
 Cohesion: 0.05
 Nodes (71): addBrowserFindings(), addVisualContrastFindings(), addVisualContrastResult(), analyzeVisualContrast(), browserColorsClose(), browserDesignSystemConfig(), browserHasDirectText(), browserPrimaryFont() (+63 more)
 
 ### Community 57 - "parseAnyColor"
-Cohesion: 0.08
-Nodes (56): checkBorders(), checkColors(), checkCreamPalette(), checkElementAIPaletteDOM(), checkElementBorders(), checkElementBordersDOM(), checkElementColors(), checkElementColorsDOM() (+48 more)
+Cohesion: 0.09
+Nodes (54): checkBorders(), checkColors(), checkElementAIPaletteDOM(), checkElementBorders(), checkElementBordersDOM(), checkElementColors(), checkElementColorsDOM(), checkElementGlowDOM() (+46 more)
 
 ### Community 58 - "design-system.mjs"
 Cohesion: 0.06
-Nodes (72): addClampEndpoints(), addColorObject(), addDesignColor(), addFontSizeStep(), addRoundedScale(), addRoundedToken(), addSidecarColors(), addSidecarRadii() (+64 more)
+Nodes (73): addClampEndpoints(), addColorObject(), addDesignColor(), addFontSizeStep(), addRoundedScale(), addRoundedToken(), addSidecarColors(), addSidecarRadii() (+65 more)
 
 ### Community 59 - "injected/index.mjs"
 Cohesion: 0.06
 Nodes (69): addBrowserFindings(), addVisualContrastFindings(), addVisualContrastResult(), analyzeVisualContrast(), analyzeVisualContrastCandidate(), blendRgba(), browserColorsClose(), browserDesignSystemConfig() (+61 more)
 
 ### Community 60 - "detect-text.mjs"
-Cohesion: 0.05
-Nodes (56): blankCssComments(), BLOCK_BRACE_PREFIX_KEYWORDS, CSS_IN_JS_EXTENSIONS, detectText(), extFromFilePath(), extractCSSinJS(), extractStyleBlocks(), findCSSinJSTemplates() (+48 more)
+Cohesion: 0.07
+Nodes (41): blankCssComments(), BLOCK_BRACE_PREFIX_KEYWORDS, CSS_IN_JS_EXTENSIONS, detectText(), extFromFilePath(), extractCSSinJS(), extractStyleBlocks(), findCSSinJSTemplates() (+33 more)
 
 ### Community 61 - "live-server.mjs"
-Cohesion: 0.08
-Nodes (42): activeSessionSummaries(), agentPollingConnected(), annotRoot, args, broadcast(), cleanupSvelteComponentSessionsBeforeExit(), createRequestHandler(), DEBUG_MANUAL_EDIT_EVENTS (+34 more)
+Cohesion: 0.07
+Nodes (60): eventPriority(), selectAvailablePendingEvent(), acknowledgePendingEvent(), activeSessionSummaries(), agentPollingConnected(), annotRoot, args, broadcast() (+52 more)
 
 ### Community 62 - "svelte-component.mjs"
-Cohesion: 0.08
-Nodes (40): buildPropsScriptV2(), loadSvelteCompiler(), appendCssToSvelteStyle(), appendSanitizedCssRule(), bakeParamValuesInCss(), buildInsertVariantStub(), buildPropContract(), buildPropsScript() (+32 more)
+Cohesion: 0.07
+Nodes (60): collectUnusedSelectors(), applyLegacyDeferredAcceptsOnStartup(), buildPropsScriptV2(), loadSvelteCompiler(), appendCssToSvelteStyle(), appendSanitizedCssRule(), applyDeferredSvelteComponentAccepts(), bakeParamValuesInCss() (+52 more)
 
 ### Community 63 - "hook-lib.mjs"
-Cohesion: 0.05
-Nodes (61): ACK_EXTS, ADVISORY_RULES, applyConfigSource(), applyDetectorConfigSource(), applyPatchText(), canonicalPath(), canonicalPathCache, clampByte() (+53 more)
+Cohesion: 0.06
+Nodes (59): ACK_EXTS, ADVISORY_RULES, applyConfigSource(), applyDetectorConfigSource(), canonicalPathCache, clampByte(), cleanIgnoreValueDisplay(), cloneDefaultConfig() (+51 more)
 
 ### Community 64 - "concept-seed.mjs"
 Cohesion: 0.07
@@ -569,19 +575,19 @@ Nodes (55): ae(), be(), bt(), Ce(), s(), Ct(), de(), dt() (+47 more)
 
 ### Community 67 - "detect-antipatterns.mjs"
 Cohesion: 0.08
-Nodes (44): confirm(), detectCli(), detectLocalFile(), dim(), fileUrlToLocalPath(), formatAdvisorySection(), formatFindings(), formatFindingsBody() (+36 more)
+Nodes (42): confirm(), detectCli(), detectLocalFile(), dim(), fileUrlToLocalPath(), formatAdvisorySection(), formatFindings(), formatFindingsBody() (+34 more)
 
 ### Community 68 - "gray"
-Cohesion: 0.09
-Nodes (23): $type, $value, $type, $value, $type, $value, $type, $value (+15 more)
+Cohesion: 0.05
+Nodes (53): $type, $value, $type, $value, $type, $value, $type, $value (+45 more)
 
 ### Community 69 - "css-cascade.mjs"
 Cohesion: 0.07
-Nodes (36): applyStaticDeclaration(), buildBorderOverrideMap(), parseShorthand(), resolveVar(), buildStaticStyleMap(), buildStaticWindow(), collectStaticCssRules(), compareStaticPriority() (+28 more)
+Nodes (35): applyStaticDeclaration(), buildBorderOverrideMap(), parseShorthand(), resolveVar(), buildStaticStyleMap(), buildStaticWindow(), collectStaticCssRules(), compareStaticPriority() (+27 more)
 
 ### Community 70 - "manual-apply.mjs"
-Cohesion: 0.09
-Nodes (49): addOpToManualApplyChunk(), APPLY_EVENT_HARD_TIMEOUT_MS, APPLY_EVENT_SOFT_DEADLINE_MS, buildManualApplyAgentAction(), clearManualApplyTransaction(), collectManualApplyFiles(), compactManualApplyBatch(), compactManualApplyCandidates() (+41 more)
+Cohesion: 0.08
+Nodes (53): addOpToManualApplyChunk(), APPLY_EVENT_HARD_TIMEOUT_MS, APPLY_EVENT_SOFT_DEADLINE_MS, buildManualApplyAgentAction(), clearManualApplyTransaction(), collectManualApplyFiles(), compactManualApplyBatch(), compactManualApplyCandidates() (+45 more)
 
 ### Community 71 - "search"
 Cohesion: 0.07
@@ -596,12 +602,12 @@ Cohesion: 0.12
 Nodes (38): acceptCli(), acceptReceiptPath(), argVal(), buildAcceptedWrappedSource(), buildCarbonizeReplacement(), decodeHtmlAttr(), deindentContent(), detectCommentSyntax() (+30 more)
 
 ### Community 74 - "hook-admin.mjs"
-Cohesion: 0.11
-Nodes (44): ACTIONS, addIgnoreFile(), addIgnoreRule(), addIgnoreValue(), DETECTOR_CONFIG_KEYS, detectorSection(), fileHasImpeccableHookMarker(), HOOK_MANIFEST_TARGETS (+36 more)
+Cohesion: 0.12
+Nodes (42): ACTIONS, addIgnoreFile(), addIgnoreRule(), addIgnoreValue(), DETECTOR_CONFIG_KEYS, detectorSection(), fileHasImpeccableHookMarker(), HOOK_MANIFEST_TARGETS (+34 more)
 
 ### Community 75 - "impeccable-config.mjs"
 Cohesion: 0.10
-Nodes (46): applyDetectionConfigSource(), clampByte(), cleanIgnoreValueDisplay(), cloneDetectionConfig(), cloneRawDetectionConfig(), COLOR_CHANNEL_FORMATS, colorIgnoreKey(), DEFAULT_DETECTION_CONFIG (+38 more)
+Nodes (45): applyDetectionConfigSource(), clampByte(), cleanIgnoreValueDisplay(), cloneDetectionConfig(), cloneRawDetectionConfig(), COLOR_CHANNEL_FORMATS, colorIgnoreKey(), DEFAULT_DETECTION_CONFIG (+37 more)
 
 ### Community 76 - "initPageChat"
 Cohesion: 0.08
@@ -615,9 +621,9 @@ Nodes (39): agentHasWorkInFlight(), agentStatusText(), barPaletteForTheme(), bra
 Cohesion: 0.05
 Nodes (43): Arbitrary Values, Aspect Ratio, Background Colors, Border Color, Border Radius, Border Style, Border Width, Borders (+35 more)
 
-### Community 79 - "_dash-cycle-check.mjs"
-Cohesion: 0.20
-Nodes (8): anon, anonKey, chrome, profile, service, serviceKey, sess, url
+### Community 79 - "checkElementRadialSpotlightDOM"
+Cohesion: 0.67
+Nodes (4): checkElementRadialSpotlight(), checkElementRadialSpotlightDOM(), elementGradientValue(), spotlightLabel()
 
 ### Community 80 - "live-copy-edit-agent.mjs"
 Cohesion: 0.12
@@ -628,20 +634,20 @@ Cohesion: 0.08
 Nodes (36): format_context(), format_result(), main(), Format a single search result for display, Format contextual recommendations for display., BM25, calculate_pattern_break(), detect_domain() (+28 more)
 
 ### Community 82 - "live-wrap.mjs"
-Cohesion: 0.12
-Nodes (41): hasGeneratedHeader(), HEADER_MARKERS, isGeneratedFile(), isGitIgnored(), resolveLiveTemplateExtensions(), findSessionFile(), resolveSourceTraits(), argVal() (+33 more)
+Cohesion: 0.13
+Nodes (38): hasGeneratedHeader(), HEADER_MARKERS, isGeneratedFile(), isGitIgnored(), resolveSourceTraits(), argVal(), buildInsertWrapperLines(), computeInsertLine() (+30 more)
 
-### Community 83 - "impeccable/SKILL.md"
-Cohesion: 0.07
-Nodes (29): Assess Adaptation Challenge, Implement & Verify, Recommended Actions, Recommended Actions, Craft (deprecated alias), Monorepo notes, Opting out of the boot check, Step 1: Run the pass (+21 more)
+### Community 83 - "new-work.md"
+Cohesion: 0.06
+Nodes (31): 1. Accessibility (VoiceOver / TalkBack), 2. Performance, 3. Appearance & Theming, 4. Platform Conformance (CRITICAL), 5. Adaptivity, Diagnostic Scan, Recommended Actions, Craft (deprecated alias) (+23 more)
 
-### Community 84 - "primitive"
-Cohesion: 0.18
-Nodes (19): $type, $value, $type, $value, 500, 600, blue, green (+11 more)
+### Community 84 - "lg"
+Cohesion: 0.60
+Nodes (5): lg, $type, $value, lg, lg
 
 ### Community 85 - "live-poll.mjs"
-Cohesion: 0.10
-Nodes (38): completionAckForAcceptResult(), completionTypeForAcceptResult(), PREVIEW_MODES_WITHOUT_SOURCE_MARKERS, acceptInstructions(), bootInstructions(), deferredWrapperInstructions(), generateInstructions(), insertScaffoldInstructions() (+30 more)
+Cohesion: 0.11
+Nodes (37): completionAckForAcceptResult(), completionTypeForAcceptResult(), PREVIEW_MODES_WITHOUT_SOURCE_MARKERS, acceptInstructions(), deferredWrapperInstructions(), generateInstructions(), insertScaffoldInstructions(), instructionsForEvent() (+29 more)
 
 ### Community 86 - "design-parser.mjs"
 Cohesion: 0.13
@@ -649,7 +655,7 @@ Nodes (39): assessCoverage(), buildColor(), CANONICAL_SECTIONS, collectBullets()
 
 ### Community 87 - "setLiveState"
 Cohesion: 0.08
-Nodes (69): abandonForeignSession(), buildInsertPlaceholderSnapshotFromDom(), buildPickedAnchorSnapshot(), cancelEditing(), cancelEditingToPicking(), cancelInsertConfigure(), captureAndEmit(), checkpointPayload() (+61 more)
+Nodes (72): abandonForeignSession(), abortSvelteComponentInjection(), buildInsertPlaceholderSnapshotFromDom(), buildPickedAnchorSnapshot(), cancelEditing(), cancelEditingToPicking(), cancelInsertConfigure(), captureAndEmit() (+64 more)
 
 ### Community 88 - "Brand Guidelines v1.0"
 Cohesion: 0.05
@@ -668,24 +674,24 @@ Cohesion: 0.06
 Nodes (35): 1. Visual Communication First, 2. Minimal Text Integration, 3. Expert Craftsmanship, 4. Systematic Patterns, Analog Meditation, Approach, Canvas Boundaries, Canvas Design System (+27 more)
 
 ### Community 92 - "doctor.mjs"
-Cohesion: 0.08
-Nodes (58): applyFixes(), cli(), collect(), parseArgs(), readProjectRootPatterns(), rel(), renderText(), safeRead() (+50 more)
+Cohesion: 0.11
+Nodes (40): applyFixes(), cli(), collect(), parseArgs(), readProjectRootPatterns(), rel(), renderText(), safeRead() (+32 more)
 
 ### Community 93 - "scripts/core.py"
-Cohesion: 0.10
-Nodes (34): _contains_phrase(), _domain_keywords(), _exact_match_diagnostic(), _file_signature(), _get_bm25(), _legacy_successor_guidance(), _load_csv(), _load_csv_snapshot() (+26 more)
+Cohesion: 0.08
+Nodes (40): _contains_phrase(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _file_signature(), _get_bm25(), _legacy_successor_guidance(), _load_csv() (+32 more)
 
 ### Community 94 - "search_stack"
-Cohesion: 0.09
-Nodes (10): _exact_stack_identifier(), Resolve a standalone API identifier even when its BM25 IDF is low., Search stack-specific guidelines, search_stack(), format_output(), Format results for Claude consumption (token-optimized), _rows(), TestNativeDesktopStackFreshness (+2 more)
+Cohesion: 0.10
+Nodes (10): _exact_stack_identifier(), _project_row(), Resolve a standalone API identifier even when its BM25 IDF is low., Search stack-specific guidelines, search_stack(), _valid_max_results(), _rows(), TestNativeDesktopStackFreshness (+2 more)
 
 ### Community 95 - "Prerequisites"
 Cohesion: 0.06
 Nodes (34): Accessibility, Available Domains, Available Stacks, Common Rules for Professional UI, Common Sticking Points, Example Workflow, How to Use This Skill, Icons & Visual Elements (+26 more)
 
 ### Community 96 - "validate_data.py"
-Cohesion: 0.13
-Nodes (33): _catalog_date(), _check_app_interface_contract(), _check_catalog_contract(), _check_catalog_summary(), _check_color_contract(), _check_core_data_contract(), _check_file(), _check_font_catalog() (+25 more)
+Cohesion: 0.08
+Nodes (45): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _catalog_date(), _check_app_interface_contract(), _check_catalog_contract() (+37 more)
 
 ### Community 97 - "Form & Input Components"
 Cohesion: 0.06
@@ -700,12 +706,12 @@ Cohesion: 0.06
 Nodes (29): Apply at system scale, Audit before choosing, Choose a strategy, Contrast and perception, Live-mode signature params, Verify, Visitor mode, Cleanup (+21 more)
 
 ### Community 100 - "hook-before-edit.mjs"
-Cohesion: 0.11
-Nodes (31): bumpCursorDenial(), detectProposedHtml(), escapeRegExp(), findingSignature(), firstMatch(), firstString(), hasFragmentEditContent(), projectedEditContent() (+23 more)
+Cohesion: 0.10
+Nodes (42): allow(), bumpCursorDenial(), cursorBlockMessage(), deny(), detectProposedHtml(), done(), escapeRegExp(), findingSignature() (+34 more)
 
 ### Community 101 - "design_system.py"
-Cohesion: 0.09
-Nodes (28): ansi_ljust(), _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md(), format_page_override_md(), generate_design_system(), _generate_intelligent_overrides() (+20 more)
+Cohesion: 0.12
+Nodes (23): ansi_ljust(), _detect_page_type(), format_ascii_box(), format_master_md(), format_page_override_md(), _generate_intelligent_overrides(), hex_to_ansi(), persist_design_system() (+15 more)
 
 ### Community 102 - "Typography Specifications"
 Cohesion: 0.06
@@ -719,17 +725,17 @@ Nodes (16): Test adding colors multiple times., Test adding full color palette.,
 Cohesion: 0.13
 Nodes (30): checkCreamPalette(), checkElementColors(), checkElementColorsDOM(), checkElementGlowDOM(), checkElementHoverContrast(), checkElementIconTile(), checkElementIconTileDOM(), checkHoverContrast() (+22 more)
 
-### Community 105 - "critique-storage.mjs"
-Cohesion: 0.30
-Nodes (12): coerceSlug(), listSnapshots(), main(), nowFilenameStamp(), parseFrontmatter(), readLatestSnapshot(), readLatestSnapshotAcrossTargets(), readLatestSnapshotMatching() (+4 more)
+### Community 105 - "context-signals.mjs"
+Cohesion: 0.21
+Nodes (15): extractPlatform(), hasVisualImplementation(), loadContext(), cli(), COMMON_DEV_PORTS, devServerSignals(), gatherSignals(), gitSignals() (+7 more)
 
 ### Community 106 - "Transcode Pipeline (HLS Ladder)"
-Cohesion: 0.27
-Nodes (9): Codec / Ladder Decision, No-Downtime Re-encode, Phase 5 - End-to-End Media Test, Source Retention, Transcode Pipeline (HLS Ladder), Transcode Worker, claim_transcode_job(), film_assets (+1 more)
+Cohesion: 0.31
+Nodes (8): Codec / Ladder Decision, Phase 5 - End-to-End Media Test, Source Retention, Transcode Pipeline (HLS Ladder), Transcode Worker, claim_transcode_job(), film_assets, transcode_jobs
 
-### Community 107 - "test_design_system_mode.py"
-Cohesion: 0.15
-Nodes (10): _filter_anti_patterns_for_mode(), _query_wants_dark(), True when a styles.csv row describes itself as dark-first., True when the query explicitly asks for a dark theme., Resolve the mode the rest of the output has to agree with., Drop "avoid dark mode" advice once dark mode is the resolved answer., _resolve_color_mode(), _style_is_dark_primary() (+2 more)
+### Community 107 - "budget.mjs"
+Cohesion: 0.20
+Nodes (12): incrementBudget(), projectBytes(), selectPreset(), ALLOW_AUTO_DOWNGRADE, CONTAINER_OVERHEAD, EFFECTIVE_CAP_BYTES, PRESETS, parseProbe() (+4 more)
 
 ### Community 108 - "compilerOptions"
 Cohesion: 0.07
@@ -759,9 +765,9 @@ Nodes (26): AGENT_PHASE_SET, FORBIDDEN_MANUAL_EDIT_TEXT_CHARS, INSERT_POSITIONS,
 Cohesion: 0.15
 Nodes (27): CANDIDATE_SCAN_IGNORED, consumeTargetArg(), CONTEXT_FALLBACK_DIRS, DESIGN_NAMES, DEV_CONFIG_MARKERS, discoverAppCandidates(), enterLiveRoot(), exists() (+19 more)
 
-### Community 115 - "_select_palette_for_mode"
-Cohesion: 0.11
-Nodes (14): _contrast_ratio(), _derive_dark_palette(), _palette_is_dark(), WCAG relative luminance of a #RRGGBB string, or None if unparseable., True when a colors.csv row's Background is a dark surface., WCAG contrast ratio for two hex colors, or None if either is invalid., Keep product brand tokens while deriving accessible dark surfaces., Pick the highest-ranked palette matching the resolved mode. Only the dark case… (+6 more)
+### Community 115 - "test_design_system_mode.py"
+Cohesion: 0.07
+Nodes (24): _contrast_ratio(), _derive_dark_palette(), _filter_anti_patterns_for_mode(), _palette_is_dark(), _query_wants_dark(), WCAG relative luminance of a #RRGGBB string, or None if unparseable., True when a colors.csv row's Background is a dark surface., WCAG contrast ratio for two hex colors, or None if either is invalid. (+16 more)
 
 ### Community 116 - "resolveLengthPx"
 Cohesion: 0.10
@@ -773,7 +779,7 @@ Nodes (13): canCreateInsert(), clampPlaceholderSize(), computeInsertPosition(), 
 
 ### Community 118 - "live-manual-edit-evidence.mjs"
 Cohesion: 0.15
-Nodes (26): analyzeSourceHint(), buildCandidatesForOp(), buildContextHintsByRef(), buildManualEditEvidence(), collectSearchFiles(), countOps(), decodeBasicHtml(), escapeRegExp() (+18 more)
+Nodes (25): analyzeSourceHint(), buildCandidatesForOp(), buildContextHintsByRef(), collectSearchFiles(), countOps(), decodeBasicHtml(), escapeRegExp(), findContextMatches() (+17 more)
 
 ### Community 119 - "search"
 Cohesion: 0.12
@@ -807,9 +813,9 @@ Nodes (19): BM25, detect_domain(), _load_csv(), Load CSV and return list of dict
 Cohesion: 0.08
 Nodes (24): Accessibility, Accessibility Requirements, ARIA States, Color Contrast, Color Variants, Disabled States, Error Messages, Error States (+16 more)
 
-### Community 127 - "Operate mode depth (and Read notes)"
-Cohesion: 0.10
-Nodes (18): Craft floor, Refuse, Verify, Constraints, Failure modes, Flow, /impeccable hooks, Routing (+10 more)
+### Community 127 - "impeccable/SKILL.md"
+Cohesion: 0.09
+Nodes (19): Before you finish, Scope is sovereign, The amplification, The skeleton test, Why it reads flat, Craft floor, Refuse, Verify (+11 more)
 
 ### Community 128 - "handleManualEditActivity"
 Cohesion: 0.18
@@ -817,23 +823,23 @@ Nodes (25): clearStoredManualApplyState(), fetchPendingCount(), handleManualEdit
 
 ### Community 129 - "manual-edit-routes.mjs"
 Cohesion: 0.18
-Nodes (21): args, buffer, cwd, pageUrlFilter, remaining, compactManualLogText(), summarizeManualApplyFailures(), summarizeManualDiagnostics() (+13 more)
+Nodes (20): scrubManualEditsAgainstFile(), scrubManualEditsAgainstOriginalBlock(), args, buffer, cwd, pageUrlFilter, remaining, buildManualEditEvidence() (+12 more)
 
 ### Community 130 - "UI Styling Skill"
 Cohesion: 0.08
 Nodes (24): Accessibility Patterns, Alternative: Tailwind-Only Setup, Best Practices, Common Patterns, Component Layer: shadcn/ui, Component Library Guide, Component + Styling Setup, Core Stack (+16 more)
 
 ### Community 131 - "BM25"
-Cohesion: 0.11
-Nodes (9): BM25, BM25 ranking algorithm for text search, Lowercase, normalize synonyms, split, remove punctuation, filter stopwords, Build BM25 index from documents, Score all documents against query, All indexed terms, for suggestion/typo-recovery purposes., TestBm25CoreBehavior, TestDiagnosticsContracts (+1 more)
+Cohesion: 0.07
+Nodes (16): BM25, BM25 ranking algorithm for text search, Lowercase, normalize synonyms, split, remove punctuation, filter stopwords, Build BM25 index from documents, Score all documents against query, All indexed terms, for suggestion/typo-recovery purposes., format_markdown(), generate_design_system() (+8 more)
 
 ### Community 132 - "Workflow"
 Cohesion: 0.08
 Nodes (23): Art Direction Styles (Reuse from Banner), Color & Contrast, Design Best Practices, HTML Design Rules, HTML Template Structure, Option A: Chrome Headless CLI (Recommended — zero dependencies), Option B: chrome-devtools skill, Option C: Playwright script (+15 more)
 
-### Community 133 - "Responsive Design"
+### Community 133 - "adapt.md"
 Cohesion: 0.08
-Nodes (25): Assess Adaptation Challenge, Breakpoints: Content-Driven, Content Adaptation, Desktop Adaptation (Mobile → Desktop), Detect Input Method, Not Just Screen Size, Email Adaptation (Web → Email), Implement Adaptations, Layout Adaptation Patterns (+17 more)
+Nodes (22): Assess Adaptation Challenge, Content Adaptation, Desktop Adaptation (Mobile → Desktop), Email Adaptation (Web → Email), Implement Adaptations, Layout Adaptation Techniques, Mobile Adaptation (Desktop → Mobile), Adaptation Strategies (+14 more)
 
 ### Community 134 - "document.md"
 Cohesion: 0.08
@@ -849,7 +855,7 @@ Nodes (20): Analysis, analyzeAttributes(), analyzeFragment(), analyzeNode(), ana
 
 ### Community 137 - "films.ts"
 Cohesion: 0.07
-Nodes (48): sql, load(), AFRICA, ArticleRow, BrowsePage(), load(), Collection, DashboardPage() (+40 more)
+Nodes (35): sql, Collection, COUNTRIES, GENDERS, inputFocusStyle, inputStyle, WatchHistoryEntry, SearchPageInner() (+27 more)
 
 ### Community 138 - "Design System"
 Cohesion: 0.09
@@ -864,16 +870,16 @@ Cohesion: 0.09
 Nodes (22): @apply Directive, Best Practices, Color Customization, Complete Tailwind Config, Configuration Examples, Content Configuration, Custom Color Palette, Custom Font Sizes (+14 more)
 
 ### Community 141 - "spacing"
-Cohesion: 0.06
-Nodes (34): $type, $value, $type, $value, $type, $value, $type, $value (+26 more)
+Cohesion: 0.09
+Nodes (22): $type, $value, $type, $value, $type, $value, $type, $value (+14 more)
 
 ### Community 142 - "parseAnyColor"
 Cohesion: 0.13
 Nodes (22): checkTextOcclusionDOM(), clamp01(), colorFunctionToRgb(), decodeSrgbChannel(), elementDirectText(), encodeSrgbChannel(), hslToRgb(), hwbToRgb() (+14 more)
 
 ### Community 143 - "detect-url.mjs"
-Cohesion: 0.20
-Nodes (18): createBrowserDetector(), detectUrl(), launchBrowser(), measureContentHiddenAfterReveal(), runVisualContrastFallback(), serializeDesignSystemForBrowser(), captureVisualContrastCandidate(), compareScreenshotContrast() (+10 more)
+Cohesion: 0.19
+Nodes (20): createBrowserDetector(), detectUrl(), launchBrowser(), measureContentHiddenAfterReveal(), runVisualContrastFallback(), serializeDesignSystemForBrowser(), captureVisualContrastCandidate(), compareScreenshotContrast() (+12 more)
 
 ### Community 144 - "sveltekit-adapter.mjs"
 Cohesion: 0.18
@@ -892,8 +898,8 @@ Cohesion: 0.10
 Nodes (20): Animate complex properties, Assess What "Extraordinary" Means Here, For data-heavy interfaces, For functional UI, For performance-critical UI, For visual/marketing surfaces, Implement with Discipline, Interact with the device (+12 more)
 
 ### Community 148 - "impeccable-paths.mjs"
-Cohesion: 0.13
-Nodes (27): CRITIQUE_DIR, firstExisting(), getDesignSidecarCandidates(), getDesignSidecarPath(), getImpeccableDir(), getLegacyLiveConfigPath(), getLegacyLiveServerPath(), getLiveAnnotationsDir() (+19 more)
+Cohesion: 0.18
+Nodes (18): CRITIQUE_DIR, firstExisting(), getDesignSidecarCandidates(), getDesignSidecarPath(), getImpeccableDir(), getLegacyLiveConfigPath(), getLegacyLiveServerPath(), getLiveAnnotationsDir() (+10 more)
 
 ### Community 149 - "serve-question.mjs"
 Cohesion: 0.14
@@ -903,9 +909,9 @@ Nodes (17): browserOpenCommand(), openSystemBrowser(), answerFile(), esc(), flip
 Cohesion: 0.15
 Nodes (21): applyPlaceholderDimensions(), beginEditPin(), buildAnnotationsForCapture(), buildPinElement(), cancelEditingPin(), clampPlaceholderSize(), finalizeEditingPin(), initAnnotOverlay() (+13 more)
 
-### Community 151 - "_coverflow-check.mjs"
-Cohesion: 0.20
-Nodes (8): anon, anonKey, chrome, profile, service, serviceKey, sess, url
+### Community 151 - "sm"
+Cohesion: 0.60
+Nodes (5): sm, sm, sm, $type, $value
 
 ### Community 152 - "Routing by Task Type"
 Cohesion: 0.10
@@ -924,12 +930,12 @@ Cohesion: 0.10
 Nodes (19): Base Color Presets, Best Practices, Color Customization, Color Format, Component Customization, CSS Variable System, Customize Styles, Customize Variants (+11 more)
 
 ### Community 156 - "mountSvelteComponentVariant"
-Cohesion: 0.14
-Nodes (21): acceptedDomAlreadyClean(), applyOriginalAttrsToSvelteAnchor(), commitAcceptedSvelteComponentToDom(), componentModuleCandidates(), describeMountFailure(), detectDevServerBase(), ensureAcceptedDomClean(), findAcceptedRuntimeWrappers() (+13 more)
+Cohesion: 0.15
+Nodes (20): acceptedDomAlreadyClean(), applyOriginalAttrsToSvelteAnchor(), commitAcceptedSvelteComponentToDom(), componentModuleCandidates(), describeMountFailure(), detectDevServerBase(), ensureAcceptedDomClean(), findAcceptedRuntimeWrappers() (+12 more)
 
 ### Community 157 - "dependencies"
 Cohesion: 0.11
-Nodes (19): @aws-sdk/client-s3, @aws-sdk/s3-request-presigner, dependencies, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner, react, @stripe/stripe-js, swiper (+11 more)
+Nodes (19): @aws-sdk/client-s3, @aws-sdk/s3-request-presigner, ffprobe-static, dependencies, @aws-sdk/client-s3, @aws-sdk/s3-request-presigner, ffprobe-static, mime-types (+11 more)
 
 ### Community 158 - "Asset Organization Guide"
 Cohesion: 0.11
@@ -945,19 +951,19 @@ Nodes (18): 1. Wordmark (Logotype), 2. Lettermark (Monogram), 3. Pictorial Mark 
 
 ### Community 161 - "color"
 Cohesion: 0.11
-Nodes (19): $type, $value, background, destructive-foreground, muted, primary-foreground, secondary, secondary-foreground (+11 more)
+Nodes (19): $type, $value, background, foreground, muted-foreground, primary, primary-hover, secondary (+11 more)
 
 ### Community 162 - "live.mjs"
-Cohesion: 0.17
-Nodes (17): parseCliOptions(), resolveProjectRoot(), resolveTargetSelection(), getLegacyLiveAnnotationsDir(), parseTargetOptions(), parseTargetPath(), TargetArgError, __dirname (+9 more)
+Cohesion: 0.15
+Nodes (20): parseCliOptions(), resolveProjectRoot(), resolveTargetSelection(), getLegacyLiveAnnotationsDir(), parseTargetOptions(), parseTargetPath(), TargetArgError, __dirname (+12 more)
 
 ### Community 163 - "resolveLiveInjectionAnchor"
 Cohesion: 0.16
 Nodes (19): buildSvelteExpressionTextMap(), buildSveltePropValuesFromLiveElement(), buildSveltePropValuesV2(), cloneWithoutElements(), collectTextNodes(), collectVisibleTexts(), cssEscapeIdent(), elementMatchesOriginalMarkup() (+11 more)
 
 ### Community 164 - "worker.mjs"
-Cohesion: 0.22
-Nodes (12): wireFilm(), writeRungAssets(), writeSourceAsset(), download(), POLL_MS, processJob(), r2, setJobStage() (+4 more)
+Cohesion: 0.14
+Nodes (17): ffmpegProgress(), getWorkDir(), SEGMENT_DURATION_SECONDS, encodeRung(), runStage1(), encodeHevc(), encodeVp9(), runStage2() (+9 more)
 
 ### Community 165 - "Brand Consistency Checklist"
 Cohesion: 0.11
@@ -979,9 +985,9 @@ Nodes (17): generate_css_for_background(), get_background_image(), get_curated_i
 Cohesion: 0.16
 Nodes (18): analyzeVisualContrastCandidate(), blendRgba(), clampByte(), firstCssUrl(), getLayerValue(), loadVisualContrastImage(), parseObjectPosition(), parsePositionPair() (+10 more)
 
-### Community 170 - "_e2e-short.mjs"
-Cohesion: 0.20
-Nodes (8): args, filePath, master, masters, r2, started, supabase, PUBLIC_BASE
+### Community 170 - "_e2e-pipeline.mjs"
+Cohesion: 0.13
+Nodes (14): args, filePath, master, r2, started, supabase, createR2(), createSupabase() (+6 more)
 
 ### Community 171 - "devDependencies"
 Cohesion: 0.12
@@ -991,13 +997,13 @@ Nodes (17): eslint, eslint-config-next, devDependencies, eslint, eslint-config-n
 Cohesion: 0.17
 Nodes (13): crc32(), hash32(), hslToRgb(), out, palette(), pngChunk(), pngFake(), promptFile (+5 more)
 
-### Community 173 - "test_core_data_quality.py"
-Cohesion: 0.15
-Nodes (12): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _check_chart_contract(), _check_icon_contract(), _check_typography_contract() (+4 more)
+### Community 173 - "xl"
+Cohesion: 0.67
+Nodes (4): xl, xl, $type, $value
 
-### Community 174 - "context-signals.mjs"
-Cohesion: 0.21
-Nodes (15): extractPlatform(), hasVisualImplementation(), loadContext(), cli(), COMMON_DEV_PORTS, devServerSignals(), gatherSignals(), gitSignals() (+7 more)
+### Community 174 - "Responsive Design"
+Cohesion: 0.20
+Nodes (10): Breakpoints: Content-Driven, Detect Input Method, Not Just Screen Size, Layout Adaptation Patterns, Mobile-First: Write It Right, Picture Element for Art Direction, Responsive Design, Responsive Images: Get It Right, Safe Areas: Handle the Notch (+2 more)
 
 ### Community 175 - "createLiveBrowserSessionState"
 Cohesion: 0.20
@@ -1012,8 +1018,8 @@ Cohesion: 0.13
 Nodes (3): TestFixtureValidation, TestMetricMath, TestThresholdGate
 
 ### Community 178 - "ingest-core.mjs"
-Cohesion: 0.22
-Nodes (15): avcCodec(), boxCodec(), buildColorArgs(), ffmpeg(), ffmpegProgress(), ffprobeJson(), hvcCodec(), MIMES (+7 more)
+Cohesion: 0.15
+Nodes (18): No-Downtime Re-encode, avcCodec(), boxCodec(), buildColorArgs(), copyObject(), deletePrefix(), hvcCodec(), listKeys() (+10 more)
 
 ### Community 179 - "Design Principles"
 Cohesion: 0.12
@@ -1051,9 +1057,9 @@ Nodes (16): checkHeadingRhythmDOM(), clusterTop(), edgeAbove(), edgeBelow(), has
 Cohesion: 0.12
 Nodes (9): Test adding components that are already installed., Test ShadcnInstaller class., Test adding all components in dry run mode., Test listing installed components when none exist., Test listing installed components when they exist., Test checking for existing shadcn config., Test checking for non-existent shadcn config., Test getting installed components when files exist. (+1 more)
 
-### Community 189 - "server.ts"
-Cohesion: 0.23
-Nodes (8): POST(), GET(), GET(), POST(), POST(), POST(), GET(), createServiceClient()
+### Community 189 - "createServiceClient"
+Cohesion: 0.20
+Nodes (9): POST(), POST(), GET(), GET(), POST(), POST(), POST(), GET() (+1 more)
 
 ### Community 190 - "CIP Design Reference"
 Cohesion: 0.13
@@ -1068,20 +1074,20 @@ Cohesion: 0.13
 Nodes (14): AIDA (Attention-Interest-Desire-Action), Before-After-Bridge, Contrast Patterns, Copywriting Formulas, Core Formulas, Cost of Inaction, FAB (Features-Advantages-Benefits), Formula-to-Slide Mapping (+6 more)
 
 ### Community 193 - "Generate Report"
-Cohesion: 0.29
-Nodes (7): Audit Health Score, Detailed Findings by Severity, Executive Summary, Generate Report, Implementation Integrity Verdict, Patterns & Systemic Issues, Positive Findings
+Cohesion: 0.13
+Nodes (14): 1. Accessibility (A11y), 2. Performance, 3. Theming, 4. Responsive Design, 5. Implementation Integrity (CRITICAL), Audit Health Score, Detailed Findings by Severity, Diagnostic Scan (+6 more)
 
 ### Community 194 - "createLiveBrowserDomHelpers"
 Cohesion: 0.19
 Nodes (10): createLiveBrowserDomHelpers(), cssId(), liveUiRoot(), makeFrozenAnchor(), own(), pickable(), rectIsUsableAnchor(), uiAppend() (+2 more)
 
 ### Community 195 - "tag-strategy.mjs"
-Cohesion: 0.22
-Nodes (14): appendOriginToDirective(), buildTagBlock(), commentClose(), commentOpen(), detectLineEnding(), findCspMetaTags(), getAttr(), insertTag() (+6 more)
+Cohesion: 0.21
+Nodes (16): appendOriginToDirective(), buildTagBlock(), commentClose(), commentOpen(), detectLineEnding(), findCspMetaTags(), getAttr(), insertTag() (+8 more)
 
 ### Community 196 - "live-status.mjs"
-Cohesion: 0.30
-Nodes (13): collectManualApplyFiles(), manualApplyReplyCommand(), manualApplyResumeHint(), mountFailureAction(), parseArgs(), renderSummary(), resumeCli(), summarizeManualApplyEvent() (+5 more)
+Cohesion: 0.28
+Nodes (14): readLiveServerInfo(), collectManualApplyFiles(), manualApplyReplyCommand(), manualApplyResumeHint(), mountFailureAction(), parseArgs(), renderSummary(), resumeCli() (+6 more)
 
 ### Community 197 - "Copywriting Formulas"
 Cohesion: 0.13
@@ -1119,9 +1125,9 @@ Nodes (13): Card Styles, Component Variants, CSS Structures, Feature Grid (3 col
 Cohesion: 0.14
 Nodes (13): Animation Tokens, Base Layer, Button Example, Component Classes, CSS Variables Setup, Dark Mode Toggle, HSL Format Benefits, shadcn/ui Alignment (+5 more)
 
-### Community 206 - "shadow"
-Cohesion: 0.18
-Nodes (15): lg, sm, $type, $value, $type, $value, shadow, lg (+7 more)
+### Community 206 - "input"
+Cohesion: 0.29
+Nodes (8): padding-x, input, $type, $value, focus-ring, padding-x, $type, $value
 
 ### Community 207 - "Impeccable Asset Producer"
 Cohesion: 0.14
@@ -1159,25 +1165,29 @@ Nodes (12): Categories, Dark Mode, File Organization, Layer 1: Primitive Tokens,
 Cohesion: 0.15
 Nodes (12): component, $type, $value, dark, semantic, $schema, $type, $value (+4 more)
 
+### Community 216 - "0"
+Cohesion: 0.67
+Nodes (3): $type, $value, 0
+
 ### Community 217 - "embed-prompt.mjs"
 Cohesion: 0.19
 Nodes (11): args, buf, crc32(), crcTable, file, pngChunk(), promptOf(), readJpegCom() (+3 more)
 
-### Community 218 - "captureElementToBlob"
-Cohesion: 0.12
-Nodes (20): averageRgb01(), captureChromeNodes(), captureElementFromRenderedAncestor(), captureElementToBlob(), compileShader(), cssColorToRgb01(), dominantRgb01(), findBackdropAncestor() (+12 more)
+### Community 218 - "destructive"
+Cohesion: 0.67
+Nodes (3): destructive, $type, $value
 
 ### Community 219 - "checkHtmlPatterns"
-Cohesion: 0.14
-Nodes (24): buildHtmlPatternCorpora(), checkElementGlow(), checkElementRadialSpotlight(), checkElementRadialSpotlightDOM(), checkGlow(), checkHtmlPatterns(), checkRadialSpotlight(), collectCssCustomProps() (+16 more)
+Cohesion: 0.13
+Nodes (29): buildHtmlPatternCorpora(), checkGlow(), checkHtmlPatterns(), collectCssCustomProps(), collectMarqueeKeyframes(), collectPulseKeyframes(), cssLengthToPx(), cssTextHasDarkRootBg() (+21 more)
 
-### Community 220 - "inlineSvelteComponentAccept"
-Cohesion: 0.17
-Nodes (16): collectUnusedSelectors(), verifyAcceptedSource(), indentCssBlock(), inlineSvelteComponentAccept(), inlineSvelteComponentInsertAccept(), matchOpeningTag(), mergeCssIntoSvelteSource(), mergeOriginalTopLevelAttrs() (+8 more)
+### Community 220 - "Operate mode depth (and Read notes)"
+Cohesion: 0.22
+Nodes (9): Color, Components, Layout, Motion, Operate mode depth (and Read notes), Product constraints, Product permissions, The product slop test (+1 more)
 
 ### Community 221 - "card"
-Cohesion: 0.15
-Nodes (17): $type, $value, $type, $value, bg, bg, border, padding (+9 more)
+Cohesion: 0.20
+Nodes (12): $type, $value, bg, bg, padding, shadow, card, bg (+4 more)
 
 ### Community 222 - "pin.mjs"
 Cohesion: 0.22
@@ -1291,9 +1301,9 @@ Nodes (10): Brand Commitments, Capabilities and Constraints, Evidence on Hand, O
 Cohesion: 0.22
 Nodes (6): Any, Path, Initialize generator. Args: typescript: If True, generate .ts config, else .js…, Determine default output path., Create base configuration structure., Get default content paths for framework.
 
-### Community 250 - "_ingest-clip.mjs"
-Cohesion: 0.12
-Nodes (14): args, extraMeta, filePath, r2, subsArgs, subtitleList, supabase, BUCKET (+6 more)
+### Community 250 - "stage5-promote.mjs"
+Cohesion: 0.44
+Nodes (8): decrementBudget(), BUCKET, copyObject(), deleteObjects(), deletePrefix(), listAllKeys(), measureKeys(), runStage5()
 
 ### Community 251 - "Brand"
 Cohesion: 0.20
@@ -1316,16 +1326,16 @@ Cohesion: 0.36
 Nodes (9): flattenTokens(), fs, generateCSS(), generateTailwind(), main(), parseArgs(), path, resolveReference() (+1 more)
 
 ### Community 256 - "radius"
-Cohesion: 0.15
-Nodes (16): $type, $value, xl, $type, $value, $type, $value, radius (+8 more)
+Cohesion: 0.19
+Nodes (14): $type, $value, $type, $value, $type, $value, primitive, radius (+6 more)
 
 ### Community 257 - "duration"
 Cohesion: 0.20
 Nodes (10): fast, normal, slow, $type, $value, $type, $value, duration (+2 more)
 
-### Community 258 - "handlePollPost"
-Cohesion: 0.23
-Nodes (16): acknowledgePendingEvent(), broadcastAgentPollingIfChanged(), cancelQueuedAnonymousExitEvents(), findAvailablePendingEvent(), findOpenPort(), findPendingEventById(), flushPendingPolls(), handlePollGet() (+8 more)
+### Community 258 - "provider.mjs"
+Cohesion: 0.50
+Nodes (3): IMPECCABLE_COMMAND, IMPECCABLE_COMMAND_PREFIX, IMPECCABLE_PROVIDER_ID
 
 ### Community 259 - "Generate Combined Critique Report"
 Cohesion: 0.20
@@ -1348,8 +1358,8 @@ Cohesion: 0.22
 Nodes (6): anon, check(), env, line(), service, stamp
 
 ### Community 264 - "IngestPanel.tsx"
-Cohesion: 0.26
-Nodes (9): audioLabel(), fmtDuration(), IngestPanel(), IngestState, px(), resLabel(), STEP_LABEL, STEPS (+1 more)
+Cohesion: 0.29
+Nodes (8): audioLabel(), fmtDuration(), IngestPanel(), IngestState, px(), resLabel(), STEP_LABEL, STEPS
 
 ### Community 265 - "_run"
 Cohesion: 0.28
@@ -1372,12 +1382,12 @@ Cohesion: 0.27
 Nodes (10): bindEditBadgeProxy(), editBadgeProxyTargets(), initEditBadge(), initEditBadgeHitProxies(), positionEditBadge(), proxyMouseEvent(), setImportantStyle(), styleEditBadgeProxy() (+2 more)
 
 ### Community 270 - "Shape"
-Cohesion: 0.25
+Cohesion: 0.22
 Nodes (8): Cadence, Confirm and stop, Phase 1: Discovery interview, Phase 2: Resolve the design direction, Phase 3: Write the brief, Round 1: purpose, people, and outcome, Round 2: material, behavior, and boundaries, Shape
 
-### Community 271 - "live-inject.mjs"
-Cohesion: 0.18
-Nodes (20): describeInjectArtifacts(), frameworkIgnorePatterns(), resolveFramework(), clearInjectJournal(), recordInjection(), removeTag(), revertCspMeta(), unpatchTagFile() (+12 more)
+### Community 271 - "nuxt.mjs"
+Cohesion: 0.31
+Nodes (7): applyNuxtLiveAdapter(), buildNuxtPlugin(), nuxt, NUXT_PLUGIN_MARKER, NUXT_PLUGIN_NAME, removeNuxtLiveAdapter(), buildLiveScriptSrc()
 
 ### Community 272 - "checkElementGptBorderShadowDOM"
 Cohesion: 0.38
@@ -1391,29 +1401,25 @@ Nodes (8): Android platform, Color & theming, Components & motion, Layout & stru
 Cohesion: 0.25
 Nodes (8): 1. Impatient Power User: "Alex", 2. Confused First-Timer: "Jordan", 3. Accessibility-Dependent User: "Sam", 4. Deliberate Stress Tester: "Riley", 5. Distracted Mobile User: "Casey", Persona-Based Design Testing, Project-Specific Personas, Selecting Personas
 
-### Community 275 - "DesignSystemGenerator"
-Cohesion: 0.08
-Nodes (15): DesignSystemGenerator, Generates design system recommendations from aggregated searches., Load reasoning rules from CSV., Execute searches across multiple domains., Find matching reasoning rule for a category., Apply reasoning rules to search results., Select best matching result based on priority keywords., Extract results list from search result dict. (+7 more)
+### Community 275 - "12"
+Cohesion: 0.67
+Nodes (3): $type, $value, 12
 
-### Community 276 - "filterFindings"
-Cohesion: 0.23
-Nodes (13): cleanIgnoreValueDisplay(), extractFindingIgnoreValue(), extractFindingIgnoreValueRaw(), extractMotionIgnoreValue(), filterFindings(), findingMatchesScopedIgnoreFile(), formatFindingIgnoreHint(), formatFindingLine() (+5 more)
+### Community 276 - "2"
+Cohesion: 0.67
+Nodes (3): $type, $value, 2
 
-### Community 277 - "_watch-auth-probe.mjs"
-Cohesion: 0.29
-Nodes (6): anon, anonKey, service, serviceKey, sess, url
-
-### Community 278 - "renderGroupedTemplate"
-Cohesion: 0.26
-Nodes (13): cursorBlockMessage(), clampGroupedToBudget(), clampLastLine(), clampToBudget(), directiveFooter(), footerFallbacks(), formatDedupedFindingLine(), isFindingLine() (+5 more)
+### Community 277 - ".generate"
+Cohesion: 0.25
+Nodes (5): Execute searches across multiple domains., Extract results list from search result dict., Generate complete design system recommendation. variance/motion/density are…, Bucket a 1-10 dial value into its tier config. Returns None if value is None., _resolve_dial()
 
 ### Community 279 - "createClient"
 Cohesion: 0.43
 Nodes (6): GET(), POST(), DELETE(), GET(), POST(), createClient()
 
 ### Community 280 - "runHook"
-Cohesion: 0.17
-Nodes (30): main(), appendDesignSystemNote(), appendDesignSystemNoteOnce(), bumpEditCount(), commitFooterShown(), consumeSessionNoticeFlag(), dedupeAgainstCache(), depthIsSet() (+22 more)
+Cohesion: 0.11
+Nodes (36): appendDesignSystemNote(), appendDesignSystemNoteOnce(), bumpEditCount(), canonicalPath(), coLocatedStylesheets(), commitFooterShown(), consumeSessionNoticeFlag(), dedupeAgainstCache() (+28 more)
 
 ### Community 281 - "Slides Reference"
 Cohesion: 0.29
@@ -1439,13 +1445,13 @@ Nodes (6): Checks, in order, Disposition, Impeccable Finish Reviewer, Input Cont
 Cohesion: 0.29
 Nodes (6): Checks, Entry Atomicity, Impeccable Manual Edit Applier, Input Contract, Output Contract, Workflow
 
-### Community 287 - "nuxt.mjs"
-Cohesion: 0.31
-Nodes (7): applyNuxtLiveAdapter(), buildNuxtPlugin(), nuxt, NUXT_PLUGIN_MARKER, NUXT_PLUGIN_NAME, removeNuxtLiveAdapter(), buildLiveScriptSrc()
+### Community 287 - "8"
+Cohesion: 0.67
+Nodes (3): $type, $value, 8
 
 ### Community 288 - "template-extensions.mjs"
-Cohesion: 0.38
-Nodes (5): extensionCache, LIVE_TEMPLATE_EXTENSIONS, normalizeExtensionEntries(), readLiveTemplateExtensions(), safeReadJson()
+Cohesion: 0.19
+Nodes (12): IMPECCABLE_DIR, extensionCache, LIVE_TEMPLATE_EXTENSIONS, matchesTemplateExtension(), mergeExtensions(), normalizeExtensionEntries(), readLiveTemplateExtensions(), resolveLiveTemplateExtensions() (+4 more)
 
 ### Community 289 - "HTML Slide Template"
 Cohesion: 0.29
@@ -1463,21 +1469,13 @@ Nodes (8): anon, anonKey, chrome, profile, service, serviceKey, sess, url
 Cohesion: 0.33
 Nodes (5): References (Knowledge Base), Routing, Slides, Subcommands, When to Use
 
-### Community 293 - "readLiveServerInfo"
-Cohesion: 0.39
-Nodes (7): readLiveServerInfo(), FORBIDDEN, verifyAcceptedFile(), completeCli(), completeThroughServer(), parseArgs(), readServerInfo()
+### Community 295 - "package.json"
+Cohesion: 0.15
+Nodes (12): engines, node, name, private, scripts, build, dev, lint (+4 more)
 
-### Community 294 - "package.json"
-Cohesion: 0.33
-Nodes (5): engines, node, name, private, version
-
-### Community 295 - "scripts"
-Cohesion: 0.33
-Nodes (6): scripts, build, dev, lint, start, worker
-
-### Community 296 - "journal.mjs"
-Cohesion: 0.27
-Nodes (12): PATCH_UNDOERS, healArtifact(), healInjectJournal(), INJECT_JOURNAL_RELPATH, INJECT_JOURNAL_VERSION, injectJournalPath(), insideProject(), normalizeRel() (+4 more)
+### Community 296 - "live-inject.mjs"
+Cohesion: 0.13
+Nodes (28): describeInjectArtifacts(), frameworkIgnorePatterns(), PATCH_UNDOERS, resolveFramework(), clearInjectJournal(), healArtifact(), healInjectJournal(), INJECT_JOURNAL_RELPATH (+20 more)
 
 ### Community 297 - "instructions"
 Cohesion: 0.40
@@ -1487,13 +1485,13 @@ Nodes (4): instructions, $schema, docs/DESIGN.md, docs/PLAN.md
 Cohesion: 0.40
 Nodes (4): Brand Guidelines Template, Document Structure, Extractable Fields, Usage
 
-### Community 299 - "_row_identities"
-Cohesion: 0.25
-Nodes (8): _exact_row_identity(), Suggest complete public identities so a retry can bypass score thresholds., Return non-empty public identities from ordinary and alias fields., Resolve an explicit style identity without opening generic variant ranking., Return one row whose stable public identity exactly matches the query., _row_identities(), _style_identity(), _suggest_identities()
+### Community 299 - "useIngestStatus.ts"
+Cohesion: 0.32
+Nodes (5): ProgressStrip(), Props, AssetRow, IngestJob, IngestState
 
-### Community 300 - "input"
-Cohesion: 0.29
-Nodes (8): padding-x, input, $type, $value, focus-ring, padding-x, $type, $value
+### Community 300 - "padding-y"
+Cohesion: 0.67
+Nodes (4): padding-y, padding-y, $type, $value
 
 ### Community 301 - "_dash-dom-check.mjs"
 Cohesion: 0.12
@@ -1507,17 +1505,13 @@ Nodes (7): checkHeadingRhythmDOM(), clusterTop(), edgeAbove(), edgeBelow(), hasO
 Cohesion: 0.50
 Nodes (3): graphify, Project Memory, This is NOT the Next.js you know
 
-### Community 304 - "Extract Flow"
-Cohesion: 0.25
-Nodes (7): Extract Flow, Step 1: Discover the Design System, Step 2: Identify Patterns, Step 3: Plan Extraction, Step 4: Extract & Enrich, Step 5: Migrate, Step 6: Document
-
 ### Community 305 - "button"
 Cohesion: 0.20
 Nodes (10): fg, font-size, hover-bg, button, $type, $value, $type, $value (+2 more)
 
-### Community 306 - "00007_editorial.sql"
-Cohesion: 0.33
-Nodes (5): articles, hero_config, newsletter_issues, newsletter_subscribers, profiles
+### Community 306 - "films"
+Cohesion: 0.17
+Nodes (10): films, search_films(), auth.users, watchlist, articles, hero_config, newsletter_issues, newsletter_subscribers (+2 more)
 
 ### Community 307 - "Heuristics Scoring Guide"
 Cohesion: 0.50
@@ -1535,117 +1529,69 @@ Nodes (4): Color System, Revolution Crimson #6D001A, Screen #111111, Warm Ivory 
 Cohesion: 0.50
 Nodes (3): Deploy on Vercel, Getting Started, Learn More
 
-### Community 311 - "$type"
-Cohesion: 0.60
-Nodes (5): $type, $value, 700, 700, 700
+### Community 311 - "install-packager.mjs"
+Cohesion: 0.29
+Nodes (4): BIN_DIR, DEST_PATH, __dirname, PLATFORM_MAP
 
 ### Community 312 - "00003_film_people.sql"
 Cohesion: 0.83
 Nodes (3): film_cast, film_crew, people
 
-### Community 318 - "test_data_contracts.py"
-Cohesion: 0.18
-Nodes (10): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), Return deterministic mutations and an audit trail; never execute data., Parse the canonical condition -> action-array representation., _validate_action(), split_values(), style_identities() (+2 more)
-
-### Community 320 - "bolder.md"
-Cohesion: 0.33
-Nodes (5): Before you finish, Scope is sovereign, The amplification, The skeleton test, Why it reads flat
-
-### Community 323 - "Diagnostic Scan"
-Cohesion: 0.33
-Nodes (6): 1. Accessibility (A11y), 2. Performance, 3. Theming, 4. Responsive Design, 5. Implementation Integrity (CRITICAL), Diagnostic Scan
-
-### Community 325 - "800"
+### Community 317 - "ffmpeg"
 Cohesion: 0.67
-Nodes (4): $type, $value, 800, 800
+Nodes (6): ffmpeg(), encode5_1Source(), encode7_1Source(), encodeAutoDownmix(), encodePrimary(), runStage3()
 
-### Community 326 - "Diagnostic Scan"
-Cohesion: 0.33
-Nodes (6): 1. Accessibility (VoiceOver / TalkBack), 2. Performance, 3. Appearance & Theming, 4. Platform Conformance (CRITICAL), 5. Adaptivity, Diagnostic Scan
-
-### Community 330 - "Generate Report"
-Cohesion: 0.29
-Nodes (7): Audit Health Score, Detailed Findings by Severity, Executive Summary, Generate Report, Patterns & Systemic Issues, Platform Conformance Verdict, Positive Findings
+### Community 320 - "$type"
+Cohesion: 0.60
+Nodes (5): $type, $value, border, border, border
 
 ### Community 336 - "hook.mjs"
-Cohesion: 0.39
-Nodes (7): allow(), deny(), done(), isStopEvent(), writeAuditLog(), main(), readStdin()
+Cohesion: 0.83
+Nodes (3): isStopEvent(), main(), readStdin()
 
-### Community 338 - "Adaptation Strategies"
-Cohesion: 0.40
-Nodes (5): Adaptation Strategies, Orientation & foldables, Phone → Tablet (iPad / large screens), Platform → platform (iOS ↔ Android), Web → native (porting a website or web app)
-
-### Community 359 - "Impeccable Documenter"
-Cohesion: 0.40
-Nodes (4): Impeccable Documenter, Input Contract, Output Contract, Workflow
-
-### Community 363 - "padding-y"
+### Community 365 - "destructive-foreground"
 Cohesion: 0.67
-Nodes (4): padding-y, padding-y, $type, $value
+Nodes (3): destructive-foreground, $type, $value
 
-### Community 364 - "checkElementRadialSpotlightDOM"
+### Community 370 - "muted"
 Cohesion: 0.67
-Nodes (4): checkElementRadialSpotlight(), checkElementRadialSpotlightDOM(), elementGradientValue(), spotlightLabel()
-
-### Community 365 - "source-search.mjs"
-Cohesion: 0.40
-Nodes (5): IMPECCABLE_DIR, matchesTemplateExtension(), NEVER_SOURCE_DIRS, SOURCE_SEARCH_DIRS, walk()
+Nodes (3): muted, $type, $value
 
 ### Community 371 - "radius"
 Cohesion: 0.60
 Nodes (5): radius, radius, radius, $type, $value
 
-### Community 372 - "applyDeferredSvelteComponentAccepts"
-Cohesion: 0.60
-Nodes (5): applyLegacyDeferredAcceptsOnStartup(), applyDeferredSvelteComponentAccepts(), deferredAcceptsPath(), readDeferredAccepts(), writeDeferredAccept()
-
-### Community 379 - "destructive"
+### Community 372 - "primary-foreground"
 Cohesion: 0.67
-Nodes (3): destructive, $type, $value
+Nodes (3): primary-foreground, $type, $value
 
-### Community 380 - "foreground"
+### Community 373 - "secondary-foreground"
 Cohesion: 0.67
-Nodes (3): foreground, $type, $value
-
-### Community 381 - "primary"
-Cohesion: 0.67
-Nodes (3): primary, $type, $value
-
-### Community 382 - "muted-foreground"
-Cohesion: 0.67
-Nodes (3): muted-foreground, $type, $value
-
-### Community 383 - "primary-hover"
-Cohesion: 0.67
-Nodes (3): primary-hover, $type, $value
+Nodes (3): secondary-foreground, $type, $value
 
 ### Community 384 - "ring"
 Cohesion: 0.67
 Nodes (3): ring, $type, $value
 
-### Community 388 - "white"
-Cohesion: 0.67
-Nodes (3): white, $type, $value
-
 ## Knowledge Gaps
-- **1895 isolated node(s):** `fs`, `path`, `fs`, `path`, `fs` (+1890 more)
+- **1834 isolated node(s):** `fs`, `path`, `fs`, `path`, `fs` (+1829 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Multi-step Upload Wizard` connect `Arthouse Design System` to `useFilmDraft.ts`, `Transcode Pipeline (HLS Ladder)`, `films-server.ts`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
-- **Why does `Transcode Pipeline (HLS Ladder)` connect `Transcode Pipeline (HLS Ladder)` to `Arthouse Design System`, `_cleanup-test-films.mjs`?**
+- **Why does `Transcode Pipeline (HLS Ladder)` connect `Transcode Pipeline (HLS Ladder)` to `ingest-core.mjs`, `Arthouse Design System`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
-- **Why does `swapStaged()` connect `_cleanup-test-films.mjs` to `ingest-core.mjs`, `Transcode Pipeline (HLS Ladder)`, `worker.mjs`?**
+- **Why does `loadContext()` connect `context-signals.mjs` to `hook-before-edit.mjs`, `surface-briefs.mjs`, `context.mjs`, `doctor.mjs`, `live-server.mjs`, `hook-lib.mjs`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `TailwindConfigGenerator` (e.g. with `TestGeneratedConfigIsValidJs` and `TestTailwindConfigGenerator`) actually correct?**
   _`TailwindConfigGenerator` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `fs`, `path`, `fs` to the rest of the system?**
-  _1895 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `useWindowWidth` be split into smaller, more focused modules?**
-  _Cohesion score 0.09411764705882353 - nodes in this community are weakly interconnected._
+  _1834 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `createClient` be split into smaller, more focused modules?**
+  _Cohesion score 0.07481005260081823 - nodes in this community are weakly interconnected._
 - **Should `useFilmDraft.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06582952815829528 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07505827505827506 - nodes in this community are weakly interconnected._

@@ -1,0 +1,200 @@
+﻿import { hostname } from 'os';
+import { join } from 'path';
+import { createWriteStream, mkdirSync, rmSync } from 'fs';
+import { pipeline } from 'stream/promises';
+import { Readable } from 'stream';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { createSupabase, createR2, BUCKET, PUBLIC_BASE, getWorkDir } from './lib/ingest-core.mjs';
+
+import { runStage0 } from './lib/stage0-probe.mjs';
+import { runStage1 } from './lib/stage1-standard.mjs';
+import { runStage2 } from './lib/stage2-hq.mjs';
+import { runStage3 } from './lib/stage3-audio.mjs';
+import { runStage4 } from './lib/stage4-package.mjs';
+import { runStage5 } from './lib/stage5-promote.mjs';
+
+// ---------------------------------------------------------------------------
+// queue-driven transcoder worker (6-Stage Pipeline)
+//   env: POLL_MS (default 5000)
+// Polls transcode_jobs (status=queued), claims one job at a time (SKIP LOCKED).
+// Stages:
+//   0: probe -> select preset + check budget
+//   1: standard encode (480p/720p H.264)
+//   2: hq encode (1080p/4K HEVC+VP9)
+//   3: audio encode (stereo + 5.1 passthrough/matrix)
+//   4: package (CMAF segmentation + HLS/DASH)
+//   5: promote -> live, DB wire, garbage collect
+// ---------------------------------------------------------------------------
+const supabase = createSupabase();
+const r2 = createR2();
+const POLL_MS = Number(process.env.POLL_MS || 5000);
+const WORKER_ID = `${hostname()}-${process.pid}`;
+
+async function claimJob() {
+  const { data, error } = await supabase.rpc('claim_transcode_job', { worker: WORKER_ID });
+  if (!error) {
+    // RPC returns SETOF â€” unwrap the single claimed row
+    return Array.isArray(data) && data.length ? data[0] : null;
+  }
+  // fallback: inline claim (single-process dev) if RPC missing
+  const { data: row } = await supabase
+    .from('transcode_jobs')
+    .select('*')
+    .in('status', ['queued', 'queued_for_encode', 'stage123_complete', 'stage4_complete'])
+    .order('id')
+    .limit(1)
+    .maybeSingle();
+
+  if (!row) return null;
+
+  // Let status remain unchanged if mid-pipeline, just claim it
+  const updatePayload = { worker_id: WORKER_ID, updated_at: new Date().toISOString() };
+  if (row.status === 'queued') {
+    updatePayload.status = 'probing';
+    updatePayload.started_at = updatePayload.updated_at;
+  }
+
+  const { data: claimed, error: updErr } = await supabase
+    .from('transcode_jobs')
+    .update(updatePayload)
+    .eq('id', row.id)
+    .select('*')
+    .maybeSingle();
+
+  if (updErr || !claimed) return null;
+  return claimed;
+}
+
+async function setJobStatus(id, status, extra = {}) {
+  await supabase
+    .from('transcode_jobs')
+    .update({ status, updated_at: new Date().toISOString(), ...extra })
+    .eq('id', id);
+}
+
+// Fine-grained progress columns (stage / stage_label / stage_pct / total_pct).
+// Throttled so a hot 4K encode doesn't hammer Postgres.
+const stageThrottles = new Map();
+async function setJobStage(id, { stage, label, stagePct, totalPct }) {
+  const now = Date.now();
+  const last = stageThrottles.get(id) || 0;
+  const always = stagePct != null && stagePct >= 100;
+  if (!always && now - last < 1500) return;
+  stageThrottles.set(id, now);
+  const patch = {
+    stage,
+    stage_label: label,
+    updated_at: new Date().toISOString(),
+  };
+  if (stagePct != null) patch.stage_pct = Math.round(stagePct * 10) / 10;
+  if (totalPct != null) patch.total_pct = Math.round(totalPct * 10) / 10;
+  await supabase.from('transcode_jobs').update(patch).eq('id', id);
+}
+
+// Download source from R2 or public URL with progress tracking.
+// Prefers direct R2 access (faster) when the URL matches the R2_PUBLIC_URL,
+// falls back to HTTP fetch with 10-minute timeout for other URLs.
+async function download(url, dest, onProgress) {
+  // Try direct R2 access if the URL matches our R2 bucket
+  if (PUBLIC_BASE && url.startsWith(PUBLIC_BASE)) {
+    const key = url.replace(`${PUBLIC_BASE}/`, '');
+    console.log(`[download] Direct R2 access: ${key}`);
+
+    try {
+      const { Body, ContentLength } = await r2.send(new GetObjectCommand({
+        Bucket: BUCKET,
+        Key: key
+      }));
+
+      const total = ContentLength || 0;
+      let received = 0;
+
+      // Convert AWS SDK stream to Node.js readable stream with progress
+      const nodeStream = Readable.from(Body);
+      const progressStream = new Readable({
+        async read() {
+          for await (const chunk of nodeStream) {
+            received += chunk.length;
+            if (onProgress && total) {
+              onProgress(Math.min(100, (received / total) * 100));
+            }
+            this.push(chunk);
+          }
+          this.push(null);
+        }
+      });
+
+      await pipeline(progressStream, createWriteStream(dest));
+      console.log(`[download] Complete: ${(received / 1024 / 1024).toFixed(2)} MB`);
+      return;
+    } catch (err) {
+      console.warn(`[download] R2 direct access failed: ${err.message}, falling back to HTTP`);
+    }
+  }
+
+  // Fallback: HTTP download with 10-minute timeout
+  console.log(`[download] HTTP fetch: ${url}`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10 * 60 * 1000); // 10 minutes
+
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok || !res.body) throw new Error(`download failed ${res.status} ${url}`);
+
+    const total = Number(res.headers.get('content-length') || 0);
+    let received = 0;
+
+    const stream = new ReadableStream({
+      start(controller) {
+        const reader = res.body.getReader();
+        const pump = async () => {
+          try {
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) {
+                console.log(`[download] Complete: ${(received / 1024 / 1024).toFixed(2)} MB`);
+                controller.close();
+                break;
+              }
+              received += value.byteLength;
+              if (onProgress && total) {
+                onProgress(Math.min(100, (received / total) * 100));
+              }
+              controller.enqueue(value);
+            }
+          } catch (err) { controller.error(err); }
+        };
+        pump();
+      },
+    });
+
+    await pipeline(stream, createWriteStream(dest));
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function processJob(job) {
+  const { id, film_id: filmId, source_url: sourceUrl, status } = job;
+  const work = join(getWorkDir(), `worker-${filmId}-${id}`);
+  const srcPath = join(work, 'source');
+  mkdirSync(work, { recursive: true });
+
+  try {
+    let currentJob = job;
+
+    // -------------------------------------------------------------------------
+    // Stage 0: Download + Probe
+    // -------------------------------------------------------------------------
+    if (['queued', 'probing'].includes(currentJob.status)) {
+      await setJobStatus(id, 'probing');
+      await setJobStage(id, { stage: 'downloading', label: 'Downloading source', stagePct: 0, totalPct: 0 });
+
+      await download(sourceUrl, srcPath, (p) => {
+        if (p != null) setJobStage(id, { stage: 'downloading', label: 'Downloading source', stagePct: p, totalPct: p * 0.08 });
+      });
+
+      await setJobStage(id, { stage: 'probing', label: 'Extracting metadata', stagePct: 0, totalPct: 8 });
+
+      const res = await runStage0(supabase, currentJob, srcPath);
+

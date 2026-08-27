@@ -1,8 +1,10 @@
-import { tmpdir, hostname } from 'os';
+import { hostname } from 'os';
 import { join } from 'path';
 import { createWriteStream, mkdirSync, rmSync } from 'fs';
 import { pipeline } from 'stream/promises';
-import { createSupabase, createR2 } from './lib/ingest-core.mjs';
+import { Readable } from 'stream';
+import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { createSupabase, createR2, BUCKET, PUBLIC_BASE, getWorkDir } from './lib/ingest-core.mjs';
 
 import { runStage0 } from './lib/stage0-probe.mjs';
 import { runStage1 } from './lib/stage1-standard.mjs';
@@ -89,34 +91,128 @@ async function setJobStage(id, { stage, label, stagePct, totalPct }) {
   await supabase.from('transcode_jobs').update(patch).eq('id', id);
 }
 
+// Download source from R2 or public URL with progress tracking.
+// Prefers direct R2 access (faster) when the URL matches the R2_PUBLIC_URL,
+// falls back to HTTP fetch with 2-hour timeout for other URLs.
 async function download(url, dest, onProgress) {
-  const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`download failed ${res.status} ${url}`);
-  const total = Number(res.headers.get('content-length') || 0);
-  let received = 0;
-  const stream = new ReadableStream({
-    start(controller) {
-      const reader = res.body.getReader();
-      const pump = async () => {
-        try {
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) { controller.close(); break; }
-            received += value.byteLength;
-            if (onProgress) onProgress(total ? Math.min(100, (received / total) * 100) : null);
-            controller.enqueue(value);
+  // Try direct R2 access if the URL matches our R2 bucket
+  if (PUBLIC_BASE && url.startsWith(PUBLIC_BASE)) {
+    const key = url.replace(`${PUBLIC_BASE}/`, '');
+    console.log(`[download] Direct R2 access: ${key}`);
+
+    try {
+      const { Body, ContentLength } = await r2.send(new GetObjectCommand({
+        Bucket: BUCKET,
+        Key: key
+      }));
+
+      const total = ContentLength || 0;
+      let received = 0;
+
+      // Convert AWS SDK stream to Node.js readable stream with progress
+      const nodeStream = Readable.from(Body);
+      const progressStream = new Readable({
+        async read() {
+          for await (const chunk of nodeStream) {
+            received += chunk.length;
+            if (onProgress && total) {
+              onProgress(Math.min(100, (received / total) * 100));
+            }
+            this.push(chunk);
           }
-        } catch (err) { controller.error(err); }
-      };
-      pump();
-    },
-  });
-  await pipeline(stream, createWriteStream(dest));
+          this.push(null);
+        }
+      });
+
+      await pipeline(progressStream, createWriteStream(dest));
+      console.log(`[download] Complete: ${(received / 1024 / 1024).toFixed(2)} MB`);
+      return;
+    } catch (err) {
+      console.warn(`[download] R2 direct access failed: ${err.message}, falling back to HTTP`);
+    }
+  }
+
+  // Check if we already have partial data for resume
+  let existingBytes = 0;
+  try {
+    const { statSync } = await import('fs');
+    if (statSync(dest).isFile()) {
+      existingBytes = statSync(dest).size;
+    }
+  } catch (e) {
+    // File doesn't exist yet, start from 0
+  }
+
+  // Fallback: HTTP download with 2-hour timeout
+  console.log(existingBytes > 0 
+    ? `[download] HTTP fetch RESUME from ${existingBytes}: ${url}` 
+    : `[download] HTTP fetch: ${url}`);
+    
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2 * 60 * 60 * 1000); // 2 hours
+
+  try {
+    const headers = {};
+    if (existingBytes > 0) {
+      headers['Range'] = `bytes=${existingBytes}-`;
+    }
+
+    const res = await fetch(url, { headers, signal: controller.signal });
+    
+    // 206 Partial Content is expected when resuming. 416 means we already have the whole file.
+    if (existingBytes > 0 && res.status === 416) {
+      console.log(`[download] Already completely downloaded.`);
+      return; 
+    }
+    
+    if (!res.ok || !res.body) {
+      throw new Error(`download failed ${res.status} ${url}`);
+    }
+
+    // Determine total file size (Content-Length on a 206 is just the remaining length)
+    const contentRange = res.headers.get('content-range');
+    const total = contentRange 
+      ? Number(contentRange.split('/')[1]) // e.g. "bytes 100-200/500" -> 500
+      : Number(res.headers.get('content-length') || 0) + existingBytes;
+      
+    let received = existingBytes;
+
+    const stream = new ReadableStream({
+      start(controller) {
+        const reader = res.body.getReader();
+        const pump = async () => {
+          try {
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) {
+                console.log(`[download] Complete: ${(received / 1024 / 1024).toFixed(2)} MB`);
+                controller.close();
+                break;
+              }
+              received += value.byteLength;
+              if (onProgress && total) {
+                onProgress(Math.min(100, (received / total) * 100));
+              }
+              controller.enqueue(value);
+            }
+          } catch (err) { controller.error(err); }
+        };
+        pump();
+      },
+    });
+
+    // If existingBytes > 0 AND the server actually gave us partial content (206), append. 
+    // Otherwise, we got standard 200 OK so we overwrite.
+    const flags = (existingBytes > 0 && res.status === 206) ? 'a' : 'w';
+    await pipeline(stream, createWriteStream(dest, { flags }));
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function processJob(job) {
   const { id, film_id: filmId, source_url: sourceUrl, status } = job;
-  const work = join(tmpdir(), `worker-${filmId}-${id}`);
+  const work = join(getWorkDir(), `worker-${filmId}-${id}`);
   const srcPath = join(work, 'source');
   mkdirSync(work, { recursive: true });
 
@@ -248,7 +344,7 @@ async function uploadDirToR2(workDir, jobId, filmId) {
     }
 
     await r2.send(new PutObjectCommand({
-      Bucket: process.env.R2_BUCKET,
+      Bucket: BUCKET,
       Key: remoteKey,
       Body: data,
       ContentType: contentType,

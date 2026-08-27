@@ -30,6 +30,9 @@ const SQL = [
   '00024_premiere_window_timestamps.sql',
   '00025_films_is_debut.sql',
   '00026_pipeline_stages.sql',
+  '00027_admin_notifications.sql',
+  '00028_admin_notifications_type.sql',
+  '00029_claim_resume_statuses.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');
