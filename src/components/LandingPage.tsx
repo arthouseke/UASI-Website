@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Play } from 'lucide-react';
 import { FEATURED, SOURCE_ITEMS, useWindowWidth } from '@/lib/data';
@@ -80,20 +80,41 @@ export default function LandingPage() {
 
   const featured = configFeatured || FEATURED;
 
-  const labelText = "THE FIRST DRAFT";
-  const fullText = "CINEMA IS NOT DEAD.";
-  const [labelChars, setLabelChars] = useState(0);
-  const [headChars, setHeadChars] = useState(0);
-  const [labelDone, setLabelDone] = useState(isMobile);
-  const [headDone, setHeadDone] = useState(isMobile);
+  // Hero backplate — a single auto-motion (Ken Burns push + cross-fade advance)
+  // among the featured film and nearby curated stills. One authored moment,
+  // gated by prefers-reduced-motion (globals `.hero-push`) and paused on
+  // hover/focus. No blur, no rack-focus.
+  const heroStills = useMemo(() => {
+    const seen = new Set<string>();
+    const out: { url: string; title: string }[] = [];
+    const push = (url?: string, title = '') => {
+      if (url && !seen.has(url)) { seen.add(url); out.push({ url, title }); }
+    };
+    push(featured.src, featured.title);
+    for (const it of marqueeItems) {
+      if (out.length >= 3) break;
+      push(it.url, it.title);
+    }
+    return out;
+  }, [featured.src, featured.title, marqueeItems]);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   useEffect(() => {
-    if (isMobile) { setLabelChars(labelText.length); setLabelDone(true); setHeadChars(fullText.length); setHeadDone(true); return; }
+    if (heroPaused || heroStills.length < 2) return;
+    const id = setInterval(() => setHeroIdx(i => (i + 1) % heroStills.length), 6500);
+    return () => clearInterval(id);
+  }, [heroPaused, heroStills.length]);
+
+  const labelText = "THE FIRST DRAFT";
+  const [labelChars, setLabelChars] = useState(0);
+  const [labelDone, setLabelDone] = useState(isMobile);
+  useEffect(() => {
+    if (isMobile) { setLabelChars(labelText.length); setLabelDone(true); return; }
     let step = 0;
     const id = setInterval(() => {
       step++;
-      if (step <= labelText.length) { setLabelChars(step); if (step === labelText.length) setLabelDone(true); }
-      else { const h = step - labelText.length; if (h <= fullText.length) { setHeadChars(h); if (h === fullText.length) setHeadDone(true); } }
-      if (step >= labelText.length + fullText.length) clearInterval(id);
+      setLabelChars(step);
+      if (step === labelText.length) { setLabelDone(true); clearInterval(id); }
     }, 55);
     return () => clearInterval(id);
   }, [isMobile]);
@@ -126,6 +147,17 @@ export default function LandingPage() {
   }, [isMobile]);
   const firstRow = originals.slice(0, 2);
   const secondRow = originals.slice(2);
+
+  // Two-actor funnel (Watch / Create) — reveal on scroll, no blur.
+  const actorsRef = useRef<HTMLElement>(null);
+  const [actorsShown, setActorsShown] = useState(false);
+  useEffect(() => {
+    const el = actorsRef.current;
+    if (!el || isMobile) { setActorsShown(true); return; }
+    const obs = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setActorsShown(true); obs.disconnect(); } }, { threshold: 0.2 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isMobile]);
 
   return (
     <div className="page-fade" style={{ minHeight: '100vh', background: '#050505', position: 'relative' }}>
@@ -171,8 +203,15 @@ export default function LandingPage() {
           </section>
 
           {/* HERO */}
-          <section style={{ position: 'relative', height: '100vh', minHeight: isMobile ? 500 : 680, overflow: 'hidden' }}>
-            <img src={featured.src} alt={featured.title} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', filter: 'brightness(0.5) saturate(0.8)' }} />
+          <section style={{ position: 'relative', height: '100vh', minHeight: isMobile ? 500 : 680, overflow: 'hidden' }}
+            onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}
+            onFocusCapture={() => setHeroPaused(true)} onBlurCapture={() => setHeroPaused(false)}>
+            {heroStills.map((st, i) => (
+              <div key={i} className="hero-fade" style={{ position: 'absolute', inset: 0, opacity: i === heroIdx ? 1 : 0 }}>
+                <img src={st.url} alt={st.title} className="hero-push"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', filter: 'brightness(0.5) saturate(0.8)' }} />
+              </div>
+            ))}
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(110deg, rgba(17,17,17,0.7) 0%, rgba(17,17,17,0.2) 50%, transparent 70%)' }} />
             <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '50%', background: 'linear-gradient(to top, #050505 0%, transparent 100%)' }} />
             <div style={{ position: 'absolute', left: isMobile ? 12 : 16, top: '50%', transform: 'translateY(-50%)', display: 'flex', alignItems: 'center', gap: 12, writingMode: 'vertical-lr', letterSpacing: '0.28em', opacity: loaded ? 1 : 0, transition: 'opacity 0.5s ease-out', transitionDelay: '0.6s' }}>
@@ -180,21 +219,21 @@ export default function LandingPage() {
               <span style={{ fontSize: 9, color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Hanken Grotesk', sans-serif" }}>Featured Film</span>
               <div style={{ width: 1, height: 40, background: '#E8362F' }} />
             </div>
-            <div style={{ position: 'absolute', bottom: isMobile ? 44 : 80, right: isMobile ? 24 : 72, maxWidth: 620, textAlign: 'right' }}>
-              <h1 style={{ margin: '0 0 12px', fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 52 : 'clamp(64px, 7.5vw, 104px)', lineHeight: 0.88, letterSpacing: '-0.035em', color: '#EDE6D6', textTransform: 'uppercase', textShadow: '0 4px 60px rgba(0,0,0,0.7)' }}>{featured.title}</h1>
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 24 }}>
-                <span style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 400, fontSize: 11, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase' }}>{featured.year}</span>
-                <span style={{ width: 1, height: 12, background: 'rgba(237,230,214,0.15)' }} />
-                <span style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 400, fontSize: 11, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase' }}>{featured.director}</span>
-                <span style={{ width: 1, height: 12, background: 'rgba(237,230,214,0.15)' }} />
-                <span style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 400, fontSize: 11, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase' }}>{featured.genre}</span>
+            <div style={{ position: 'absolute', bottom: isMobile ? 44 : 80, right: isMobile ? 24 : 72, maxWidth: 640, textAlign: 'right' }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 16 }}>
+                <span style={{ width: 18, height: 1, background: '#E8362F' }} />
+                <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontWeight: 500, fontSize: 10, letterSpacing: '0.22em', color: 'rgba(237,230,214,0.5)', textTransform: 'uppercase' }}>Now Playing · {featured.title}</span>
               </div>
+              <h1 style={{ margin: '0 0 14px', fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 48 : 'clamp(64px, 7.5vw, 104px)', lineHeight: 0.88, letterSpacing: '-0.035em', color: '#EDE6D6', textTransform: 'uppercase', textShadow: '0 4px 60px rgba(0,0,0,0.7)' }}>CINEMA IS NOT DEAD.</h1>
+              <p style={{ margin: '0 0 20px', maxWidth: 460, marginLeft: 'auto', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: isMobile ? 15 : 18, lineHeight: 1.55, color: 'rgba(237,230,214,0.7)' }}>
+                A human-curated cinema. Discover the films, essays and filmmakers worth your time — watch free, then decide.
+              </p>
               <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end' }}>
-                <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', border: '1px solid #E8362F', borderRadius: 2, padding: '12px 28px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.14em', color: '#050505', textTransform: 'uppercase', textDecoration: 'none' }}>
-                  Watch Now <Play size={14} fill="#EDE6D6" />
+                <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', border: '1px solid #E8362F', borderRadius: 2, padding: '14px 30px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.14em', color: '#050505', textTransform: 'uppercase', textDecoration: 'none' }}>
+                  Get Started — Watch Free <Play size={14} fill="#EDE6D6" />
                 </Link>
-                <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid rgba(237,230,214,0.25)', borderRadius: 2, padding: '12px 28px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.14em', color: '#EDE6D6', textTransform: 'uppercase', textDecoration: 'none' }}>
-                  Details
+                <Link href="#library" style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid rgba(237,230,214,0.3)', borderRadius: 2, padding: '14px 30px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.14em', color: '#EDE6D6', textTransform: 'uppercase', textDecoration: 'none' }}>
+                  Explore the Library
                 </Link>
               </div>
             </div>
@@ -209,9 +248,8 @@ export default function LandingPage() {
                   {labelText.slice(0, labelChars)}
                   {!labelDone && <span style={{ display: 'inline-block', width: 3, height: 12, background: '#E8362F', marginLeft: 2, verticalAlign: 'middle' }} />}
                 </div>
-                <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 40 : 72, lineHeight: 0.9, letterSpacing: '-0.03em', color: '#050505', margin: '0 0 24px' }}>
-                  {fullText.slice(0, headChars)}
-                  {!headDone && <span style={{ display: 'inline-block', width: 3, height: '0.8em', background: '#EDE6D6', marginLeft: 4, verticalAlign: 'middle' }} />}
+                <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 38 : 64, lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', margin: '0 0 24px' }}>
+                  Read the cinema, not just the screen.
                 </h2>
                 <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: isMobile ? 14 : 16, lineHeight: 1.7, color: 'rgba(237,230,214,0.45)', maxWidth: 440, margin: '0 0 28px' }}>
                   Long reads, filmmaker interviews, and essential criticism — delivered every week.
@@ -275,7 +313,7 @@ export default function LandingPage() {
           </section>
 
           {/* CAROUSEL */}
-          <section style={{ background: '#050505', padding: isMobile ? '64px 24px 80px' : '80px 64px 96px', position: 'relative', overflow: 'hidden' }}>
+          <section id="library" style={{ background: '#050505', padding: isMobile ? '64px 24px 96px' : '96px 64px 120px', position: 'relative', overflow: 'hidden', scrollMarginTop: 80 }}>
             <div style={{ position: 'absolute', top: isMobile ? -10 : -20, right: isMobile ? -30 : 0, fontSize: isMobile ? 64 : 120, fontFamily: "'Syne', sans-serif", fontWeight: 900, letterSpacing: '0.15em', color: 'rgba(237,230,214,0.025)', pointerEvents: 'none', userSelect: 'none', lineHeight: 1 }}>THE LIBRARY</div>
             <div style={{ position: 'absolute', top: '40%', left: '-10%', width: '120%', height: 1, background: 'linear-gradient(to right, transparent, rgba(155,160,172,0.15), transparent)', transform: 'rotate(-2deg)', pointerEvents: 'none' }} />
             <div style={{ position: 'relative', zIndex: 1 }}>
@@ -296,6 +334,37 @@ export default function LandingPage() {
                     <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 400, fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{item.year} · {item.genre}</div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </section>
+
+          {/* WATCH / CREATE — the two-actor funnel */}
+          <section ref={actorsRef} style={{ background: '#050505', padding: isMobile ? '72px 24px 96px' : '112px 64px 128px', borderTop: '1px solid rgba(155,160,172,0.12)' }}>
+            <div style={{ maxWidth: 1080, margin: '0 auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 40 }}>
+                <div style={{ width: 4, height: 28, background: '#E8362F' }} />
+                <span style={{ fontSize: 9, letterSpacing: '0.22em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Hanken Grotesk', sans-serif" }}>Made for two kinds of people</span>
+                <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(155,160,172,0.3), transparent)' }} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 24 : 48 }}>
+                <div style={{ opacity: actorsShown ? 1 : 0, transform: actorsShown ? 'translateY(0)' : 'translateY(28px)', transition: 'opacity 0.6s ease, transform 0.6s ease', transitionDelay: '0.05s' }}>
+                  <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 30 : 44, color: '#EDE6D6', margin: '0 0 10px' }}>For the watcher</div>
+                  <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 15, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 20px', maxWidth: 420 }}>
+                    A living, human-curated library — {marqueeItems.length} films and counting, chosen for the love of the medium, not the algorithm.
+                  </p>
+                  <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', border: '1px solid #E8362F', borderRadius: 2, padding: '13px 28px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.14em', color: '#050505', textTransform: 'uppercase', textDecoration: 'none' }}>
+                    Start Watching <ChevronRight size={14} />
+                  </Link>
+                </div>
+                <div style={{ opacity: actorsShown ? 1 : 0, transform: actorsShown ? 'translateY(0)' : 'translateY(28px)', transition: 'opacity 0.6s ease, transform 0.6s ease', transitionDelay: '0.15s' }}>
+                  <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 30 : 44, color: '#EDE6D6', margin: '0 0 10px' }}>For the maker</div>
+                  <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 15, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 20px', maxWidth: 420 }}>
+                    Your work, shown properly — publish and release on your own terms, and keep control of every frame. No dark patterns, no algorithm.
+                  </p>
+                  <Link href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(237,230,214,0.3)', borderRadius: 2, padding: '13px 28px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.14em', color: '#EDE6D6', textTransform: 'uppercase', textDecoration: 'none' }}>
+                    Become a Creator <ChevronRight size={14} />
+                  </Link>
+                </div>
               </div>
             </div>
           </section>

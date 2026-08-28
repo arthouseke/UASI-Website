@@ -109,30 +109,29 @@ body {
 
 .footer-logo { transition: opacity 0.2s ease; }
 
-@keyframes heroRackFocus {
-  from { filter: blur(14px) brightness(0.5) saturate(0.85); }
-  to { filter: blur(0) brightness(0.5) saturate(0.85); }
-}
-
-/* Dashboard v2 hero cycling — the one client-approved auto-motion surface.
-   Slow cinematic push-in held for the slide duration, then a rack-focus blur
-   reveal as the next slide racks in. Gated by prefers-reduced-motion. */
+/* Cinematic motion — per-surface, no rack-focus (blur) anywhere.
+   The landing hero, auth rail, and dashboard hero are the only auto-moments,
+   gated by prefers-reduced-motion (static slides, no auto-advance) and paused
+   on hover/focus. Each advance is a smooth cross-fade, not a blur reveal. */
 @keyframes heroKenburns {
   from { transform: scale(1); }
   to { transform: scale(1.06); }
 }
 
-@keyframes heroRackIn {
-  from { opacity: 0; filter: blur(12px) brightness(0.5) saturate(0.85); }
-  to { opacity: 1; filter: blur(0) brightness(0.5) saturate(0.85); }
+/* Continuous dolly "push" used by the dashboard's choreographed two-frame handoff
+   and the auth/landing rails — both frames move in the same direction so the
+   incoming enters already in motion (no dead start), joined by a cross-fade. */
+@keyframes heroPush {
+  from { transform: scale(1.05); }
+  to { transform: scale(1.14); }
 }
 
-.hero-rack-in { animation: heroRackIn 0.8s ease-out both, heroKenburns 6.5s linear forwards; }
+.hero-push { animation: heroPush 7s linear forwards; }
+.hero-fade { transition: opacity 0.9s ease; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-kenburns { animation: none !important; }
-  .hero-rack-in { animation: none !important; }
-  .hero-slide-visible { opacity: 1 !important; }
+  .hero-push { animation: none !important; }
+  .hero-fade { transition: none; }
 }
 
 *:focus-visible {

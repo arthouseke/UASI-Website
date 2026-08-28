@@ -59,22 +59,33 @@ weight, or spacing — not with a new use of that color.
 ## 6. Motion
 
 - Default state is static. No looping or idle animation. All animation is
-  interactive.
+  interactive unless a surface is explicitly granted one authored auto-moment
+  below.
 - Interaction bursts last roughly 300–500ms, then return to static.
 - Motion budget: hero/primary elements (wordmark, featured reveals) get the
   full effect. Frequent small components (buttons in a list, cards in a
   grid) get a reduced-intensity version. Full-intensity motion at high
   frequency reads as noise, not emphasis.
-- Reveal of hidden or held-back information: blur-to-sharp (rack focus).
-  Do not use redaction bars or censorship-style visuals.
-- **Approved exception — the dashboard hero carousel.** The returning-member
-  hero may auto-cycle between up to four slides (the viewer's in-progress film
-  first, then the admin-curated picks) as a deliberate cinematic signature:
-  ~6.5s hold with a slow push-in (Ken Burns), then a rack-focus blur reveal on
-  the incoming slide and a quick Void cut. This is the only surface permitted
-  automatic motion. It must respect `prefers-reduced-motion` (static slides,
-  no auto-advance) and must pause on hover or focus. Do not copy this carousel
-  anywhere else; every other surface stays static by default.
+- **No rack-focus (blur-to-sharp).** Blur is not a design mechanism in this
+  system and is never used for reveals, transitions, or entry. Reveals and
+  advances use cross-fade, and cinematic pushes use scale (Ken Burns / dolly),
+  not blur. Do not use redaction bars or censorship-style visuals.
+- **Each surface owns its own motion language.** Motion is authored per page,
+  not copied from a shared template. The three granted auto-moments are:
+  - **Landing hero** — the living backplate: a slow Ken Burns push-in on the
+    featured film that auto-advances by soft cross-fade among the featured +
+    up to two nearby curated stills (~6.5s hold).
+  - **Auth rail** — a directional slow Ken Burns on the curated poster
+    still, advancing by soft cross-fade when the user changes it; the form
+    panel enters on a clean rise + fade. No auto-cycle.
+  - **Dashboard hero** — a choreographed two-frame push: the outgoing and
+    incoming frames push in the same direction (incoming enters by matching
+    velocity), joined by a speed-matched soft cross-fade. Progressive rail /
+    Resume flow unchanged.
+- Every auto-moment must respect `prefers-reduced-motion` (static slides, no
+  auto-advance) and must pause on hover or focus. Do not copy one surface's
+  moment onto another; only the three listed surfaces are permitted automatic
+  motion, and each keeps its own.
 
 ## 7. Imagery
 

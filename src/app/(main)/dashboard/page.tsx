@@ -222,9 +222,9 @@ export default function DashboardPage() {
           onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}
           onFocusCapture={() => setHeroPaused(true)} onBlurCapture={() => setHeroPaused(false)}>
           {heroSlides.map((s) => (
-            <div key={s.id} style={{ position: 'absolute', inset: 0, opacity: s.id === active.id ? 1 : 0, transition: 'opacity 0.7s ease' }}>
+            <div key={s.id} className="hero-fade" style={{ position: 'absolute', inset: 0, opacity: s.id === active.id ? 1 : 0 }}>
               <img src={s.image} alt={s.title}
-                className={s.id === active.id ? 'hero-rack-in' : ''}
+                className="hero-push"
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.45) saturate(0.85)' }} />
             </div>
           ))}

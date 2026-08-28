@@ -97,8 +97,11 @@ Deliberately not an algorithmic feed and not a Netflix/Prime/Disney+ clone.
   (numbers/status/timestamps, never decorative), Big Shoulders 600 for
   tags/credits max 14px. Swiss 12-column grid; Brutalist imagery/texture (never
   reference other platforms or brands as a style target); default static, no
-  looping animation, interaction bursts 300–500ms; rack-focus blur-to-sharp
-  reveals; accessibility is a hard requirement (4.5:1 contrast, every hover
+  looping animation, interaction bursts 300–500ms; **no rack-focus** — reveals
+  and advances use cross-fade, cinematic pushes use scale (Ken Burns / dolly);
+  each surface owns its own motion language (landing hero, auth rail, and the
+  dashboard's speed-matched two-frame push are the only auto-moments, gated by
+  `prefers-reduced-motion`); accessibility is a hard requirement (4.5:1 contrast, every hover
   state has an identical `:focus-visible` and touch equivalent). Wordmark is
   "ARTHOUSE" in Syne uppercase tight tracking; seal is an irregular oval with
   dashed inner ring, rotated, Newsprint/Void only, marking approved content.

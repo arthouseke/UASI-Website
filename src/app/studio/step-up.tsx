@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Film } from 'lucide-react';
 import Wordmark from '@/components/Wordmark';
+import { alpha, font, token } from '@/lib/tokens';
 
 export default function StudioStepUp({ devHint }: { devHint: boolean }) {
   const router = useRouter();
@@ -35,24 +36,24 @@ export default function StudioStepUp({ devHint }: { devHint: boolean }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: "'Hanken Grotesk', sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: token.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: font.body }}>
       <form onSubmit={submit}
-        style={{ width: '100%', maxWidth: 400, border: '1px solid rgba(155,160,172,0.2)', background: '#1a1a1a', padding: 40 }}>
+        style={{ width: '100%', maxWidth: 400, border: `1px solid ${alpha('#9BA0AC', 0.2)}`, background: token.surface, padding: 40 }}>
         <div style={{ marginBottom: 28 }}>
           <Wordmark size={20} />
         </div>
-        <div style={{ fontSize: 10, letterSpacing: '0.18em', color: '#2D5FE8', textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>
+        <div style={{ fontSize: 10, letterSpacing: '0.18em', color: token.apparatus, textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>
           Creator access
         </div>
-        <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 22, color: '#EDE6D6', margin: '0 0 10px' }}>
+        <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 22, color: token.text, margin: '0 0 10px' }}>
           Confirm it’s you
         </h1>
-        <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.55)', lineHeight: 1.6, margin: '0 0 24px' }}>
+        <p style={{ fontSize: 13, color: alpha('#EDE6D6', 0.55), lineHeight: 1.6, margin: '0 0 24px' }}>
           Studio requires a fresh confirmation. Enter your access code below.
         </p>
 
         {devHint && (
-          <div style={{ fontSize: 11, color: '#9BA0AC', background: 'rgba(45,95,232,0.08)', border: '1px solid rgba(45,95,232,0.2)', padding: '10px 12px', marginBottom: 18, fontFamily: "'IBM Plex Mono', monospace" }}>
+          <div style={{ fontSize: 11, color: token.muted, background: alpha('#2D5FE8', 0.08), border: `1px solid ${alpha('#2D5FE8', 0.2)}`, padding: '10px 12px', marginBottom: 18, fontFamily: font.mono }}>
             dev build — use code <strong>000000</strong>
           </div>
         )}
@@ -67,12 +68,12 @@ export default function StudioStepUp({ devHint }: { devHint: boolean }) {
           placeholder="Access code"
           aria-label="Studio access code"
           style={{
-            width: '100%', padding: '12px 14px', background: '#050505', color: '#EDE6D6',
-            border: '1px solid rgba(155,160,172,0.3)', fontSize: 15, boxSizing: 'border-box',
-            fontFamily: "'IBM Plex Mono', monospace", letterSpacing: '0.2em', outline: 'none',
+            width: '100%', padding: '12px 14px', background: token.bg, color: token.text,
+            border: `1px solid ${alpha('#9BA0AC', 0.3)}`, fontSize: 15, boxSizing: 'border-box',
+            fontFamily: font.mono, letterSpacing: '0.2em', outline: 'none',
           }}
-          onFocus={(e) => (e.currentTarget.style.borderColor = '#2D5FE8')}
-          onBlur={(e) => (e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)')}
+          onFocus={(e) => (e.currentTarget.style.borderColor = token.apparatus)}
+          onBlur={(e) => (e.currentTarget.style.borderColor = alpha('#9BA0AC', 0.3))}
         />
 
         {error && (
@@ -83,8 +84,8 @@ export default function StudioStepUp({ devHint }: { devHint: boolean }) {
 
         <button type="submit" disabled={busy}
           style={{
-            marginTop: 24, width: '100%', padding: '13px', background: busy ? 'rgba(232,54,47,0.6)' : '#E8362F',
-            border: '1.5px solid #E8362F', color: '#EDE6D6', fontSize: 12, fontWeight: 700,
+            marginTop: 24, width: '100%', padding: '13px', background: busy ? alpha('#E8362F', 0.6) : token.accent,
+            border: `1.5px solid ${token.accent}`, color: token.text, fontSize: 12, fontWeight: 700,
             letterSpacing: '0.12em', textTransform: 'uppercase', cursor: busy ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           }}>

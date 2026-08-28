@@ -25,8 +25,9 @@
     "motion": [
       { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state transitions." },
       { "name": "burst", "value": "300-500ms", "purpose": "Interaction bursts; return to static afterward." },
-      { "name": "rack-focus", "value": "blur 14px to 0 over ~0.5s", "purpose": "Reveal of hidden information — filmic blur-to-sharp, never redaction bars." },
-      { "name": "hero-carousel", "value": "6.5s hold + Ken Burns push-in + rack-focus", "purpose": "The single approved auto-motion surface (dashboard hero); honors prefers-reduced-motion." }
+      { "name": "crossfade", "value": "opacity 0.9s ease (no blur)", "purpose": "Reveals and slide advances — blur (rack-focus) is banned system-wide." },
+      { "name": "ken-burns", "value": "scale 1.0 -> 1.06, slow push-in", "purpose": "Cinematic camera push on the landing hero / auth rail stills." },
+      { "name": "hero-carousel", "value": "two-frame push (scale 1.05->1.14) + speed-matched cross-fade", "purpose": "The dashboard hero's choreographed handoff; incoming enters already in motion. Honors prefers-reduced-motion." }
     ],
     "breakpoints": [
       { "name": "mobile", "value": "768px" }

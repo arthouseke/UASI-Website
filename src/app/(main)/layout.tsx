@@ -7,6 +7,7 @@ import { Compass, Search as SearchIcon, Bookmark, FileText, Film, User, LogOut, 
 import Wordmark from '@/components/Wordmark';
 import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
+import { alpha, font, token } from '@/lib/tokens';
 
 const NAV_ITEMS: { href: string; label: string; icon: ReactNode }[] = [
   { href: '/dashboard', label: 'Home', icon: <HomeIcon size={16} /> },
@@ -63,23 +64,23 @@ export default function MainLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#050505' }}>
+    <div style={{ minHeight: '100vh', background: token.bg }}>
       <header style={{
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50,
         height: 60, display: isMobile ? 'flex' : 'grid',
         gridTemplateColumns: isMobile ? undefined : '1fr auto 1fr',
         alignItems: 'center',
-        background: transparent ? 'transparent' : 'rgba(5,5,5,0.9)',
+        background: transparent ? 'transparent' : alpha(token.bg, 0.9),
         backdropFilter: transparent ? 'blur(0)' : 'blur(8px)',
         WebkitBackdropFilter: transparent ? 'blur(0)' : 'blur(8px)',
-        borderBottom: transparent ? '1px solid transparent' : '1px solid rgba(155,160,172,0.15)',
+        borderBottom: transparent ? '1px solid transparent' : `1px solid ${alpha(token.muted, 0.15)}`,
         padding: isMobile ? '0 16px' : '0 24px',
         transition: 'background 0.3s ease, border-color 0.3s ease',
       }}>
         {isMobile ? (
           <>
             <button onClick={() => setMobileOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex' }}>
-              <Menu size={20} color="rgba(237,230,214,0.7)" />
+              <Menu size={20} color={alpha(token.text, 0.7)} />
             </button>
             <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
               <Wordmark size={18} />
@@ -99,16 +100,16 @@ export default function MainLayout({ children }: { children: ReactNode }) {
                     style={{
                       display: 'flex', alignItems: 'center',
                       padding: '7px 12px', textDecoration: 'none',
-                      fontFamily: "'Hanken Grotesk', sans-serif",
+                      fontFamily: font.body,
                       fontSize: 12, fontWeight: active ? 600 : 400,
                       letterSpacing: '0.06em',
-                      color: active ? '#EDE6D6' : 'rgba(237,230,214,0.55)',
+                      color: active ? token.text : alpha(token.text, 0.55),
                       position: 'relative', transition: 'color 0.15s',
                     }}
-                    onMouseEnter={e => { if (!active) e.currentTarget.style.color = '#EDE6D6'; }}
-                    onMouseLeave={e => { if (!active) e.currentTarget.style.color = 'rgba(237,230,214,0.55)'; }}>
+                    onMouseEnter={e => { if (!active) e.currentTarget.style.color = token.text; }}
+                    onMouseLeave={e => { if (!active) e.currentTarget.style.color = alpha(token.text, 0.55); }}>
                     {item.label}
-                    {active && <div style={{ position: 'absolute', bottom: 2, left: 12, right: 12, height: 2, background: '#2D5FE8' }} />}
+                    {active && <div style={{ position: 'absolute', bottom: 2, left: 12, right: 12, height: 2, background: token.apparatus }} />}
                   </Link>
                 );
               })}
@@ -116,47 +117,47 @@ export default function MainLayout({ children }: { children: ReactNode }) {
                 style={{
                   display: 'flex', alignItems: 'center',
                   padding: '7px 12px', textDecoration: 'none',
-                  fontFamily: "'Hanken Grotesk', sans-serif",
+                  fontFamily: font.body,
                   fontSize: 12, fontWeight: isActive('/first-draft') ? 600 : 400,
                   letterSpacing: '0.06em',
-                  color: isActive('/first-draft') ? '#EDE6D6' : 'rgba(237,230,214,0.55)',
+                  color: isActive('/first-draft') ? token.text : alpha(token.text, 0.55),
                   position: 'relative', transition: 'color 0.15s',
                 }}
-                onMouseEnter={e => { if (!isActive('/first-draft')) e.currentTarget.style.color = '#EDE6D6'; }}
-                onMouseLeave={e => { if (!isActive('/first-draft')) e.currentTarget.style.color = 'rgba(237,230,214,0.55)'; }}>
+                onMouseEnter={e => { if (!isActive('/first-draft')) e.currentTarget.style.color = token.text; }}
+                onMouseLeave={e => { if (!isActive('/first-draft')) e.currentTarget.style.color = alpha(token.text, 0.55); }}>
                 The First Draft
-                {isActive('/first-draft') && <div style={{ position: 'absolute', bottom: 2, left: 12, right: 12, height: 2, background: '#2D5FE8' }} />}
+                {isActive('/first-draft') && <div style={{ position: 'absolute', bottom: 2, left: 12, right: 12, height: 2, background: token.apparatus }} />}
               </Link>
             </nav>
             <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 6 }}>
               <div style={{ position: 'relative' }}>
                 <button onClick={() => setAvatarOpen(o => !o)}
-                  style={{ width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', padding: 0, border: '1.5px solid rgba(155,160,172,0.4)', overflow: 'hidden', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  style={{ width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', padding: 0, border: `1.5px solid ${alpha(token.muted, 0.4)}`, overflow: 'hidden', background: token.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {avatarUrl ? (
                     <img src={avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
                   ) : (
-                    <span style={{ fontSize: 14, fontWeight: 700, color: '#EDE6D6' }}>{displayName.charAt(0).toUpperCase() || '?'}</span>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: token.text }}>{displayName.charAt(0).toUpperCase() || '?'}</span>
                   )}
                 </button>
                 {avatarOpen && (
                   <>
                     <div onClick={() => setAvatarOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 60 }} />
-                    <div style={{ position: 'absolute', top: '100%', right: 0, zIndex: 61, marginTop: 6, background: 'rgba(5,5,5,0.97)', border: '1px solid rgba(155,160,172,0.2)', minWidth: 160, padding: 4 }}>
+                    <div style={{ position: 'absolute', top: '100%', right: 0, zIndex: 61, marginTop: 6, background: alpha(token.bg, 0.97), border: `1px solid ${alpha(token.muted, 0.2)}`, minWidth: 160, padding: 4 }}>
                       <Link href="/profile" onClick={() => setAvatarOpen(false)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', textDecoration: 'none', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, color: 'rgba(237,230,214,0.7)' }}>
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', textDecoration: 'none', fontFamily: font.body, fontSize: 12, color: alpha(token.text, 0.7) }}>
                         <User size={14} /> Profile
                       </Link>
                       {isCreator && (
                         <>
                           <Link href="/studio" onClick={() => setAvatarOpen(false)}
-                            style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', textDecoration: 'none', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, color: 'rgba(237,230,214,0.7)' }}>
+                            style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', textDecoration: 'none', fontFamily: font.body, fontSize: 12, color: alpha(token.text, 0.7) }}>
                             <Film size={14} /> Switch to Studio
                           </Link>
                           <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '4px 0' }} />
                         </>
                       )}
                       <button onClick={handleSignOut}
-                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, color: 'rgba(237,230,214,0.4)', textAlign: 'left' }}>
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: font.body, fontSize: 12, color: alpha(token.text, 0.4), textAlign: 'left' }}>
                         <LogOut size={14} /> Sign Out
                       </button>
                     </div>
@@ -171,40 +172,40 @@ export default function MainLayout({ children }: { children: ReactNode }) {
       {isMobile && mobileOpen && (
         <>
           <div onClick={() => setMobileOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} />
-          <div style={{ position: 'fixed', top: 0, left: 0, width: 260, height: '100vh', zIndex: 100, background: 'rgba(5,5,5,0.97)', borderRight: '1px solid rgba(155,160,172,0.15)', padding: '20px', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: 260, height: '100vh', zIndex: 100, background: alpha(token.bg, 0.97), borderRight: `1px solid ${alpha(token.muted, 0.15)}`, padding: '20px', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
               <Wordmark size={20} />
               <button onClick={() => setMobileOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex' }}>
-                <X size={18} color="rgba(237,230,214,0.6)" />
+                <X size={18} color={alpha(token.text, 0.6)} />
               </button>
             </div>
             {NAV_ITEMS.map(item => {
               const active = isActive(item.href);
               return (
                 <Link href={item.href} key={item.label} onClick={() => setMobileOpen(false)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: active ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: active ? 600 : 400, color: active ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: active ? '3px solid #2D5FE8' : '3px solid transparent' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: active ? alpha(token.apparatus, 0.1) : 'transparent', fontFamily: font.body, fontSize: 14, fontWeight: active ? 600 : 400, color: active ? token.text : alpha(token.text, 0.6), borderLeft: active ? `3px solid ${token.apparatus}` : '3px solid transparent' }}>
                   {cloneElement(item.icon as any, { size: 18 })}
                   {item.label}
                 </Link>
               );
             })}
             <Link href="/first-draft" onClick={() => setMobileOpen(false)}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: isActive('/first-draft') ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: isActive('/first-draft') ? 600 : 400, color: isActive('/first-draft') ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: isActive('/first-draft') ? '3px solid #2D5FE8' : '3px solid transparent' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: isActive('/first-draft') ? alpha(token.apparatus, 0.1) : 'transparent', fontFamily: font.body, fontSize: 14, fontWeight: isActive('/first-draft') ? 600 : 400, color: isActive('/first-draft') ? token.text : alpha(token.text, 0.6), borderLeft: isActive('/first-draft') ? `3px solid ${token.apparatus}` : '3px solid transparent' }}>
               <FileText size={18} /> The First Draft
             </Link>
             {isCreator && (
               <Link href="/studio" onClick={() => setMobileOpen(false)}
-                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: pathname.startsWith('/studio') ? 'rgba(45,95,232,0.1)' : 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, fontWeight: pathname.startsWith('/studio') ? 600 : 400, color: pathname.startsWith('/studio') ? '#EDE6D6' : 'rgba(237,230,214,0.6)', borderLeft: pathname.startsWith('/studio') ? '3px solid #2D5FE8' : '3px solid transparent' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: pathname.startsWith('/studio') ? alpha(token.apparatus, 0.1) : 'transparent', fontFamily: font.body, fontSize: 14, fontWeight: pathname.startsWith('/studio') ? 600 : 400, color: pathname.startsWith('/studio') ? token.text : alpha(token.text, 0.6), borderLeft: pathname.startsWith('/studio') ? `3px solid ${token.apparatus}` : '3px solid transparent' }}>
                 <Film size={18} /> Switch to Studio
               </Link>
             )}
             <div style={{ flex: 1 }} />
             <Link href="/profile" onClick={() => setMobileOpen(false)}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: 'transparent', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, color: 'rgba(237,230,214,0.6)' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: 'transparent', fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.6) }}>
               <User size={18} /> Profile
             </Link>
             <button onClick={handleSignOut}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 14, color: 'rgba(237,230,214,0.4)', textAlign: 'left' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.4), textAlign: 'left' }}>
               <LogOut size={18} /> Sign Out
             </button>
           </div>

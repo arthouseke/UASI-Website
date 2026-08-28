@@ -19,7 +19,6 @@ export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'signup'>('signup');
   const [role, setRole] = useState<'member' | 'creator'>('member');
   const [posterIdx, setPosterIdx] = useState(0);
-  const [fadingOut, setFadingOut] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -50,25 +49,16 @@ export default function AuthPage() {
     })();
   }, []);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setFadingOut(true);
-      setTimeout(() => {
-        setPosterIdx(i => (i + 1) % posters.length);
-        setFadingOut(false);
-      }, 600);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [posters.length]);
+  
 
   const currentPoster = posters[posterIdx];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!email || !password) { setError('Please fill in all fields.'); return; }
-    if (mode === 'signup' && !name) { setError('Please enter your name.'); return; }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    if (!email || !password) { setError('Add your email and password — both are required.'); return; }
+    if (mode === 'signup' && !name) { setError('Enter your name to create an account.'); return; }
+    if (password.length < 6) { setError('Password is too short — use at least 6 characters.'); return; }
     setLoading(true);
 
     try {
@@ -109,10 +99,14 @@ export default function AuthPage() {
 
   return (
     <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: '#050505', fontFamily: "'Hanken Grotesk', sans-serif", color: '#EDE6D6' }}>
-      {/* Left: Poster */}
+      {/* Left: Poster */ }
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden', display: 'none' }} className="auth-left">
-        <img src={currentPoster.src} alt={currentPoster.title}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', opacity: fadingOut ? 0 : 1, transition: 'opacity 0.6s ease', filter: 'brightness(0.5) saturate(0.8)' }} />
+        {posters.map((p, i) => (
+          <div key={i} className="hero-fade" style={{ position: 'absolute', inset: 0, opacity: i === posterIdx ? 1 : 0 }}>
+            <img src={p.src} alt={p.title} className="hero-push"
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', filter: 'brightness(0.5) saturate(0.8)' }} />
+          </div>
+        ))}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, transparent 50%, #050505 100%)' }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '50%', background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 100%)' }} />
         <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: 120, fontFamily: "'Syne', sans-serif", fontWeight: 900, letterSpacing: '0.3em', color: 'rgba(237,230,214,0.025)', pointerEvents: 'none', userSelect: 'none', whiteSpace: 'nowrap' }}>A R T H O U S E</div>
@@ -130,7 +124,7 @@ export default function AuthPage() {
           style={{ position: 'absolute', top: 32, right: 36, width: 40, height: 40, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <ArrowLeft size={14} color="rgba(237,230,214,0.7)" />
         </Link>
-        <div style={{ position: 'absolute', bottom: 40, left: 36, opacity: fadingOut ? 0 : 1, transition: 'opacity 0.6s ease' }}>
+        <div style={{ position: 'absolute', bottom: 40, left: 36 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <div style={{ width: 20, height: 1, background: '#E8362F' }} />
             <span style={{ fontSize: 9, letterSpacing: '0.2em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600 }}>Now Streaming</span>
@@ -154,6 +148,14 @@ export default function AuthPage() {
           <Wordmark size={18} />
         </div>
 
+        <h1 style={{ margin: '0 0 10px', fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 'clamp(28px, 4vw, 36px)', letterSpacing: '-0.02em', color: '#EDE6D6' }}>
+          {mode === 'signup' ? 'Join Arthouse' : 'Welcome back'}
+        </h1>
+        <p style={{ margin: '0 0 28px', fontSize: 13, color: 'rgba(237,230,214,0.55)', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.55 }}>
+          {mode === 'signup'
+            ? (role === 'creator' ? 'Publish and distribute your films on your own terms.' : 'A curated cinema worth joining — watch free, find your next film.')
+            : 'Pick up right where you left off.'}
+        </p>
         <div style={{ display: 'flex', gap: 8, marginBottom: 32, opacity: loaded ? 1 : 0, transform: loaded ? 'translateY(0)' : 'translateY(16px)', transition: 'opacity 0.5s ease-out, transform 0.5s ease-out' }}>
           <button onClick={() => setRole('member')}
             style={{ flex: 1, padding: '14px 0', background: role === 'member' ? '#E8362F' : 'transparent', border: '1.5px solid', borderColor: role === 'member' ? '#E8362F' : 'rgba(255,255,255,0.12)', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: role === 'member' ? '#EDE6D6' : 'rgba(237,230,214,0.3)', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.25s' }}>
@@ -243,6 +245,9 @@ export default function AuthPage() {
               <>{submitLabel()} {(role === 'creator' && mode === 'signup') || mode === 'signup' ? <ChevronRight size={13} /> : null}</>
             )}
           </button>
+          <p style={{ textAlign: 'center', marginTop: 14, fontSize: 11, color: 'rgba(155,160,172,0.55)', letterSpacing: '0.02em' }}>
+            Free to start. No card required. Watch on any screen.
+          </p>
         </form>
         )}
 
