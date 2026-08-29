@@ -129,9 +129,27 @@ body {
 .hero-push { animation: heroPush 7s linear forwards; }
 .hero-fade { transition: opacity 0.9s ease; }
 
+/* Landing cinematic motion — interaction/scroll-driven only (no looping). */
+@keyframes heroDraw {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.hero-draw-letter { display: inline-block; opacity: 0; }
+.hero-draw-letter.on { animation: heroDraw 0.35s ease forwards; }
+
+/* Riso grain — a brutalist texture overlay (authored, not stock). */
+.riso-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-push { animation: none !important; }
-  .hero-fade { transition: none; }
+  .hero-draw-letter { opacity: 1; }
+  .riso-grain { opacity: 0.08; }
 }
 
 *:focus-visible {
