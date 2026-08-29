@@ -28,6 +28,7 @@ item 3 under Project Memory in `AGENTS.md`.
 
 ## Current Focus & Next Step
 
+- 2026-08-29 — **Watchlist migrated to Profile** (`/impeccable shape`). Removed the standalone `/watchlist` page and its nav entry. The user's saved films now live exclusively in the Profile "My List" section, redesigned with bracket-cards (`Link` + `ah-bracket-card`) and design tokens (`token`/`font` from `@/lib/tokens`). Desktop nav is now: Home · Discover · Search · The First Draft. `docs/DESIGN.md` and `AGENTS.md` updated. `npx tsc --noEmit` clean, `next build` clean.
 **Phase 5 complete**: Implemented 6-stage budget-aware transcode pipeline with CMAF packaging, dual manifests (HLS+DASH), and zero-downtime promotion. All core modules are written (Stage 0-5), worker refactored for stage routing, UI updated for new statuses.
 
 **Next step**: 

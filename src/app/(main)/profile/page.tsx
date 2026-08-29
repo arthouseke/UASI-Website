@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Play, X, CreditCard, User, Camera, XCircle, Loader, Film as FilmIcon } from 'lucide-react';
 import { useWindowWidth } from '@/lib/data';
 import { getAllFilms } from '@/lib/films';
+import { font, token } from '@/lib/tokens';
 import type { Film } from '@/lib/allFilms';
 import type { Database } from '@/lib/supabase/types';
 import { createClient } from '@/lib/supabase/client';
@@ -342,47 +343,39 @@ export default function ProfilePage() {
             alignItems: 'start',
           }}>
             <div style={{
-              background: '1161616',
-              border: '1px solid rgba(155,160,172,0.06)',
+              background: token.surface,
+              border: `1px solid ${token.line}`,
               padding: isMobile ? 20 : 28,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                <div style={{ width: 3, height: 22, background: SMOKE }} />
-                <span style={{ fontSize: 11, letterSpacing: '0.16em', color: SMOKE, textTransform: 'uppercase', fontWeight: 700 }}>My List</span>
-                <span style={{ fontSize: 10, color: '19BA0AC', marginLeft: 'auto' }}>{watchlistFilms.length} films</span>
+                <div style={{ width: 3, height: 22, background: token.muted }} />
+                <span style={{ fontSize: 11, letterSpacing: '0.16em', color: token.muted, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body }}>My List</span>
+                <span style={{ fontSize: 10, color: token.muted, fontFamily: font.mono, marginLeft: 'auto' }}>{watchlistFilms.length} films</span>
               </div>
               {watchlistFilms.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '19BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>Your watchlist is empty. Tap the + icon on any film to save it here.</div>
+                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: token.muted, fontFamily: font.body }}>Your watchlist is empty. Tap the + icon on any film to save it here.</div>
               ) : (
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 90 : 110}px, 1fr))`,
-                gap: '10px 8px',
+                gap: 14,
               }}>
-                {watchlistFilms.map((film, i) => (
-                  <div key={film.id}
-                    onClick={() => goToFilm(film)} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && goToFilm(film)}
-                    onMouseEnter={() => setHoveredWL(i)}
-                    onMouseLeave={() => setHoveredWL(null)}
-                    style={{ cursor: 'pointer', transition: 'transform 0.2s, opacity 0.2s', transform: hoveredWL === i ? 'translateY(-4px)' : 'none', opacity: hoveredWL !== null && hoveredWL !== i ? 0.4 : 1 }}>
-                    <div style={{ position: 'relative', width: '100%', aspectRatio: '2/3', borderRadius: 2, overflow: 'hidden', border: hoveredWL === i ? '1px solid rgba(155,160,172,0.4)' : '1px solid rgba(255,255,255,0.05)', boxShadow: hoveredWL === i ? '0 8px 24px rgba(0,0,0,0.6)' : '0 2px 6px rgba(0,0,0,0.3)', transition: 'all 0.2s' }}>
-                      <img src={film.portrait} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                      {hoveredWL === i && (
-                        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                          <button style={{ width: 32, height: 32, borderRadius: '50%', background: '1E8362F', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Play size={12} fill="1050505" color="1050505" />
-                          </button>
-                          <button style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(155,160,172,0.3)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <X size={12} color="1EDE6D6" />
-                          </button>
-                        </div>
-                      )}
+                {watchlistFilms.map(film => (
+                  <Link
+                    key={film.id}
+                    href={`/film/${film.id}`}
+                    className="ah-bracket-card"
+                    aria-label={`${film.title} (${film.year})`}
+                    style={{ textDecoration: 'none', display: 'block' }}
+                  >
+                    <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', background: token.bg, border: `1px solid ${token.hairline}` }}>
+                      <img src={film.portrait} alt={film.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </div>
-                    <div style={{ marginTop: 6, paddingLeft: 1 }}>
-                      <div style={{ fontSize: 10, color: '19BA0AC', fontWeight: 600, lineHeight: 1.3 }}>{film.title}</div>
-                      <div style={{ fontSize: 9, color: '19BA0AC', marginTop: 1 }}>{film.year}</div>
+                    <div style={{ marginTop: 6 }}>
+                      <div style={{ fontFamily: font.display, fontWeight: 700, fontSize: 10.5, textTransform: 'uppercase', color: token.text, lineHeight: 1.2 }}>{film.title}</div>
+                      <div style={{ fontFamily: font.mono, fontSize: 9, color: token.muted, marginTop: 3 }}>{film.year}</div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
               )}

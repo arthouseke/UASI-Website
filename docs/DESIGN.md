@@ -127,7 +127,8 @@ weight, or spacing — not with a new use of that color.
 
 - Minimal, persistent, text-led. No oversized icons. Desktop nav is plain
   text labels (no icons, no index numbers): Home · Discover · Search ·
-  Watchlist · The First Draft.
+  Watchlist has moved to the Profile page (My List). Desktop nav:
+  Home · Discover · Search · The First Draft.
 - Active state: thin Blue underline. No other idle animation or highlight.
 - Home (the returning-member dashboard) is the first item and the wordmark
   also links there.

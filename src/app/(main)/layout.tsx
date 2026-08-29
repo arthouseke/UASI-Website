@@ -3,7 +3,7 @@
 import { useState, useEffect, ReactNode, cloneElement } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Compass, Search as SearchIcon, Bookmark, FileText, Film, User, LogOut, Menu, X, Home as HomeIcon } from 'lucide-react';
+import { Compass, Search as SearchIcon, FileText, Film, User, LogOut, Menu, X, Home as HomeIcon } from 'lucide-react';
 import Wordmark from '@/components/Wordmark';
 import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
@@ -13,7 +13,6 @@ const NAV_ITEMS: { href: string; label: string; icon: ReactNode }[] = [
   { href: '/dashboard', label: 'Home', icon: <HomeIcon size={16} /> },
   { href: '/browse', label: 'Discover', icon: <Compass size={16} /> },
   { href: '/search', label: 'Search', icon: <SearchIcon size={16} /> },
-  { href: '/watchlist', label: 'Watchlist', icon: <Bookmark size={16} /> },
 ];
 
 export default function MainLayout({ children }: { children: ReactNode }) {
