@@ -1,18 +1,21 @@
 'use client';
 
 import React from 'react';
+import { control, font, token } from '@/lib/tokens';
 
-// Shared visual tokens for wizard steps — matches the rest of the app.
+// Shared visual tokens for wizard steps — now sourced from the one token system.
+// These re-exported aliases keep existing wizard imports working; new code
+// should consume `@/lib/tokens` directly.
 
-export const ACCENT = '#E8362F';
-export const TEXT = '#EDE6D6';
-export const MUTED = 'rgba(237,230,214,0.35)';
-export const BORDER = 'rgba(255,255,255,0.09)';
-export const PANEL = '#1a1a1a';
+export const ACCENT = token.accent;
+export const TEXT = token.text;
+export const MUTED = token.muted;
+export const BORDER = control.fieldBorder;
+export const PANEL = token.surface;
 
 export const card: React.CSSProperties = {
-  background: '#1a1a1a',
-  border: `1px solid ${BORDER}`,
+  background: token.surface,
+  border: `1px solid ${control.chrome}`,
   borderRadius: 2,
   padding: 24,
   marginBottom: 20,
@@ -43,17 +46,19 @@ export const lbl: React.CSSProperties = {
   fontWeight: 600,
 };
 
+// The auth-island field baseline — the one treatment for every wizard input.
 export const inp: React.CSSProperties = {
   width: '100%',
-  padding: '10px 12px',
-  background: 'rgba(255,255,255,0.04)',
-  border: `1px solid ${BORDER}`,
+  padding: '13px 14px',
+  background: control.fieldBg,
+  border: `1px solid ${control.fieldBorder}`,
   color: TEXT,
-  fontSize: 13,
-  fontFamily: "'Hanken Grotesk', sans-serif",
-  
+  fontSize: 14,
+  fontFamily: font.body,
   borderRadius: 2,
   boxSizing: 'border-box',
+  outline: 'none',
+  transition: 'border 0.15s ease, background 0.15s ease',
 };
 
 export const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 };

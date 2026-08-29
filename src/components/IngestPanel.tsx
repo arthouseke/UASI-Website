@@ -163,7 +163,7 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
           const isActive = i === currentIdx && !done && !failed;
           const reached = done ? true : i <= currentIdx;
           return (
-            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#EDE6D6' : 'rgba(237,230,214,0.3)', background: isActive ? 'rgba(45,95,232,0.18)' : reached && s === 'done' ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(45,95,232,0.4)' : reached ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}` }}>
+            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#EDE6D6' : 'rgba(237,230,214,0.3)', background: isActive ? 'rgba(45,95,232,0.18)' : reached && s === 'done' ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(45,95,232,0.4)' : reached ? 'rgba(155,160,172,0.3)' : 'rgba(155,160,172,0.06)'}` }}>
               {s === 'done' && done ? <Check size={11} color="#2D5FE8" /> : null}
               {STEP_LABEL[s]}
             </div>
@@ -235,7 +235,7 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
                 </thead>
                 <tbody>
                   {rungs.map((r: any, i: number) => (
-                    <tr key={i} style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+                    <tr key={i} style={{ borderTop: '1px solid rgba(155,160,172,0.06)' }}>
                       <td style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 6, color: '#EDE6D6', fontWeight: 600 }}>
                         <Layers size={12} color={accent} /> {r.h}p <span style={{ color: '#E8362F', fontSize: 10, fontWeight: 700 }}>{resLabel(r.h)}</span>
                       </td>

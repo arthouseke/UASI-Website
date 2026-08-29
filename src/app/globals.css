@@ -178,6 +178,8 @@ body {
 .ah-bracket-card:hover::after, .ah-bracket-card:focus-visible::after,
 .ah-bracket-card:focus-within::after, .ah-bracket-card:active::after { opacity: 1; }
 
+/* Force all native <select> dropdown options to dark — prevents white-on-white in Chrome/Edge. */
+select option, select optgroup { background: #050505; color: #EDE6D6; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(232,54,47,0.4); border-radius: 3px; }

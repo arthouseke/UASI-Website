@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { FilmDraftApi, DistributionState } from './useFilmDraft';
 import { card, cardTitle, cardHint, grid, inp, lbl, Field, ACCENT } from './wizardStyles';
+import { TagInput } from '@/components/ui/TagInput';
 
 const MODELS: { key: DistributionState['model']; title: string; desc: string; availability: string }[] = [
   { key: 'free', title: 'Free', desc: 'Available to every member of Arthouse, immediately.', availability: 'free' },
@@ -25,7 +25,7 @@ export function DistributionCard({ selected, onSelect, children }: { selected: b
       style={{
         textAlign: 'left', padding: '16px 18px', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif",
         background: selected ? 'rgba(45,95,232,0.12)' : 'rgba(255,255,255,0.02)',
-        border: `1px solid ${selected ? ACCENT : 'rgba(255,255,255,0.09)'}`,
+        border: `1px solid ${selected ? ACCENT : 'rgba(155,160,172,0.3)'}`,
         borderRadius: 2, color: '#EDE6D6', display: 'flex', flexDirection: 'column', gap: 8,
       }}
     >
@@ -37,19 +37,6 @@ export function DistributionCard({ selected, onSelect, children }: { selected: b
 export default function DistributionStep({ w }: { w: FilmDraftApi }) {
   const dist = w.distribution;
   const set = (patch: Partial<DistributionState>) => w.setDistributionPatch(patch);
-  const [countryInput, setCountryInput] = useState('');
-
-  const addCountry = (name: string) => {
-    const clean = name.trim();
-    if (clean && !dist.countries.includes(clean)) {
-      set({ countries: [...dist.countries, clean] });
-    }
-    setCountryInput('');
-  };
-
-  const removeCountry = (name: string) => {
-    set({ countries: dist.countries.filter(c => c !== name) });
-  };
 
   const addCommon = (name: string) => {
     if (!dist.countries.includes(name)) set({ countries: [...dist.countries, name] });
@@ -91,34 +78,18 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
       )}
 
       <div style={{ marginTop: 28 }}>
-        <label style={lbl}>Countries of distribution</label>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-          <input
-            type="text"
-            value={countryInput}
-            onChange={(e) => setCountryInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCountry(countryInput); } }}
-            placeholder="Type a country and press Enter"
-            style={{ ...inp, flex: 1 }}
-          />
-          <button onClick={() => addCountry(countryInput)} style={{ padding: '10px 18px', background: ACCENT, border: 'none', color: '#EDE6D6', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', borderRadius: 2 }}>Add</button>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+        <TagInput
+          label="Countries of distribution"
+          value={dist.countries}
+          onChange={(v) => set({ countries: v })}
+          placeholder="Type a country and press Enter — comma-separated works too"
+          hint={dist.countries.length === 0 ? 'Worldwide, unless you list specific countries below.' : undefined}
+        />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
           {COMMON_COUNTRIES.filter(c => !dist.countries.includes(c)).slice(0, 12).map(c => (
-            <button key={c} onClick={() => addCommon(c)} style={{ padding: '4px 10px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)', color: 'rgba(237,230,214,0.55)', cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", borderRadius: 999 }}>+ {c}</button>
+            <button key={c} onClick={() => addCommon(c)} style={{ padding: '4px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: 'rgba(237,230,214,0.6)', cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", borderRadius: 999 }}>+ {c}</button>
           ))}
         </div>
-        {dist.countries.length === 0 ? (
-          <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.3)' }}>Worldwide, unless you list specific countries above.</div>
-        ) : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {dist.countries.map(c => (
-              <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', background: 'rgba(155,160,172,0.12)', border: `1px solid ${ACCENT}`, borderRadius: 999, fontSize: 10, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700, color: '#EDE6D6' }}>
-                {c} <button onClick={() => removeCountry(c)} style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.9)', cursor: 'pointer', padding: 0, display: 'flex' }}><X size={10} /></button>
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
       {dist.model !== 'premiere' && (

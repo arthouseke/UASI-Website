@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { inp } from './wizardStyles';
 
 export interface PersonOption {
   id: number;
@@ -58,11 +59,7 @@ export default function PeoplePicker({ value, onChange, onPick, placeholder = 'S
           search(e.target.value);
         }}
         onFocus={() => setOpen(true)}
-        style={{
-          width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13,
-          fontFamily: "'Hanken Grotesk', sans-serif",  borderRadius: 2, boxSizing: 'border-box',
-        }}
+        style={inp}
       />
       {open && (value.trim().length >= 2) && options.length > 0 && (
         <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, zIndex: 30, maxHeight: 220, overflowY: 'auto', boxShadow: '0 12px 32px rgba(0,0,0,0.5)' }}>

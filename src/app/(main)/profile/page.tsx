@@ -21,8 +21,8 @@ const SMOKE = '#9BA0AC';
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 12px',
-  background: 'rgba(255,255,255,0.04)',
-  border: '1px solid rgba(255,255,255,0.08)',
+  background: 'rgba(155,160,172,0.06)',
+  border: '1px solid rgba(155,160,172,0.3)',
   color: '#EDE6D6', fontSize: 13,
   fontFamily: "'Hanken Grotesk', sans-serif",
  boxSizing: 'border-box',
@@ -372,7 +372,7 @@ export default function ProfilePage() {
                           <button style={{ width: 32, height: 32, borderRadius: '50%', background: '1E8362F', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <Play size={12} fill="1050505" color="1050505" />
                           </button>
-                          <button style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <button style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(155,160,172,0.3)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <X size={12} color="1EDE6D6" />
                           </button>
                         </div>
@@ -433,7 +433,7 @@ export default function ProfilePage() {
                         <span>{dateStr}</span>
                       </div>
                       <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ flex: 1, maxWidth: 120, height: 2, background: 'rgba(255,255,255,0.08)' }}>
+                        <div style={{ flex: 1, maxWidth: 120, height: 2, background: 'rgba(155,160,172,0.3)' }}>
                           <div style={{ width: `${film.progress}%`, height: '100%', background: SMOKE }} />
                         </div>
                         <span style={{ fontSize: 9, color: 'rgba(155,160,172,0.6)' }}>{film.progress}%</span>
@@ -484,10 +484,10 @@ export default function ProfilePage() {
                 <span style={{ fontSize: 10, color: '19BA0AC', marginLeft: 'auto' }}>Drag to adjust · Scroll to zoom</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <span style={{ fontSize: 10, color: '19BA0AC' }}>Zoom</span>
+                <span style={{ fontSize: 10, color: SMOKE }}>Zoom</span>
                 <input type="range" min={1} max={3} step={0.05} value={zoom}
                   onChange={e => setZoom(Number(e.target.value))}
-                  style={{ flex: 1, height: 3, accentColor: '1E8362F', cursor: 'pointer' }} />
+                  style={{ flex: 1, height: 3, accentColor: '#E8362F', cursor: 'pointer' }} />
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={cancelCrop}

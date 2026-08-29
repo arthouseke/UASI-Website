@@ -67,3 +67,30 @@ export const font = {
 
 export const space = { sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const radius = { sharp: 2, pill: 999 } as const;
+
+/**
+ * Shared interactive-control tokens — the "auth island" field baseline.
+ * One treatment for every input, textarea, select, slider, checkbox, etc.
+ */
+export const control = {
+  /** Field fill on raised/void surfaces. */
+  fieldBg: "rgba(155,160,172,0.06)",
+  /** Field border at rest. */
+  fieldBorder: "rgba(155,160,172,0.3)",
+  /** Field border on focus (Protest Blue — the global focus color). */
+  fieldBorderFocus: palette.protest,
+  /** Placeholder + faint helper text. */
+  placeholder: "rgba(237,230,214,0.35)",
+  /** Helper text. */
+  helper: "rgba(237,230,214,0.45)",
+  /** Error voice (kept as the system's error ramp). */
+  danger: "#E05555",
+  dangerBg: "rgba(224,85,85,0.08)",
+  dangerBorder: "rgba(224,85,85,0.2)",
+  /** Track / rail fills. */
+  track: "rgba(255,255,255,0.1)",
+  /** On-state fill (switches, sliders, progress). */
+  on: palette.riso,
+  /** Control chrome. */
+  chrome: "rgba(255,255,255,0.1)",
+} as const;

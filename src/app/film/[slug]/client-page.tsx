@@ -132,9 +132,9 @@ export default function FilmDetailClient() {
         <div style={{ position: 'absolute', left: isMobile ? 16 : 24, right: isMobile ? 16 : 24, top: 16, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Wordmark size={18} />
           <button onClick={() => router.back()}
-            style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.7)', padding: '8px 14px', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Hanken Grotesk', sans-serif" }}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(155,160,172,0.3)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.7)', padding: '8px 14px', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Hanken Grotesk', sans-serif" }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(237,230,214,0.2)'; e.currentTarget.style.color = '#EDE6D6'; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(237,230,214,0.7)'; }}>
+            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; e.currentTarget.style.color = 'rgba(237,230,214,0.7)'; }}>
             <ArrowLeft size={13} /> Back
           </button>
         </div>
@@ -213,11 +213,11 @@ export default function FilmDetailClient() {
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
                 <button onClick={() => shiftSuggested(-1)}
-                  style={{ width: 36, height: 36, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(237,230,214,0.6)' }}>
+                  style={{ width: 36, height: 36, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(237,230,214,0.6)' }}>
                   <ChevronLeft size={16} />
                 </button>
                 <button onClick={() => shiftSuggested(1)}
-                  style={{ width: 36, height: 36, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(237,230,214,0.6)' }}>
+                  style={{ width: 36, height: 36, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(237,230,214,0.6)' }}>
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -235,9 +235,9 @@ export default function FilmDetailClient() {
 
             {trailerUrl && (
               <button onClick={() => openPlayer(trailerUrl, `${film.title} — Official Trailer`)}
-                style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 560, marginBottom: 24, padding: 0, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: 2, cursor: 'pointer', textAlign: 'left', transition: 'border-color 0.2s' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 560, marginBottom: 24, padding: 0, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(155,160,172,0.3)', borderRadius: 2, cursor: 'pointer', textAlign: 'left', transition: 'border-color 0.2s' }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(45,95,232,0.6)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.09)'; }}>
+                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}>
                 <div style={{ width: 100, height: 56, background: 'linear-gradient(135deg, #E8362F, #8a0021)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Play size={20} fill="#EDE6D6" color="#EDE6D6" />
                 </div>

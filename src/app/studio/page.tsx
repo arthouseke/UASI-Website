@@ -167,9 +167,9 @@ function DashboardView({ films, onNavigate, onFilmSelect }: { films: CreatorFilm
           const Icon = a.icon;
           return (
             <button key={a.id} onClick={() => onNavigate(a.id)}
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', padding: '24px 20px', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", textAlign: 'left', transition: 'background 0.2s, border 0.2s', display: 'flex', flexDirection: 'column', gap: 10, ...CLIP }}
+              style={{ background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', padding: '24px 20px', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", textAlign: 'left', transition: 'background 0.2s, border 0.2s', display: 'flex', flexDirection: 'column', gap: 10, ...CLIP }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(45,95,232,0.08)'; e.currentTarget.style.border = '1px solid rgba(45,95,232,0.3)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.border = '1px solid rgba(255,255,255,0.08)'; }}>
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(155,160,172,0.06)'; e.currentTarget.style.border = '1px solid rgba(155,160,172,0.3)'; }}>
               <Icon size={20} color="#E8362F" />
               <div style={{ fontSize: 13, fontWeight: 700, color: '#EDE6D6', letterSpacing: '0.04em' }}>{a.label}</div>
               <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.4)', lineHeight: 1.4 }}>{a.desc}</div>
@@ -282,7 +282,7 @@ function DashboardView({ films, onNavigate, onFilmSelect }: { films: CreatorFilm
       </div>
 
       <SectionHeader label="Recent Films" />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
         {films.length === 0 ? (
           <div style={{ padding: '28px 20px', background: '#1a1a1a', textAlign: 'center', fontSize: 12, color: 'rgba(237,230,214,0.5)' }}>
             No films yet &mdash; upload your first film to see it here.
@@ -343,7 +343,7 @@ function FilmsView({ films, onUploadClick, onFilmSelect }: { films: CreatorFilm[
         </button>
       </div>
       {films.length === 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
           <div style={{ padding: '48px 24px', background: '#1a1a1a', textAlign: 'center' }}>
             <div style={{ fontSize: 13, color: '#9BA0AC', marginBottom: 6 }}>No films yet. Upload your first film to get started.</div>
             <button onClick={onUploadClick} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: '#E8362F', border: '1px solid #E8362F', color: '#050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", ...CLIP }}>
@@ -354,13 +354,13 @@ function FilmsView({ films, onUploadClick, onFilmSelect }: { films: CreatorFilm[
       ) : (
         <>
           <div style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', padding: '8px 14px', flex: 1, maxWidth: 360 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', padding: '8px 14px', flex: 1, maxWidth: 360 }}>
               <Search size={14} color="rgba(237,230,214,0.4)" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search films..." style={{ background: 'none', border: 'none',  color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif", width: '100%' }} />
             </div>
             <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.3)' }}>{filtered.length} of {films.length}</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
             {filtered.map((film, i) => (
               <div key={film.id}>
                 <div onClick={() => onFilmSelect?.(film)}
@@ -435,7 +435,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
         <ArrowLeft size={13} /> Back
       </button>
       <div style={{ display: 'flex', gap: 24, marginBottom: 28 }}>
-        <div style={{ width: 72, height: 100, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ width: 72, height: 100, overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(155,160,172,0.3)' }}>
           <img src={film.poster} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         </div>
         <div style={{ flex: 1 }}>
@@ -447,7 +447,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <StatusBadge status={film.status} />
             <select value={film.visibility} onChange={e => onVisibilityChange(film.id, e.target.value as FilmVisibility)}
-              style={{ padding: '4px 8px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#EDE6D6', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", cursor: 'pointer',  }}>
+              style={{ padding: '4px 8px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", cursor: 'pointer' }}>
               <option value="public" style={{ color: '#050505' }}>Public</option>
               <option value="private" style={{ color: '#050505' }}>Private</option>
               <option value="unlisted" style={{ color: '#050505' }}>Unlisted</option>
@@ -516,7 +516,7 @@ function FilmDetailView({ film, onBack, onFilmUpdate, onFilmSaved, onVisibilityC
           )}
           {appealMode === 'message' && (
             <div style={{ marginTop: 12 }}>
-              <textarea value={appealMessage} onChange={e => setAppealMessage(e.target.value)} placeholder="Write your appeal message explaining why this decision should be reconsidered..." rows={3} style={{ width: '100%', padding: '10px 14px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#EDE6D6', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical', lineHeight: 1.5, marginBottom: 8 }} />
+              <textarea value={appealMessage} onChange={e => setAppealMessage(e.target.value)} placeholder="Write your appeal message explaining why this decision should be reconsidered..." rows={3} style={{ width: '100%', padding: '10px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical', lineHeight: 1.5, marginBottom: 8 }} />
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => { if (appealMessage.trim()) { onFilmUpdate?.(film.id, { appeal: { type: 'message', message: appealMessage, status: 'pending' } as any }); setAppealMode(null); } }} style={{ padding: '8px 16px', background: '#E8362F', border: '1px solid #E8362F', color: '#050505', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", ...CLIP }}>Submit Appeal</button>
                 <button onClick={() => setAppealMode(null)} style={{ padding: '8px 16px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(237,230,214,0.5)', fontSize: 11, cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>Cancel</button>
@@ -671,7 +671,7 @@ function AnalyticsView({ onFilmSelect }: { onFilmSelect?: (f: CreatorFilm) => vo
             <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600 }}>Audience Retention</span>
           </div>
           <select value={selectedFilmId ?? undefined} onChange={e => setSelectedFilmId(Number(e.target.value))}
-            style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#EDE6D6', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif",  cursor: 'pointer', marginBottom: 20 }}>
+            style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif",  cursor: 'pointer', marginBottom: 20 }}>
             {FILM_RETENTION.map(r => <option key={r.filmId} value={r.filmId} style={{ color: '#050505' }}>{r.filmTitle}</option>)}
           </select>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 100, paddingTop: 8 }}>
@@ -861,18 +861,18 @@ function SettingsView() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 480 }}>
         <div>
           <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Display Name</label>
-          <input type="text" defaultValue="Jordan Blake" style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+          <input type="text" defaultValue="Jordan Blake" style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
         </div>
         <div>
           <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Payout Method</label>
-          <select style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }}>
+          <select style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }}>
             <option>M-Pesa (254712345678)</option>
             <option>Bank Transfer</option>
           </select>
         </div>
         <div>
           <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Bio</label>
-          <textarea rows={3} defaultValue="Independent filmmaker based in Nairobi." style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
+          <textarea rows={3} defaultValue="Independent filmmaker based in Nairobi." style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
         </div>
         <button style={{ padding: '10px 24px', background: '#E8362F', border: '1px solid #E8362F', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#050505', textTransform: 'uppercase', alignSelf: 'flex-start' }}>
           Save Settings
@@ -1014,9 +1014,9 @@ export default function CreatorPage() {
           })}
         </div>
         <div style={{ padding: '20px 28px 28px', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-          <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '11px 16px', textDecoration: 'none', border: '1px solid rgba(255,255,255,0.08)', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 500, color: 'rgba(237,230,214,0.5)', textAlign: 'left', transition: 'all 0.15s' }}
+          <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '11px 16px', textDecoration: 'none', border: '1px solid rgba(155,160,172,0.3)', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 500, color: 'rgba(237,230,214,0.5)', textAlign: 'left', transition: 'all 0.15s' }}
             onMouseEnter={e => { e.currentTarget.style.color = '#EDE6D6'; e.currentTarget.style.borderColor = 'rgba(45,95,232,0.35)'; }}
-            onMouseLeave={e => { e.currentTarget.style.color = 'rgba(237,230,214,0.5)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}>
+            onMouseLeave={e => { e.currentTarget.style.color = 'rgba(237,230,214,0.5)'; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}>
             <ArrowLeftFromLine size={14} />
             Back to Arthouse
           </Link>

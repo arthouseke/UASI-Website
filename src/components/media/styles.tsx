@@ -6,7 +6,7 @@
 export const ACCENT = '#E8362F';
 export const TEXT = '#EDE6D6';
 export const MUTED = 'rgba(237,230,214,0.35)';
-export const BORDER = 'rgba(255,255,255,0.09)';
+export const BORDER = 'rgba(155,160,172,0.3)';
 export const PANEL = '#1a1a1a';
 
 export const CLIP: React.CSSProperties = { clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' };
@@ -17,7 +17,7 @@ export const lbl: React.CSSProperties = {
 };
 
 export const inp: React.CSSProperties = {
-  width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)',
+  width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)',
   border: `1px solid ${BORDER}`, color: TEXT, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif", 
 };
 
@@ -36,7 +36,7 @@ export const ghostBtn: React.CSSProperties = {
 
 export const smallBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 5,
-  background: 'rgba(255,255,255,0.04)', border: `1px solid ${BORDER}`,
+  background: 'rgba(155,160,172,0.06)', border: `1px solid ${BORDER}`,
   color: 'rgba(237,230,214,0.7)', padding: '6px 10px', fontSize: 9,
   fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, letterSpacing: '0.08em',
   textTransform: 'uppercase', cursor: 'pointer', borderRadius: 2,

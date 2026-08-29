@@ -15,7 +15,7 @@ function ChipGroup({ options, selected, onChange }: { options: string[]; selecte
         const active = selected.includes(opt);
         return (
           <button key={opt} onClick={() => onChange(active ? selected.filter(s => s !== opt) : [...selected, opt])}
-            style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.04em', background: active ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.04)', border: active ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.08)', color: active ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>{opt}</button>
+            style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.04em', background: active ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.06)', border: active ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(155,160,172,0.3)', color: active ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>{opt}</button>
         );
       })}
     </div>
@@ -27,12 +27,12 @@ function SingleSelect({ label, options, value, onChange }: { label: string; opti
     <div>
       <div style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.25)', textTransform: 'uppercase', fontWeight: 500, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 8 }}>{label}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <button onClick={() => onChange('')} style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", background: !value ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.04)', border: !value ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.08)', color: !value ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>Any</button>
+        <button onClick={() => onChange('')} style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", background: !value ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.06)', border: !value ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(155,160,172,0.3)', color: !value ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>Any</button>
         {options.map(opt => {
           const active = value === opt.value;
           return (
             <button key={opt.value} onClick={() => onChange(opt.value)}
-              style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", background: active ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.04)', border: active ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(255,255,255,0.08)', color: active ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>{opt.label}</button>
+              style={{ padding: '5px 10px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", background: active ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.06)', border: active ? '1px solid rgba(45,95,232,0.3)' : '1px solid rgba(155,160,172,0.3)', color: active ? '#EDE6D6' : 'rgba(237,230,214,0.5)', cursor: 'pointer' }}>{opt.label}</button>
           );
         })}
       </div>
@@ -131,7 +131,7 @@ function SearchPageInner() {
       <div style={{ position: 'relative', marginBottom: 28 }}>
         <Search size={14} color="rgba(237,230,214,0.3)" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
         <input type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search films, directors, movements, themes..."
-          style={{ width: '100%', padding: '12px 14px 12px 40px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+          style={{ width: '100%', padding: '12px 14px 12px 40px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
         {query && (
           <button onClick={() => setQuery('')} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
             <X size={14} color="rgba(237,230,214,0.4)" />

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, Check, ChevronRight, Upload, Film, User, FileText } from 'lucide-react';
 import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
+import { Checkbox } from '@/components/ui/Selection';
 
 const STEPS = [
   { label: 'About You', icon: <User size={16} /> },
@@ -95,17 +96,17 @@ export default function BecomeACreatorPage() {
               <div>
                 <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Full Name</label>
                 <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your full name"
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
               </div>
               <div>
                 <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Email</label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com"
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
               </div>
               <div>
                 <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Bio</label>
                 <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} placeholder="Tell us about yourself as a filmmaker..."
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
               </div>
             </div>
           </div>
@@ -118,7 +119,7 @@ export default function BecomeACreatorPage() {
               <div>
                 <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Portfolio Link</label>
                 <input type="url" value={portfolioLink} onChange={e => setPortfolioLink(e.target.value)} placeholder="https://vimeo.com/your-portfolio"
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
               </div>
               <div style={{ border: '2px dashed rgba(155,160,172,0.25)', padding: '40px 24px', textAlign: 'center' }}>
                 <Upload size={24} color="rgba(155,160,172,0.5)" style={{ marginBottom: 8 }} />
@@ -136,7 +137,7 @@ export default function BecomeACreatorPage() {
               <div>
                 <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Why do you want to join Arthouse?</label>
                 <textarea value={statement} onChange={e => setStatement(e.target.value)} rows={6} placeholder="Tell us about your vision, your influences, and what kind of films you make..."
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
+                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
               </div>
             </div>
           </div>
@@ -159,7 +160,7 @@ export default function BecomeACreatorPage() {
               ))}
             </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>
-              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ accentColor: '#E8362F' }} />
+              <Checkbox checked={agreed} onChange={setAgreed} />
               I confirm that all information provided is accurate and that I have the rights to any work I submit.
             </label>
           </div>
