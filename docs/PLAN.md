@@ -29,6 +29,9 @@ item 3 under Project Memory in `AGENTS.md`.
 ## Current Focus & Next Step
 
 - 2026-08-29 — **Watchlist migrated to Profile** (`/impeccable shape`). Removed the standalone `/watchlist` page and its nav entry. The user's saved films now live exclusively in the Profile "My List" section, redesigned with bracket-cards (`Link` + `ah-bracket-card`) and design tokens (`token`/`font` from `@/lib/tokens`). Desktop nav is now: Home · Discover · Search · The First Draft. `docs/DESIGN.md` and `AGENTS.md` updated. `npx tsc --noEmit` clean, `next build` clean.
+- 2026-08-29 — **The First Draft — Broadsheet Redesign** (`/impeccable`). Complete visual overhaul of `/first-draft` from white/corporate newsletter to a newspaper-broadsheet + Swiss Brutalist aesthetic: full-bleed masthead (Syne 800, black rules, issue/date line), featured story above the fold, 3-column article grid, tear-off newsletter strip, and halftone-dot + grain texture overlay. Reader view redesigned with dark hero overlay, mono-dateline meta bar, and narrow Hanken body column. All hardcoded `#HEX` values replaced with design tokens (`token`/`font`/`alpha` from `@/lib/tokens`). Added `.newsprint-dots`, `.rough-rule`, and `.perf-line` utility classes to `globals.css`.
+- 2026-08-29 — **The First Draft — search + back-link** (`/impeccable`). Added a live client-side article search (title, subtitle, author, type, body) with a search input field in the masthead area; added a `<Link href="/">` "← Streaming" back-to-streaming link in both the masthead header and the reader-view sticky bar; removed the unused `onHome` window.location redirect. Confirmed the admin article editor does not yet exist (only the `articles` table + RLS in 00007); noted it for a future admin pass.
+- 2026-08-29 — **Seed migration fixed.** Removed the hardcoded `INSERT INTO articles (...)` seed block from `supabase/migrations/00008_landing_editorial.sql`. This was causing deleted articles to resurrect every time migrations were re-applied. The `landing_config` seed is still present. `npx tsc --noEmit` clean, `next build` clean (36 routes).
 **Phase 5 complete**: Implemented 6-stage budget-aware transcode pipeline with CMAF packaging, dual manifests (HLS+DASH), and zero-downtime promotion. All core modules are written (Stage 0-5), worker refactored for stage routing, UI updated for new statuses.
 
 **Next step**: 
@@ -36,6 +39,7 @@ item 3 under Project Memory in `AGENTS.md`.
 2. Restart transcode worker (`npm run worker`)
 3. Test short clip ingest through new pipeline
 4. Test real 16min film once user provides source path
+5. **Future:** Build admin article editor (table + RLS exist in 00007; no create/edit/delete UI yet)
 
 **Implementation complete**:
 - ✅ Migration 00026 (storage_budget table, extended film_assets/transcode_jobs columns)
