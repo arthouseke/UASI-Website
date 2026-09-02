@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Clock, ArrowRight, Search } from 'lucide-react';
-import { useWindowWidth } from '@/lib/data';
+import { useBreakpoint } from '@/lib/data';
 import { token, font, alpha } from '@/lib/tokens';
+import Wordmark from '@/components/Wordmark';
 
 interface Article {
   id: number;
@@ -35,8 +36,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
   onBack: () => void;
   onArticleClick: (a: Article) => void;
 }) {
-  const w = useWindowWidth();
-  const isMobile = w < 768;
+  const { isMobile } = useBreakpoint();
   const [progress, setProgress] = useState(0);
 
   useEffect(() => { window.scrollTo(0, 0); }, [article.id]);
@@ -53,6 +53,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
 
   const related = articles.filter(a => a.id !== article.id && (a.type === article.type || a.issue === article.issue - 1)).slice(0, 3);
   const pad = isMobile ? 24 : 48;
+  const heroH = isMobile ? '50vh' : '60vh';
 
   return (
     <div style={{ minHeight: '100vh', background: token.paper, color: token.bg, fontFamily: font.body, position: 'relative' }}>
@@ -70,7 +71,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
           ARTHOUSE
         </Link>
       </div>
-      <div style={{ position: 'relative', height: isMobile ? '50vh' : '60vh', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', height: heroH, overflow: 'hidden' }}>
         <img src={article.hero} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.22)' }} />
         <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(to top, ${alpha(token.bg, 0.7)} 0%, transparent 50%)` }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: `0 ${pad}px ${isMobile ? 32 : 48}px`, maxWidth: 960 }}>
@@ -134,9 +135,8 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
   );
 }
 export default function FirstDraftPage() {
-  const w = useWindowWidth();
-  const isMobile = w < 768;
-  const pad = isMobile ? 24 : 48;
+  const { isMobile, isTablet } = useBreakpoint();
+  const pad = isMobile ? 24 : isTablet ? 36 : 48;
 
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [activeType, setActiveType] = useState<string | null>(null);
@@ -228,9 +228,7 @@ export default function FirstDraftPage() {
       {/* ─── Masthead ──────────────────────────────────────────────── */}
       <header style={{ padding: `${isMobile ? 48 : 64}px ${pad}px 0` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isMobile ? 20 : 28, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em' }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 6, color: token.bg, textDecoration: 'none', fontWeight: 600, textTransform: 'uppercase' }}>
-            <ArrowLeft size={12} /> Streaming
-          </Link>
+          <Wordmark color="#050505" size={14} href="/" style={{ marginBottom: 2 }} />
           <span style={{ color: alpha(token.bg, 0.35) }}>EDITORIAL DESK</span>
         </div>
         <div className="rough-rule" style={{ marginBottom: isMobile ? 20 : 28 }} />
@@ -240,7 +238,7 @@ export default function FirstDraftPage() {
           </div>
           <h1 style={{
             margin: 0, fontFamily: font.display, fontWeight: 800,
-            fontSize: isMobile ? 36 : 64, letterSpacing: '-0.03em',
+            fontSize: isMobile ? 36 : isTablet ? 52 : 64, letterSpacing: '-0.03em',
             lineHeight: 0.92, color: token.bg, textTransform: 'uppercase',
           }}>
             The First<br />Draft
@@ -327,7 +325,7 @@ export default function FirstDraftPage() {
           <>
             <div className="rough-rule" style={{ marginBottom: isMobile ? 28 : 36 }} />
             <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.14em", color: token.accent, marginBottom: 24 }}>MORE FROM THIS ISSUE</div>
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : (w < 1024 ? "repeat(2, 1fr)" : "repeat(3, 1fr)"), gap: isMobile ? 20 : 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : isTablet ? "repeat(2, 1fr)" : "repeat(3, 1fr)", gap: isMobile ? 20 : 24 }}>
               {grid.map(article => (
                 <div key={article.id} onClick={() => setSelectedArticle(article)} style={{ cursor: "pointer" }}>
                   <div style={{ width: "100%", height: isMobile ? 180 : 220, overflow: "hidden", border: `1px solid ${alpha(token.bg, 0.12)}`, borderBottom: "none" }}>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ALL_FILMS } from './allFilms';
+import { classifyBp, type Breakpoint } from './tokens';
 
 export const ICON_URL = '/assets/icons/WORDMARK.png';
 
@@ -33,4 +34,14 @@ export function useWindowWidth() {
     return () => window.removeEventListener('resize', h);
   }, []);
   return w;
+}
+
+/**
+ * Reactive breakpoint classification.
+ * Returns `{ isMobile, isTablet, isDesktop, bp }` updated on every resize.
+ * Use instead of raw `w < 768` magic numbers.
+ */
+export function useBreakpoint() {
+  const w = useWindowWidth();
+  return classifyBp(w);
 }

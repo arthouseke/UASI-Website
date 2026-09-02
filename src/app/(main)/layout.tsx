@@ -89,7 +89,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         ) : (
           <>
             <div style={{ justifySelf: 'start' }}>
-              <Wordmark size={20} />
+              <Wordmark size={18} />
             </div>
             <nav style={{ justifySelf: 'center', display: 'flex', gap: 2, alignItems: 'center' }}>
               {NAV_ITEMS.map((item) => {

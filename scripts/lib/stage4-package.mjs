@@ -1,6 +1,8 @@
 // Stage 4: CMAF Packaging (Shaka Packager)
 // Spec: Stage 4 (all sections)
-// Package video+audio into CMAF segments with HLS+DASH manifests
+// Package video+audio into CMAF segments with HLS+DASH manifests.
+// Output goes directly to the permanent path cmaf/<filmId>/<jobId>/.
+// Budget counter increments here once actual packaged bytes are known.
 
 import { spawn } from 'child_process';
 import { readdirSync, statSync } from 'fs';
@@ -10,7 +12,7 @@ import { incrementBudget } from './budget.mjs';
 
 /**
  * Run Stage 4: Package all rungs/tracks into CMAF with dual manifests
- * Spec: Stage 4 §4.4, 4.8
+ * Output: cmaf/<filmId>/<jobId>/ (permanent, no masters/)
  */
 export async function runStage4(supabase, job, workDir) {
   console.log(`[stage4] job ${job.id}: packaging CMAF`);
@@ -20,7 +22,7 @@ export async function runStage4(supabase, job, workDir) {
     const audioDir = join(workDir, 'audio');
     const cmafDir = join(workDir, 'cmaf');
 
-    // Build dynamic input list (spec 4.4)
+    // Build dynamic input list from intermediate files
     const inputs = [];
 
     // Video rungs
@@ -29,8 +31,8 @@ export async function runStage4(supabase, job, workDir) {
       const name = file.replace('.mp4', '');
       inputs.push(
         `in=${join(videoDir, file)},stream=video,` +
-        `init_segment=${join(cmafDir, 'video', name, 'init.mp4')},` +
-        `segment_template=${join(cmafDir, 'video', name, 'seg_$Number$.m4s')}`
+        `init_segment=${join(cmafDir, name, 'init.mp4')},` +
+        `segment_template=${join(cmafDir, name, 'seg_$Number$.m4s')}`
       );
     }
 
@@ -40,26 +42,26 @@ export async function runStage4(supabase, job, workDir) {
       const name = file.replace('_aac.mp4', '');
       inputs.push(
         `in=${join(audioDir, file)},stream=audio,` +
-        `init_segment=${join(cmafDir, 'audio', name, 'init.mp4')},` +
-        `segment_template=${join(cmafDir, 'audio', name, 'seg_$Number$.m4s')}`
+        `init_segment=${join(cmafDir, name, 'init.mp4')},` +
+        `segment_template=${join(cmafDir, name, 'seg_$Number$.m4s')}`
       );
     }
 
     console.log(`[stage4] packaging ${inputs.length} tracks...`);
 
-    // Run Shaka Packager (spec 4.4)
+    // Run Shaka Packager — dual HLS + DASH manifests, no standalone masters
     await runPackager([
       ...inputs,
       '--segment_duration', '4',
       '--hls_master_playlist_output', join(cmafDir, 'master.m3u8'),
-      '--mpd_output', join(cmafDir, 'manifest.mpd'),
+      '--mpd_output', join(cmafDir, 'master.mpd'),
     ]);
 
-    // Measure actual bytes (spec 4.8)
+    // Measure actual bytes
     const actualBytes = measureDir(cmafDir);
     console.log(`[stage4] packaged size: ${(actualBytes / 1e9).toFixed(2)}GB`);
 
-    // Budget validation (spec 4.8)
+    // Budget validation
     const { data: budget } = await supabase.from('storage_budget').select('used_bytes').eq('id', 1).single();
     const remaining = EFFECTIVE_CAP_BYTES - (budget?.used_bytes || 0);
 
@@ -73,13 +75,12 @@ export async function runStage4(supabase, job, workDir) {
       throw new Error('budget overshoot');
     }
 
-    // Increment budget counter (spec 5.4 correction)
+    // Budget counter increments HERE — this is when bytes actually land in R2
     await incrementBudget(supabase, actualBytes);
 
-    // Mark complete
+    // Mark packaged — no separate "stage4_complete" checkpoint needed
     await supabase.from('transcode_jobs').update({
-      status: 'stage4_complete',
-      stage4_status: 'complete',
+      status: 'packaged',
       actual_bytes: actualBytes,
     }).eq('id', job.id);
 
@@ -89,7 +90,6 @@ export async function runStage4(supabase, job, workDir) {
     console.error(`[stage4] job ${job.id} FAILED: ${err.message}`);
     await supabase.from('transcode_jobs').update({
       status: 'failed_stage4',
-      stage4_status: 'failed',
       error: err.message,
     }).eq('id', job.id);
     throw err;

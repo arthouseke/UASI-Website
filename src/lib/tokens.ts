@@ -69,6 +69,95 @@ export const space = { sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const radius = { sharp: 2, pill: 999 } as const;
 
 /**
+ * Responsive breakpoints (mobile-first).
+ * Use `useBreakpoint()` or `bp()` helpers rather than raw `w < 768` magic numbers.
+ */
+export const breakpoints = { sm: 640, md: 768, lg: 1024, xl: 1280 } as const;
+
+export type Breakpoint = keyof typeof breakpoints;
+
+/** Three-tier breakpoint classification from a window width. */
+export function classifyBp(w: number): { isMobile: boolean; isTablet: boolean; isDesktop: boolean; bp: 'sm' | 'md' | 'lg' } {
+  if (w < breakpoints.md) return { isMobile: true, isTablet: false, isDesktop: false, bp: 'sm' };
+  if (w < breakpoints.lg) return { isMobile: false, isTablet: true, isDesktop: false, bp: 'md' };
+  return { isMobile: false, isTablet: false, isDesktop: true, bp: 'lg' };
+}
+
+/**
+ * Fluid CSS clamp helper — scales a value linearly between minBp and maxBp.
+ * Returns a `clamp()` string for use in style objects.
+ *
+ *   fluid(16, 24, 768, 1024)  →  "clamp(16px, 16px + (24 - 16) * ((100vw - 768px) / (1024 - 768)), 24px)"
+ */
+export function fluid(
+  minSize: number,
+  maxSize: number,
+  minBp = breakpoints.md,
+  maxBp = breakpoints.lg,
+): string {
+  const slope = (maxSize - minSize) / (maxBp - minBp);
+  const intercept = minSize - slope * minBp;
+  return `clamp(${minSize}px, ${intercept.toFixed(2)}px + ${(slope * 100).toFixed(2)}vw, ${maxSize}px)`;
+}
+
+/**
+ * Responsive value picker — choose a value per breakpoint.
+ *
+ *   r({ base: 24, md: 48, lg: 64 })  →  24 on mobile, 48 on tablet, 64 on desktop
+ *   r({ base: '1fr', lg: 'repeat(3, 1fr)' })  →  grid column template
+ */
+export function r<T>(values: { base: T; md?: T; lg?: T; xl?: T }, bp: ReturnType<typeof classifyBp>): T {
+  if (bp.isDesktop && values.lg !== undefined) return values.lg;
+  if (bp.isTablet && values.md !== undefined) return values.md;
+  return values.base;
+}
+
+/**
+ * Column-count helper — returns the appropriate number of grid columns
+ * for film card grids at the current viewport width.
+ */
+export function cardCols(w: number): number {
+  if (w < 520) return 2;
+  if (w < 768) return 3;
+  if (w < 1024) return 4;
+  if (w < 1280) return 5;
+  return 6;
+}
+
+/**
+ * Player chrome tokens — the cinematic playback surface.
+ * These are the "premium" layer that sits above the video. No generic grays.
+ */
+export const player = {
+  /** Island background (VLC-style floating bar). */
+  island: "rgba(5,5,5,0.82)",
+  /** Island hairline border. */
+  border: "rgba(237,230,214,0.06)",
+  /** Scrubber track (idle). */
+  track: "rgba(237,230,214,0.12)",
+  /** Buffered range on the scrubber. */
+  buffered: "rgba(237,230,214,0.22)",
+  /** Playhead — Riso Red, the player's primary signal. */
+  playhead: palette.riso,
+  /** Icon color at rest. */
+  icon: "rgba(237,230,214,0.65)",
+  /** Icon color on hover / active. */
+  iconActive: palette.newsprint,
+  /** Timestamp mono text. */
+  time: "rgba(237,230,214,0.5)",
+  /** Menu dropdown background. */
+  menuBg: "rgba(5,5,5,0.96)",
+  /** Menu border. */
+  menuBorder: "rgba(237,230,214,0.07)",
+  /** Menu active item. */
+  menuActive: palette.newsprint,
+  /** Menu inactive item. */
+  menuInactive: palette.smoke,
+  /** Center play icon (clean white, no circle). */
+  centerPlay: palette.newsprint,
+} as const;
+
+/**
  * Shared interactive-control tokens — the "auth island" field baseline.
  * One treatment for every input, textarea, select, slider, checkbox, etc.
  */

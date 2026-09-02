@@ -4,9 +4,10 @@ import { Suspense, useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { getAllFilms, getCollections } from '@/lib/films';
-import { useWindowWidth } from '@/lib/data';
+import { useWindowWidth, useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import type { Film } from '@/lib/allFilms';
+import { fluid } from '@/lib/tokens';
 
 interface Collection {
   title: string; description: string; films: Film[]; slug: string; cover?: string | null;
@@ -48,9 +49,8 @@ function BrowsePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialCollection = searchParams.get('collection');
-  const w = useWindowWidth();
-  const isMobile = w < 768;
-  const gutter = isMobile ? 24 : '6vw';
+  const { isMobile, isTablet } = useBreakpoint();
+  const gutter = isMobile ? 24 : isTablet ? '4vw' : '6vw';
 
   const [films, setFilms] = useState<Film[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);

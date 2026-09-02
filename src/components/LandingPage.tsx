@@ -3,15 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Play, ChevronRight } from 'lucide-react';
-import { FEATURED, SOURCE_ITEMS, useWindowWidth } from '@/lib/data';
+import { FEATURED, SOURCE_ITEMS, useBreakpoint } from '@/lib/data';
 import Wordmark from '@/components/Wordmark';
 import { getAllFilms } from '@/lib/films';
 import { useScrollProgress, useInView, useParallax } from '@/lib/scroll-anim';
-import { palette } from '@/lib/tokens';
+import { fluid } from '@/lib/tokens';
 
 export default function LandingPage() {
-  const w = useWindowWidth();
-  const isMobile = w < 1024;
+  const { isMobile, isTablet } = useBreakpoint();
   const scrollP = useScrollProgress();
 
   const [marqueeItems, setMarqueeItems] = useState(SOURCE_ITEMS);
@@ -78,6 +77,12 @@ export default function LandingPage() {
 
   const featured = configFeatured || FEATURED;
 
+  // Responsive helpers for the page
+  const heroSize = isMobile ? 38 : isTablet ? 64 : 76;
+  const sectionPad = isMobile ? '80px 22px' : isTablet ? '100px 40px' : '130px 60px';
+  const ghostSize = isMobile ? 110 : isTablet ? 180 : 260;
+  const ctaPad = isMobile ? '70px 22px 90px' : isTablet ? '90px 40px 110px' : '130px 60px 150px';
+
   // Letter-by-letter headline draw.
   const THESIS = 'CINEMA IS NOT DEAD.';
   const [drawN, setDrawN] = useState(0);
@@ -130,7 +135,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div style={{ background: palette.void, minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ background: '#050505', minHeight: '100vh', position: 'relative', overflow: 'hidden' }}>
       {/* Scroll progress rail */}
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 2, zIndex: 90, background: 'rgba(155,160,172,0.18)' }}>
         <div style={{ height: '100%', width: `${scrollP * 100}%`, background: '#E8362F', transition: 'width 0.1s linear' }} />
@@ -149,7 +154,7 @@ export default function LandingPage() {
       </header>
 
       {/* Editorial cover — no cinematic hero (the dashboard owns that move) */}
-      <section style={{ position: 'relative', padding: isMobile ? '64px 22px 72px' : '96px 60px 120px', borderBottom: '1px solid rgba(155,160,172,0.12)', background: palette.void }}>
+      <section style={{ position: 'relative', padding: isMobile ? '64px 22px 72px' : isTablet ? '84px 40px 100px' : '96px 60px 120px', borderBottom: '1px solid rgba(155,160,172,0.12)', background: '#050505' }}>
         <div className="riso-grain" aria-hidden />
         {/* Ghost type — the brutalist voice */}
         <div aria-hidden style={{ position: 'absolute', top: isMobile ? 20 : 30, left: isMobile ? -30 : -10, fontFamily: "'Syne', sans-serif", fontWeight: 900, fontSize: isMobile ? 88 : 210, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.03)', whiteSpace: 'nowrap', userSelect: 'none', pointerEvents: 'none' }}>ART HOUSE</div>
@@ -186,7 +191,7 @@ export default function LandingPage() {
         </div>
       </section>
       {/* FOR THE WATCHER — subscriber onboarding (bolder) */}
-      <section ref={secDrift} style={{ position: 'relative', padding: isMobile ? '88px 22px 100px' : '140px 60px 150px', borderTop: '1px solid rgba(155,160,172,0.12)' }}>
+      <section ref={secDrift} style={{ position: 'relative', padding: isMobile ? '88px 22px 100px' : isTablet ? '110px 40px 120px' : '140px 60px 150px', borderTop: '1px solid rgba(155,160,172,0.12)' }}>
         <div className="riso-grain" aria-hidden />
         <div aria-hidden style={{ position: 'absolute', top: isMobile ? 12 : 24, right: isMobile ? -20 : 0, fontFamily: "'Syne', sans-serif", fontWeight: 900, fontSize: isMobile ? 96 : 240, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.03)', whiteSpace: 'nowrap', userSelect: 'none', pointerEvents: 'none' }}>WATCH</div>
         <div style={{ maxWidth: 1080, margin: '0 auto', position: 'relative', opacity: watchShown ? 1 : 0, transform: watchShown ? 'translateY(0)' : 'translateY(30px)', transition: 'opacity 0.7s ease, transform 0.7s ease' }}>
@@ -201,7 +206,7 @@ export default function LandingPage() {
             <Link href="/auth" style={primaryBtn}><Play size={14} fill="#050505" /> Start Watching</Link>
           </div>
           {stats && stats.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 16, borderTop: '1px solid rgba(155,160,172,0.12)', paddingTop: 28 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : isTablet ? 'repeat(3, 1fr)' : 'repeat(4, 1fr)', gap: 16, borderTop: '1px solid rgba(155,160,172,0.12)', paddingTop: 28 }}>
               {stats.map((s) => (
                 <div key={s.label} style={{ borderRight: isMobile ? 'none' : '1px solid rgba(155,160,172,0.1)', padding: '0 20px 0 0' }}>
                   <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontWeight: 500, fontSize: isMobile ? 30 : 44, color: '#EDE6D6' }}>{s.count}</div>
@@ -247,7 +252,7 @@ export default function LandingPage() {
         </div>
       </section>
 {/* FOR THE MAKER — creator onboarding (bolder) */}
-      <section ref={watchPinRef} style={{ position: 'relative', padding: isMobile ? '88px 22px 100px' : '140px 60px 150px', borderTop: '1px solid rgba(155,160,172,0.12)' }}>
+      <section ref={watchPinRef} style={{ position: 'relative', padding: isMobile ? '88px 22px 100px' : isTablet ? '110px 40px 120px' : '140px 60px 150px', borderTop: '1px solid rgba(155,160,172,0.12)' }}>
         <div className="riso-grain" aria-hidden />
         <div aria-hidden style={{ position: 'absolute', top: isMobile ? 12 : 24, right: isMobile ? -40 : 0, fontFamily: "'Syne', sans-serif", fontWeight: 900, fontSize: isMobile ? 84 : 220, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.03)', whiteSpace: 'nowrap', userSelect: 'none', pointerEvents: 'none' }}>DISTRIBUTION</div>
         <div style={{ maxWidth: 1080, margin: '0 auto', position: 'relative', opacity: createShown ? 1 : 0, transform: createShown ? 'translateY(0)' : 'translateY(30px)', transition: 'opacity 0.7s ease, transform 0.7s ease' }}>
@@ -258,7 +263,7 @@ export default function LandingPage() {
           <h2 style={{ margin: '0 0 32px', fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 38 : 'clamp(50px, 6.5vw, 88px)', lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', textTransform: 'uppercase' }}>
             Get your film distributed.
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 20 : 40, marginBottom: 40 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 20 : isTablet ? 32 : 40, marginBottom: 40 }}>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: 'rgba(237,230,214,0.6)' }}>Publish, monetize, and control every release — premiere windows, scheduled dates, and a human curatorial pass. No algorithm to bribe, no dark patterns.</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {['Own your catalog', 'Set your release window', 'Reach a curated audience'].map((t) => (
@@ -280,10 +285,10 @@ export default function LandingPage() {
       </section>
 
       {/* JOIN — the conversion close */}
-      <section style={{ position: 'relative', padding: isMobile ? '80px 22px 100px' : '130px 60px 150px', borderTop: '1px solid rgba(155,160,172,0.12)', textAlign: 'center' }}>
+      <section style={{ position: 'relative', padding: ctaPad, borderTop: '1px solid rgba(155,160,172,0.12)', textAlign: 'center' }}>
         <div className="riso-grain" aria-hidden />
-        <div aria-hidden style={{ position: 'absolute', top: '20%', left: '50%', transform: 'translateX(-50%)', fontFamily: "'Syne', sans-serif", fontWeight: 900, fontSize: isMobile ? 110 : 260, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.03)', whiteSpace: 'nowrap', userSelect: 'none', pointerEvents: 'none' }}>JOIN</div>
-        <h2 style={{ margin: '0 0 20px', fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 38 : 76, lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', textTransform: 'uppercase' }}>
+        <div aria-hidden style={{ position: 'absolute', top: '20%', left: '50%', transform: 'translateX(-50%)', fontFamily: "'Syne', sans-serif", fontWeight: 900, fontSize: ghostSize, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.03)', whiteSpace: 'nowrap', userSelect: 'none', pointerEvents: 'none' }}>JOIN</div>
+        <h2 style={{ margin: '0 0 20px', fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: heroSize, lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', textTransform: 'uppercase' }}>
           The curtain&rsquo;s up.
         </h2>
         <p style={{ margin: '0 auto 32px', maxWidth: 480, fontSize: 15, lineHeight: 1.6, color: 'rgba(237,230,214,0.6)' }}>
@@ -297,9 +302,9 @@ export default function LandingPage() {
 
       {/* FOOTER */}
       <footer style={{ background: '#050505', borderTop: '1px solid rgba(155,160,172,0.12)' }}>
-        <div style={{ padding: isMobile ? '20px 24px' : '24px 48px', display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 0, justifyContent: 'space-between' }}>
+        <div style={{ padding: isMobile ? '20px 24px' : isTablet ? '24px 36px' : '24px 48px', display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 0, justifyContent: 'space-between' }}>
           <Wordmark size={16} href="/" />
-          <div style={{ display: 'flex', gap: isMobile ? 16 : 28, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: isMobile ? 16 : isTablet ? 22 : 28, flexWrap: 'wrap' }}>
             {['About', 'Press', 'Careers', 'Privacy', 'Terms'].map(item => (
               <a key={item} href="#" style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 400, fontSize: 11, letterSpacing: '0.06em', color: 'rgba(237,230,214,0.35)', textDecoration: 'none' }}>{item}</a>
             ))}

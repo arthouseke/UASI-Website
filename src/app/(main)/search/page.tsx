@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search, X, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { searchFilms, getSearchFilters } from '@/lib/films';
-import { useWindowWidth } from '@/lib/data';
-import { alpha, font, token, radius, control } from '@/lib/tokens';
+import { useBreakpoint } from '@/lib/data';
+import { alpha, font, token, radius, control, cardCols } from '@/lib/tokens';
 import SectionHeader from '@/components/ui/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import type { Film } from '@/lib/allFilms';
@@ -79,8 +79,7 @@ export default function SearchPageWrapper() {
 /* ── page ── */
 function SearchPage() {
   const searchParams = useSearchParams();
-  const w = useWindowWidth();
-  const isMobile = w < 768;
+  const { isMobile, isTablet, isDesktop } = useBreakpoint();
 
   /* data */
   const [results, setResults] = useState<Film[]>([]);
@@ -170,9 +169,9 @@ function SearchPage() {
   /* ── helpers ── */
   const decadeOptions = (filterOptions.decades || []).map(d => ({ value: String(d), label: `${d}s` }));
 
-  const padX = isMobile ? 24 : '6vw';
-  const gridCols = isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)';
-  const gridGap = isMobile ? 12 : 20;
+  const padX = isMobile ? 24 : isTablet ? '4vw' : '6vw';
+  const gridCols = isMobile ? 'repeat(2, 1fr)' : isTablet ? 'repeat(3, 1fr)' : isDesktop ? 'repeat(4, 1fr)' : 'repeat(5, 1fr)';
+  const gridGap = isMobile ? 12 : isTablet ? 16 : 20;
 
   const activeFilterCount =
     genres.length + countries.length + languages.length +
@@ -288,7 +287,7 @@ function SearchPage() {
       <section style={{ padding: `60px ${padX} 48px` }}>
         <h1 style={{
           fontFamily: font.display, fontWeight: 800,
-          fontSize: isMobile ? 32 : 56, color: token.text,
+          fontSize: isMobile ? 32 : isTablet ? 44 : 56, color: token.text,
           margin: 0, lineHeight: 1.05, letterSpacing: '-0.02em',
         }}>
           Search the<br />collection
@@ -330,13 +329,13 @@ function SearchPage() {
 {/* body: sidebar + results */}
       <div style={{
         display: isMobile ? 'block' : 'flex',
-        gap: isMobile ? 0 : 48,
+        gap: isMobile ? 0 : isTablet ? 32 : 48,
         padding: `0 ${padX} 80px`,
         alignItems: 'flex-start',
       }}>
         {/* desktop filter sidebar */}
         {!isMobile && (
-          <div style={{ width: 240, flexShrink: 0, position: 'sticky', top: 84 }}>
+          <div style={{ width: isTablet ? 200 : 240, flexShrink: 0, position: 'sticky', top: 84 }}>
             <SectionHeader label="Filters" />
             <div style={{ marginTop: 8 }}>{filterPanel}</div>
           </div>

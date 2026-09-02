@@ -7,7 +7,7 @@ import { Play, Plus, Check, ArrowLeft, Film, ChevronLeft, ChevronRight, External
 import { getFilmBySlug, getAllFilms, getCollections } from '@/lib/films';
 import type { Film as FilmType } from '@/lib/allFilms';
 import Wordmark from '@/components/Wordmark';
-import { useWindowWidth } from '@/lib/data';
+import { useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { legacyToExtras } from '@/lib/media';
 import MediaPlayerModal from '@/components/media/MediaPlayerModal';
@@ -30,8 +30,7 @@ export default function FilmDetailClient() {
   const [features, setFeatures] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const w = useWindowWidth();
-  const isMobile = w < 768;
+  const { isMobile } = useBreakpoint();
   const [added, setAdded] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>('suggested');
@@ -146,7 +145,7 @@ export default function FilmDetailClient() {
               <span style={{ fontSize: 9, letterSpacing: '0.16em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Hanken Grotesk', sans-serif" }}>Arthouse Pick</span>
             </div>
           )}
-          <h1 style={{ margin: '0 0 8px', fontSize: isMobile ? 32 : 52, fontWeight: 800, color: '#EDE6D6', letterSpacing: '-0.03em', lineHeight: 0.92, textTransform: 'uppercase', textShadow: '0 4px 32px rgba(0,0,0,0.5)', fontFamily: "'Syne', sans-serif" }}>{film.title}</h1>
+          <h1 style={{ margin: '0 0 8px', fontSize: isMobile ? 32 : 52, fontWeight: 800, color: '#EDE6D6', letterSpacing: '-0.03em', lineHeight: 0.92, textTransform: 'uppercase', fontFamily: "'Syne', sans-serif" }}>{film.title}</h1>
           <div style={{ display: 'flex', gap: 0, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
             {[film.year, runtime, film.rating, film.resolution, film.audio].filter(Boolean).map((item, i, arr) => (
               <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
@@ -157,9 +156,9 @@ export default function FilmDetailClient() {
           </div>
           <p style={{ fontSize: 14, color: 'rgba(237,230,214,0.7)', lineHeight: 1.6, margin: '0 0 20px', maxWidth: 520, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300 }}>{film.synopsis}</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={() => router.push(`/watch/${film.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 28px', background: '#E8362F', border: '1px solid #E8362F', borderRadius: 2, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#050505', textTransform: 'uppercase', cursor: 'pointer' }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#8a0021'; e.currentTarget.style.borderColor = '#8a0021'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#E8362F'; e.currentTarget.style.borderColor = '#E8362F'; }}>
+            <button onClick={() => router.push(`/watch/${film.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 28px', background: '#E8362F', border: '1px solid #E8362F', borderRadius: 2, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#EDE6D6', textTransform: 'uppercase', cursor: 'pointer' }}
+              onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; }}
+              onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}>
               <Play size={14} fill="#EDE6D6" color="#EDE6D6" /> Watch Now
             </button>
             <button onClick={() => film.trailerUrl && openPlayer(film.trailerUrl, `${film.title} — Official Trailer`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 2, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.7)', textTransform: 'uppercase', cursor: film.trailerUrl ? 'pointer' : 'default' }}>
@@ -201,7 +200,7 @@ export default function FilmDetailClient() {
                 {recommendations.map((f, i) => (
                   <div key={f.id} onClick={() => router.push(`/film/${f.id}`)} onMouseEnter={() => setHoveredSuggested(i)} onMouseLeave={() => setHoveredSuggested(null)}
                     style={{ flexShrink: 0, width: 280, cursor: 'pointer', transition: 'transform 0.2s', transform: hoveredSuggested === i ? 'translateY(-4px)' : 'none' }}>
-                    <div style={{ width: 280, height: 158, overflow: 'hidden', border: hoveredSuggested === i ? '1px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.07)', boxShadow: hoveredSuggested === i ? '0 8px 24px rgba(0,0,0,0.6)' : '0 2px 8px rgba(0,0,0,0.4)', transition: 'all 0.2s' }}>
+                    <div style={{ width: 280, height: 158, overflow: 'hidden', border: hoveredSuggested === i ? '1px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.07)', boxShadow: hoveredSuggested === i ? '0 8px 24px rgba(0,0,0,0.6)' : 'none', transition: 'all 0.2s' }}>
                       <img src={f.hero} alt={f.title} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s, filter 0.3s', transform: hoveredSuggested === i ? 'scale(1.04)' : 'scale(1)', filter: hoveredSuggested === i ? 'brightness(1)' : 'brightness(0.75)' }} />
                     </div>
                     <div style={{ marginTop: 8 }}>
@@ -298,10 +297,10 @@ export default function FilmDetailClient() {
                     {film.cast.map((member, i) => (
                       <div key={i} onMouseEnter={() => setHoveredCast(i)} onMouseLeave={() => setHoveredCast(null)}
                         style={{ flexShrink: 0, width: isMobile ? 130 : 150, cursor: 'pointer', transition: 'transform 0.25s ease', transform: hoveredCast === i ? 'translateY(-4px)' : 'none' }}>
-                        <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredCast === i ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', transition: 'border 0.25s', boxShadow: hoveredCast === i ? '0 8px 30px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.2)' }}>
+                        <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredCast === i ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', transition: 'border 0.25s', boxShadow: hoveredCast === i ? '0 8px 30px rgba(0,0,0,0.5)' : 'none' }}>
                           {member.photoUrl
                             ? <img src={member.photoUrl} alt={member.person} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.35s', transform: hoveredCast === i ? 'scale(1.06)' : 'scale(1)' }} />
-                            : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #E8362F 0%, #2a1a00 60%, #E8362F 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 32, fontWeight: 700, color: '#EDE6D6' }}>{member.person.charAt(0)}</span></div>}
+                            : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 60%, #1a1a1a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 32, fontWeight: 700, color: '#EDE6D6' }}>{member.person.charAt(0)}</span></div>}
                         </div>
                         <div style={{ marginTop: 8, paddingLeft: 2 }}>
                           <div style={{ fontSize: 11, fontWeight: 600, color: hoveredCast === i ? '#2D5FE8' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", transition: 'color 0.2s' }}>{member.person}</div>
@@ -338,10 +337,10 @@ export default function FilmDetailClient() {
                     {film.crew.map((member, i) => (
                       <div key={i} onMouseEnter={() => setHoveredCrew(i)} onMouseLeave={() => setHoveredCrew(null)}
                         style={{ flexShrink: 0, width: isMobile ? 130 : 150, cursor: 'pointer', transition: 'transform 0.25s ease', transform: hoveredCrew === i ? 'translateY(-4px)' : 'none' }}>
-                        <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredCrew === i ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', transition: 'border 0.25s', boxShadow: hoveredCrew === i ? '0 8px 30px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.2)' }}>
+                        <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredCrew === i ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', transition: 'border 0.25s', boxShadow: hoveredCrew === i ? '0 8px 30px rgba(0,0,0,0.5)' : 'none' }}>
                           {member.photoUrl
                             ? <img src={member.photoUrl} alt={member.person} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.35s', transform: hoveredCrew === i ? 'scale(1.06)' : 'scale(1)' }} />
-                            : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #E8362F 0%, #2a1a00 60%, #E8362F 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 32, fontWeight: 700, color: '#EDE6D6' }}>{member.person.charAt(0)}</span></div>}
+                            : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 60%, #1a1a1a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 32, fontWeight: 700, color: '#EDE6D6' }}>{member.person.charAt(0)}</span></div>}
                         </div>
                         <div style={{ marginTop: 8, paddingLeft: 2 }}>
                           <div style={{ fontSize: 11, fontWeight: 600, color: hoveredCrew === i ? '#E8362F' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", transition: 'color 0.2s' }}>{member.person}</div>

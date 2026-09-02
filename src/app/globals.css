@@ -58,15 +58,52 @@ body {
   overflow-x: hidden;
 }
 
+/* ── Responsive utility tokens (no-Tailwind, inline-style compatible) ── */
+
+/* Fluid padding horizontal — mobile 24px, tablet 40px, desktop 64px */
+.responsive-pad-x { padding-left: 24px; padding-right: 24px; }
+@media (min-width: 768px) { .responsive-pad-x { padding-left: 40px; padding-right: 40px; } }
+@media (min-width: 1024px) { .responsive-pad-x { padding-left: 64px; padding-right: 64px; } }
+
+/* Fluid section padding — mobile 48px, tablet 64px, desktop 80px top+bottom */
+.responsive-section { padding-top: 48px; padding-bottom: 48px; }
+@media (min-width: 768px) { .responsive-section { padding-top: 64px; padding-bottom: 64px; } }
+@media (min-width: 1024px) { .responsive-section { padding-top: 80px; padding-bottom: 80px; } }
+
+/* Responsive grid for film cards — auto-fill, min track width scales */
+.responsive-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+@media (min-width: 520px) { .responsive-card-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; } }
+@media (min-width: 1024px) { .responsive-card-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; } }
+
+/* Two-column layout that stacks on mobile */
+.responsive-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+@media (min-width: 768px) { .responsive-stack { flex-direction: row; gap: 32px; } }
+@media (min-width: 1024px) { .responsive-stack { gap: 48px; } }
+
+/* Footer layout — stacked on mobile, row on tablet+ */
+.responsive-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+@media (min-width: 768px) { .responsive-footer { flex-direction: row; align-items: center; gap: 0; justify-content: space-between; } }
+
 .page-fade { animation: page-fade-in 0.35s ease forwards; }
 
 .ah-pause-panel { animation: pause-panel-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ah-chrome-rise { animation: chrome-rise 0.28s ease both; }
 .ah-fade-in { animation: fade-in 0.25s ease both; }
 
-.ah-center-play { transition: transform 0.18s ease, box-shadow 0.18s ease; }
-.ah-center-play:hover { transform: scale(1.06); box-shadow: 0 0 26px rgba(232,54,47,0.55); }
-.ah-center-play:active { transform: scale(0.97); }
+.ah-center-play { transition: opacity 0.25s ease; }
 
 .ah-ctl { color: rgba(237,230,214,0.8); transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
 .ah-ctl:hover { color: #EDE6D6; }

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Play, ChevronRight, ArrowRight } from 'lucide-react';
-import { useWindowWidth } from '@/lib/data';
+import { useWindowWidth, useBreakpoint } from '@/lib/data';
 import { getAllFilms, getCollections } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
 import type { AppCollection } from '@/lib/films';
@@ -54,8 +54,8 @@ interface HeroSlide {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const w = useWindowWidth();
-  const isMobile = w < 768;
+  const { isMobile, isTablet } = useBreakpoint();
+  const pad = isMobile ? 24 : isTablet ? 44 : 64;
 
   const [films, setFilms] = useState<Film[]>([]);
   const [loading, setLoading] = useState(true);
@@ -238,11 +238,11 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div key={heroIdxClamped} style={{ position: 'absolute', bottom: isMobile ? 84 : 104, left: isMobile ? 24 : 64, maxWidth: 560, zIndex: 5, animation: 'fade-up 0.6s ease' }}>
+          <div key={heroIdxClamped} style={{ position: 'absolute', bottom: isMobile ? 84 : isTablet ? 96 : 104, left: pad, maxWidth: 560, zIndex: 5, animation: 'fade-up 0.6s ease' }}>
             <div style={{ fontSize: 10, letterSpacing: '0.22em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 10 }}>
               {active.isContinue ? 'Continue Watching' : active.label}
             </div>
-            <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 36 : 56, lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', margin: '0 0 12px' }}>{active.title}</h1>
+            <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 36 : isTablet ? 48 : 56, lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', margin: '0 0 12px' }}>{active.title}</h1>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20 }}>
               <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', letterSpacing: '0.06em' }}>{active.year}</span>
               <div style={{ width: 16, height: 1, background: '#E8362F' }} />
@@ -277,10 +277,10 @@ export default function DashboardPage() {
           </div>
 
           {/* Mono counter + clickable segments (interaction only) */}
-          <div style={{ position: 'absolute', bottom: 24, left: isMobile ? 24 : 64, zIndex: 10, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.5)' }}>
+          <div style={{ position: 'absolute', bottom: 24, left: pad, zIndex: 10, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.5)' }}>
             {String(heroIdxClamped + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
           </div>
-          <div style={{ position: 'absolute', bottom: 28, right: isMobile ? 24 : 64, zIndex: 10, display: 'flex', gap: 6 }}>
+          <div style={{ position: 'absolute', bottom: 28, right: pad, zIndex: 10, display: 'flex', gap: 6 }}>
             {heroSlides.map((s, i) => (
               <button key={s.id} onClick={() => setHeroIdx(i)} aria-label={`Slide ${i + 1}: ${s.title}`}
                 style={{ width: i === heroIdxClamped ? 28 : 14, height: 3, background: i === heroIdxClamped ? '#E8362F' : 'rgba(237,230,214,0.2)', border: 'none', cursor: 'pointer', transition: 'all 0.3s ease' }} />
@@ -291,7 +291,7 @@ export default function DashboardPage() {
 
       {/* Continue Watching row */}
       {continueFilms.length > 0 && (
-        <section style={{ padding: isMobile ? '48px 24px' : '72px 64px' }}>
+        <section style={{ padding: isMobile ? '48px 24px' : isTablet ? '60px 44px' : '72px 64px' }}>
           <SectionHeader label="Continue Watching" />
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
             {continueFilms.map(({ film, progress }) => (
@@ -315,7 +315,7 @@ export default function DashboardPage() {
 
       {/* Filmmaker Highlight + interview player */}
       {spotlightArticle && (
-        <section style={{ padding: isMobile ? '0 24px 64px' : '0 64px 80px' }}>
+        <section style={{ padding: isMobile ? '0 24px 64px' : isTablet ? '0 44px 72px' : '0 64px 80px' }}>
           <SectionHeader label="Filmmaker Highlight" />
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 24 : 48, alignItems: 'stretch' }}>
             <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#050505', border: '1px solid #E8362F', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
@@ -326,7 +326,7 @@ export default function DashboardPage() {
               <div style={{ fontSize: 9, letterSpacing: '0.18em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 12 }}>
                 {spotlightArticle.issue ? `Issue ${spotlightArticle.issue}` : 'Filmmaker Portrait'}
               </div>
-              <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : 36, color: '#EDE6D6', margin: '0 0 14px', lineHeight: 1.05, letterSpacing: '-0.02em', maxWidth: 560 }}>{spotlightArticle.title}</h2>
+              <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: '#EDE6D6', margin: '0 0 14px', lineHeight: 1.05, letterSpacing: '-0.02em', maxWidth: 560 }}>{spotlightArticle.title}</h2>
               <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 22px', maxWidth: 520 }}>
                 {(spotlightArticle.body || []).join(' ')?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()?.slice(0, 260) || ''}&hellip;
               </p>
@@ -345,7 +345,7 @@ export default function DashboardPage() {
 
       {/* From the Vault — inverted-perspective coverflow of the featured collections */}
       {vaultSlides.length > 0 && (
-        <section style={{ padding: isMobile ? '0 24px 84px' : '0 64px 100px' }}>
+        <section style={{ padding: isMobile ? '0 24px 84px' : isTablet ? '0 44px 92px' : '0 64px 100px' }}>
           <SectionHeader label="From the Vault" />
           <CollectionCoverflow slides={vaultSlides} />
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 40 }}>
@@ -358,8 +358,8 @@ export default function DashboardPage() {
         </section>
       )}
 
-      <footer style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: isMobile ? '24px 24px' : '32px 64px', display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 0, justifyContent: 'space-between' }}>
-        <Wordmark size={28} style={{ opacity: 0.4 }} />
+      <footer style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: isMobile ? '24px 24px' : isTablet ? '28px 44px' : '32px 64px', display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 0, justifyContent: 'space-between' }}>
+        <Wordmark size={16} style={{ opacity: 0.4 }} />
         <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 11, color: 'rgba(237,230,214,0.15)', letterSpacing: '0.06em' }}>Inspire. Entertain. Provoke.</div>
         <div style={{ display: 'flex', gap: isMobile ? 16 : 24, flexWrap: 'wrap' }}>
           {['About', 'Press', 'Careers', 'Privacy', 'Terms'].map(item => (

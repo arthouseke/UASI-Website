@@ -25,6 +25,9 @@ export default function CollectionCoverflow({ slides }: { slides: CollectionSlid
       <style>{`
         .coverflow-wrap { width: 100%; }
         .coverflow-wrap .swiper-slide { width: 300px; height: 400px; }
+        @media (max-width: 767px) {
+          .coverflow-wrap .swiper-slide { width: 240px; height: 340px; }
+        }
         .coverflow-wrap .swiper-slide-visible { opacity: 1; }
         .coverflow-wrap .swiper-slide:not(.swiper-slide-visible) { opacity: 0.3; }
         .coverflow-wrap .swiper-pagination { bottom: -36px !important; }

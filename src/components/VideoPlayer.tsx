@@ -16,8 +16,7 @@ interface Props {
   onEnded?: () => void;
 }
 
-const ACCENT = '#E8362F';
-const TEXT = '#EDE6D6';
+import { player as P, font } from '@/lib/tokens';
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -101,9 +100,11 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
 
   const [playedOnce, setPlayedOnce] = useState(false);
   const [pausePanelVisible, setPausePanelVisible] = useState(false);
-  const [pauseInfoPref, setPauseInfoPref] = useState(true);
+  const [pausePanelDismissed, setPausePanelDismissed] = useState(false);
   const [textTracks, setTextTracks] = useState<{ lang: string; label: string }[]>([]);
   const [activeText, setActiveText] = useState<string | null>(null);
+  const [audioTracks, setAudioTracks] = useState<{ lang: string; label: string }[]>([]);
+  const [activeAudio, setActiveAudio] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(false);
   const [statsText, setStatsText] = useState('');
 
@@ -117,12 +118,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     if (el && !initOnce.current) {
       initOnce.current = true;
       setPipSupported(typeof document !== 'undefined' && !!document.pictureInPictureEnabled);
-      try {
-        if (typeof localStorage !== 'undefined') {
-          const pref = localStorage.getItem('ah_pause_info');
-          if (pref !== null) setPauseInfoPref(pref !== '0');
-        }
-      } catch { /* noop */ }
     }
   }, []);
 
@@ -229,12 +224,13 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               load: (u: string) => Promise<void>;
               unload: () => Promise<unknown>;
               destroy: () => Promise<unknown>;
-              getVariantTracks: () => { height?: number | null; videoCodec?: string | null; active?: boolean }[];
+              getVariantTracks: () => { height?: number | null; videoCodec?: string | null; active?: boolean; audioCodec?: string; language?: string; audioLanguage?: string; label?: string; audioLabel?: string }[];
               selectVariantTrack: (t: unknown, clear: boolean) => void;
               configure: (cfg: unknown) => void;
               getTextTracks?: () => { language?: string; label?: string }[];
               setTextTrackVisibility?: (on: boolean) => void;
               selectTextLanguage?: (lang: string) => void;
+              selectAudioLanguage?: (lang: string) => void;
               addEventListener: (t: string, cb: (e: { detail?: unknown }) => void) => void;
               removeEventListener: (t: string, cb: (e: { detail?: unknown }) => void) => void;
             };
@@ -341,6 +337,20 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             ? st.map(t => ({ lang: t.language || 'und', label: t.label || t.language || 'Subtitle' }))
             : subList());
           player.setTextTrackVisibility?.(false);
+          // Audio tracks from Shaka variants
+          try {
+            const varients = player.getVariantTracks();
+            const audios = varients
+              .filter(v => v.audioCodec)
+              .map(v => ({ lang: (v as any).language || (v as any).audioLanguage || '', label: (v as any).label || (v as any).audioLabel || (v as any).language || 'Unknown' }));
+            const seen = new Set<string>();
+            const unique: { lang: string; label: string }[] = [];
+            for (const a of audios) {
+              const key = a.lang || a.label;
+              if (!seen.has(key) && a.lang) { seen.add(key); unique.push(a); }
+            }
+            if (unique.length > 1) setAudioTracks(unique);
+          } catch { /* noop */ }
         } catch (e) {
           if (token !== loadToken.current) return;
           setError(describeError(e));
@@ -438,7 +448,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       if (isFinite(video.duration)) setDuration(video.duration);
     };
     const onPlaying = () => { if (live()) { setBuffering(false); setPlaying(true); } };
-    const onPlay = () => { if (live()) { setPlaying(true); setPlayedOnce(true); setPausePanelVisible(false); setChromeVisible(true); } };
+    const onPlay = () => { if (live()) { setPlaying(true); setPlayedOnce(true); setPausePanelVisible(false); setPausePanelDismissed(false); setChromeVisible(true); } };
     const onPause = () => { if (live()) { setPlaying(false); setChromeVisible(true); } };
     const onEnded = () => {
       if (!live()) return;
@@ -614,16 +624,26 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     setActiveText(lang);
   }, []);
 
+  const selectAudio = useCallback((lang: string | null) => {
+    const p = shakaRef.current as unknown as {
+      selectAudioLanguage?: (lang: string) => void;
+    } | null;
+    if (!lang) {
+      setActiveAudio(null);
+      return;
+    }
+    p?.selectAudioLanguage?.(lang);
+    setActiveAudio(lang);
+  }, []);
+
   const toggleStats = useCallback(() => {
     setShowStats(s => !s);
   }, []);
 
-  const toggleInfo = useCallback(() => {
-    const next = !pauseInfoPref;
-    try { localStorage.setItem('ah_pause_info', next ? '1' : '0'); } catch { /* noop */ }
-    setPauseInfoPref(next);
+  const dismissPausePanel = useCallback(() => {
+    setPausePanelDismissed(true);
     setPausePanelVisible(false);
-  }, [pauseInfoPref]);
+  }, []);
 
   // ---- keyboard shortcuts ----
   type KeyHandlers = {
@@ -634,7 +654,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     toggleFS: () => void;
     seekPct: (p: number) => void;
     toggleStats: () => void;
-    toggleInfo: () => void;
   };
   const handlersRef = useRef<KeyHandlers>({
     playPause: () => {},
@@ -644,14 +663,13 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     toggleFS: () => {},
     seekPct: () => {},
     toggleStats: () => {},
-    toggleInfo: () => {},
   });
   useEffect(() => {
     handlersRef.current = {
       playPause, skip, setVol: (v) => setVol(v), toggleMute, toggleFS, seekPct: (p) => seek(p * (duration || 0)),
-      toggleStats, toggleInfo,
+      toggleStats,
     };
-  }, [duration, playPause, skip, seek, setVol, toggleMute, toggleFS, toggleStats, toggleInfo]);
+  }, [duration, playPause, skip, seek, setVol, toggleMute, toggleFS, toggleStats]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -679,8 +697,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
           e.preventDefault(); h.toggleMute(); break;
         case 'n':
           e.preventDefault(); h.toggleStats(); break;
-        case 'i':
-          e.preventDefault(); h.toggleInfo(); break;
         case 'f':
           e.preventDefault(); h.toggleFS(); break;
         default:
@@ -704,7 +720,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const showChrome = chromeVisible && !error && loaded;
   const showSpinner = buffering && !error;
   const showPlayBtn = !playing && !error && loaded;
-  const showPanel = pauseInfoPref && pausePanelVisible && !error && loaded && playedOnce && !!info;
+  const showPanel = pausePanelVisible && !pausePanelDismissed && !error && loaded && playedOnce && !!info;
 
   const wrapperStyle: React.CSSProperties = fullscreen
     ? { position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden',  cursor: playing ? 'none' : 'default' }
@@ -736,7 +752,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       {notice && (
         <div style={{
           position: 'absolute', top: 14, left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 5,
-          background: 'rgba(0,0,0,0.78)', color: TEXT, padding: '8px 14px', borderRadius: 2,
+          background: 'rgba(0,0,0,0.78)', color: P.iconActive, padding: '8px 14px', borderRadius: 2,
           fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.02em',
           border: '1px solid rgba(237,230,214,0.12)',
         }}>
@@ -744,46 +760,37 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
         </div>
       )}
 
-      {showPanel && <PausePanel info={info} visible />}
+      {showPanel && <PausePanel info={info} visible onDismiss={dismissPausePanel} />}
 
       {showSpinner && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-          <Loader2 size={40} className="ah-spin" style={{ animation: 'ah-spin 0.9s linear infinite', color: TEXT, opacity: 0.9 }} />
+          <Loader2 size={40} className="ah-spin" style={{ animation: 'ah-spin 0.9s linear infinite', color: P.iconActive, opacity: 0.9 }} />
         </div>
       )}
 
       {showPlayBtn && (
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 10 }}>
           <button
             aria-label="Play"
-            className="ah-center-play"
             onClick={(e) => { e.stopPropagation(); playPause(); }}
             style={{
-              width: 92, height: 92, borderRadius: '50%', cursor: 'pointer',
-              border: '1px solid rgba(237,230,214,0.16)', background: 'rgba(0,0,0,0.4)',
-              backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 18px 50px rgba(0,0,0,0.5)',
+              background: 'none', border: 'none', cursor: 'pointer',
+              padding: 12, opacity: 0.9, transition: 'opacity 0.15s',
             }}
           >
-            <span style={{
-              width: 62, height: 62, borderRadius: '50%', background: ACCENT,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 0 0 1px rgb(232,54,47 / 0.9), 0 6px 24px rgba(0,0,0,0.6)',
-            }}>
-              <Play size={28} fill={TEXT} color={TEXT} style={{ marginLeft: 3 }} />
-            </span>
+            <Play size={40} fill={P.centerPlay} color={P.centerPlay} style={{ marginLeft: 3 }} />
           </button>
         </div>
       )}
 
       {error ? (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'rgba(0,0,0,0.82)' }}>
-          <AlertTriangle size={26} color={ACCENT} />
-          <div style={{ fontSize: 13, color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif", textAlign: 'center', maxWidth: 380 }}>{error}</div>
+          <AlertTriangle size={26} color={P.playhead} />
+          <div style={{ fontSize: 13, color: P.iconActive, fontFamily: "'Hanken Grotesk', sans-serif", textAlign: 'center', maxWidth: 380 }}>{error}</div>
           <button
             onClick={() => { setError(null); setRetry(r => r + 1); }}
             style={{
-              marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, background: ACCENT, color: TEXT, border: 'none',
+              marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, background: P.playhead, color: P.menuBg, border: 'none',
               padding: '9px 18px', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 600, letterSpacing: '0.05em',
             }}
           >
@@ -798,7 +805,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               onClick={(e) => e.stopPropagation()}
               style={{
                 position: 'absolute', left: 0, right: 0, bottom: 0,
-                background: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.5) 55%, transparent 100%)',
+                background: 'linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.2) 55%, transparent 100%)',
                 padding: '64px 8px 6px',
               }}
             >
@@ -819,7 +826,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
                 subtitles={textTracks}
                 activeSubtitle={activeText}
                 statsOn={showStats}
-                infoOn={pauseInfoPref}
                 onPlayPause={playPause}
                 onSeek={seek}
                 onSkip={skip}
@@ -830,15 +836,11 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
                 onTogglePip={togglePip}
                 onQuality={selectQuality}
                 onSubtitle={selectSubtitle}
+                audioTracks={audioTracks}
+                activeAudio={activeAudio}
+                onAudio={selectAudio}
                 onToggleStats={toggleStats}
-                onToggleInfo={toggleInfo}
               />
-            </div>
-          )}
-
-          {!chromeVisible && playing && (
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(237,230,214,0.18)' }}>
-              <div style={{ width: `${pct * 100}%`, height: '100%', background: ACCENT }} />
             </div>
           )}
 
