@@ -56,7 +56,7 @@ export const PRESETS = {
       },
     },
     audio: {
-      stereo: { codec: 'aac', bitrate_kbps: 256, channels: 2 },
+      primary: { codec: 'aac', bitrate_kbps: 256, channels: 2 },
       surround: { codec: 'aac', bitrate_kbps: 384, channels: 6 }, // 5.1
     },
   },
@@ -97,7 +97,7 @@ export const PRESETS = {
       // No 4K
     },
     audio: {
-      stereo: { codec: 'aac', bitrate_kbps: 256, channels: 2 },
+      primary: { codec: 'aac', bitrate_kbps: 256, channels: 2 },
       surround: { codec: 'aac', bitrate_kbps: 384, channels: 6 },
     },
   },
@@ -131,7 +131,7 @@ export const PRESETS = {
       // No VP9, no 4K
     },
     audio: {
-      stereo: { codec: 'aac', bitrate_kbps: 256, channels: 2 },
+      primary: { codec: 'aac', bitrate_kbps: 256, channels: 2 },
       // No 5.1 surround
     },
   },
@@ -172,7 +172,7 @@ export function getEligibleAudioTracks(preset, sourceChannels) {
   const tracks = [];
 
   // Stereo always included
-  tracks.push({ name: 'primary', ...presetDef.audio.stereo });
+  tracks.push({ name: 'primary', ...presetDef.audio.primary });
 
   // 5.1 only if preset allows AND source has >= 6 channels
   if (presetDef.audio.surround && sourceChannels >= 6) {

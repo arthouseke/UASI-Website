@@ -30,6 +30,18 @@ const r2 = createR2();
 const POLL_MS = Number(process.env.POLL_MS || 5000);
 const WORKER_ID = `${hostname()}-${process.pid}`;
 
+// Thread caps for concurrent encode stages (P1).
+// HQ gets the majority — HEVC slow preset dominates. Standard and audio share remainder.
+const THREADS = {
+  hq: Number(process.env.TRANSCODE_THREADS_HQ || 12),
+  standard: Number(process.env.TRANSCODE_THREADS_STANDARD || 4),
+  audio: Number(process.env.TRANSCODE_THREADS_AUDIO || 2),
+};
+
+// Max concurrent jobs across all stages (P2).
+const MAX_CONCURRENT_JOBS = Number(process.env.MAX_CONCURRENT_JOBS || 1);
+let activeJobs = 0;
+
 async function claimJob() {
   const { data, error } = await supabase.rpc('claim_transcode_job', { worker: WORKER_ID });
   if (!error) {
@@ -40,7 +52,7 @@ async function claimJob() {
   const { data: row } = await supabase
     .from('transcode_jobs')
     .select('*')
-    .in('status', ['queued', 'queued_for_encode', 'stage123_complete', 'stage4_complete'])
+    .in('status', ['queued', 'queued_for_encode', 'stage123_complete', 'packaged'])
     .order('id')
     .limit(1)
     .maybeSingle();
@@ -248,27 +260,40 @@ async function processJob(job) {
     }
 
     // -------------------------------------------------------------------------
-    // Stages 1-3: Encoding (Standard, HQ, Audio)
+    // Stages 1-3: Encoding (run concurrently, thread-capped)
     // -------------------------------------------------------------------------
     if (currentJob.status === 'queued_for_encode') {
       await setJobStatus(id, 'encoding');
 
-      // Stage 1 (Standard)
+      const stages = [];
+
       if (currentJob.stage1_status !== 'complete') {
-        await setJobStage(id, { stage: 'encoding_standard', label: 'Encoding Standard Quality', stagePct: 0, totalPct: 15 });
-        await runStage1(supabase, currentJob, srcPath, work);
+        stages.push(
+          runStage1(supabase, currentJob, srcPath, work, THREADS.standard).then(() => {
+            console.log(`[worker] stage1 done`);
+          })
+        );
       }
 
-      // Stage 2 (HQ)
       if (currentJob.stage2_status !== 'complete') {
-        await setJobStage(id, { stage: 'encoding_hq', label: 'Encoding High Quality', stagePct: 0, totalPct: 40 });
-        await runStage2(supabase, currentJob, srcPath, work);
+        stages.push(
+          runStage2(supabase, currentJob, srcPath, work, THREADS.hq).then(() => {
+            console.log(`[worker] stage2 done`);
+          })
+        );
       }
 
-      // Stage 3 (Audio)
       if (currentJob.stage3_status !== 'complete') {
-        await setJobStage(id, { stage: 'encoding_audio', label: 'Encoding Audio', stagePct: 0, totalPct: 65 });
-        await runStage3(supabase, currentJob, srcPath, work);
+        stages.push(
+          runStage3(supabase, currentJob, srcPath, work, THREADS.audio).then(() => {
+            console.log(`[worker] stage3 done`);
+          })
+        );
+      }
+
+      if (stages.length > 0) {
+        await setJobStage(id, { stage: 'encoding', label: 'Encoding', stagePct: 0, totalPct: 30 });
+        await Promise.all(stages);
       }
 
       await setJobStatus(id, 'stage123_complete');
@@ -281,25 +306,21 @@ async function processJob(job) {
     // -------------------------------------------------------------------------
     if (currentJob.status === 'stage123_complete') {
       await setJobStatus(id, 'packaging');
-      await setJobStage(id, { stage: 'packaging', label: 'Packaging Segments', stagePct: 0, totalPct: 70 });
+      await setJobStage(id, { stage: 'packaging', label: 'Packaging CMAF Segments', stagePct: 0, totalPct: 70 });
 
-      await runStage4(supabase, currentJob, work);
+      await runStage4(supabase, currentJob, work, r2);
 
-      await setJobStage(id, { stage: 'packaging', label: 'Packaging Segments', stagePct: 100, totalPct: 80 });
+      await setJobStage(id, { stage: 'packaging', label: 'Packaging CMAF Segments', stagePct: 100, totalPct: 80 });
       const { data } = await supabase.from('transcode_jobs').select('*').eq('id', id).single();
       currentJob = data;
     }
 
     // -------------------------------------------------------------------------
-    // Stage 5: Promote
+    // Stage 5: Promote (pointer flip — no upload step)
     // -------------------------------------------------------------------------
-    if (currentJob.status === 'stage4_complete') {
-      await setJobStatus(id, 'uploading');
-      await setJobStage(id, { stage: 'uploading', label: 'Uploading to CDN', stagePct: 0, totalPct: 85 });
-
-      await uploadDirToR2(work, currentJob.id, currentJob.film_id);
-
-      await setJobStage(id, { stage: 'uploading', label: 'Promoting to live', stagePct: 50, totalPct: 90 });
+    if (currentJob.status === 'packaged') {
+      await setJobStatus(id, 'promoting');
+      await setJobStage(id, { stage: 'promoting', label: 'Promoting to live', stagePct: 0, totalPct: 90 });
 
       await runStage5(supabase, r2, currentJob, work);
 
@@ -319,71 +340,27 @@ async function processJob(job) {
   } finally {
     try { rmSync(work, { recursive: true, force: true }); } catch { /* noop */ }
     stageThrottles.delete(id);
+    activeJobs = Math.max(0, activeJobs - 1);
   }
 }
 
-/**
- * Upload Stage4 CMAF output to R2 staging directory
- */
-async function uploadDirToR2(workDir, jobId, filmId) {
-  const { readdirSync } = await import('fs');
-  const { readFile } = await import('fs/promises');
-  const { PutObjectCommand } = await import('@aws-sdk/client-s3');
-  const mime = await import('mime-types');
-
-  console.log(`[worker] uploading CMAF to staging...`);
-  const cmafDir = join(workDir, 'cmaf');
-
-  const uploadFile = async (localPath, remoteKey) => {
-    const data = await readFile(localPath);
-    const contentType = mime.default.lookup(localPath) || 'application/octet-stream';
-
-    let cacheControl = 'public, max-age=31536000, immutable';
-    if (localPath.endsWith('.m3u8') || localPath.endsWith('.mpd')) {
-      cacheControl = 'public, max-age=60';
-    }
-
-    await r2.send(new PutObjectCommand({
-      Bucket: BUCKET,
-      Key: remoteKey,
-      Body: data,
-      ContentType: contentType,
-      CacheControl: cacheControl,
-    }));
-  };
-
-  const uploadRecursive = async (dir, prefix) => {
-    try {
-      const entries = readdirSync(dir, { withFileTypes: true });
-      const tasks = [];
-
-      for (const entry of entries) {
-        const fullPath = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          await uploadRecursive(fullPath, `${prefix}${entry.name}/`);
-        } else {
-          tasks.push(uploadFile(fullPath, `${prefix}${entry.name}`));
-        }
-      }
-
-      await Promise.all(tasks);
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
-    }
-  };
-
-  const stagingPrefix = `staging/${filmId}/${jobId}/cmaf/`;
-  await uploadRecursive(cmafDir, stagingPrefix);
-  console.log(`[worker] CMAF uploaded to ${stagingPrefix}`);
-}
-
-console.log(`[worker] ${WORKER_ID} polling every ${POLL_MS}ms`);
+console.log(`[worker] ${WORKER_ID} polling every ${POLL_MS}ms (max ${MAX_CONCURRENT_JOBS} concurrent job${MAX_CONCURRENT_JOBS > 1 ? 's' : ''})`);
 while (true) {
   try {
+    // Gate: don't claim if we're at capacity
+    if (activeJobs >= MAX_CONCURRENT_JOBS) {
+      await new Promise((r) => setTimeout(r, POLL_MS));
+      continue;
+    }
+
     const job = await claimJob();
     if (job) {
-      console.log(`[worker] job ${job.id}: film ${job.film_id} status=${job.status}`);
-      await processJob(job);
+      activeJobs++;
+      console.log(`[worker] job ${job.id}: film ${job.film_id} status=${job.status} (active ${activeJobs}/${MAX_CONCURRENT_JOBS})`);
+      // Don't await — allow concurrent job processing
+      processJob(job).catch(err => {
+        console.error(`[worker] job ${job.id} unhandled: ${err.message}`);
+      });
     } else {
       await new Promise((r) => setTimeout(r, POLL_MS));
     }

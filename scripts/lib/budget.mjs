@@ -27,7 +27,7 @@ export function projectBytes(preset, sourceMeta) {
   }
 
   // Sum audio tracks
-  totalBitrate += presetDef.audio.stereo.bitrate_kbps * 1000; // kbps to bps
+  totalBitrate += presetDef.audio.primary.bitrate_kbps * 1000; // kbps to bps
 
   if (presetDef.audio.surround && audioChannels >= 6) {
     totalBitrate += presetDef.audio.surround.bitrate_kbps * 1000;

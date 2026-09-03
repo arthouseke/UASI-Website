@@ -8,11 +8,11 @@ import { mkdirSync } from 'fs';
 import { join } from 'path';
 
 /**
- * Run Stage 2: Encode 1080p/4K HEVC/VP9 HQ tier (parallel where possible)
- * Spec: Stage 2 §2.3, 2.4, 2.5
+ * Run Stage 2: Encode 1080p/4K HEVC/VP9 HQ tier
+ * @param {number} threads - Thread cap (gets majority — HEVC slow preset dominates)
  */
-export async function runStage2(supabase, job, sourcePath, workDir) {
-  console.log(`[stage2] job ${job.id}: encoding HQ tier`);
+export async function runStage2(supabase, job, sourcePath, workDir, threads = 12) {
+  console.log(`[stage2] job ${job.id}: encoding HQ tier (threads=${threads})`);
 
   try {
     // Get source metadata + preset
@@ -77,15 +77,18 @@ export async function runStage2(supabase, job, sourcePath, workDir) {
       colorSpace,
       colorRange,
       hdrParams,
+      threads,
     };
 
-    // Encode rungs sequentially (spec 2.6)
-    for (const rung of eligible) {
-      if (rung.codec === 'hevc') {
-        await encodeHevc(rung, encodeOpts);
-      } else if (rung.codec === 'vp9') {
-        await encodeVp9(rung, encodeOpts);
-      }
+    // Encode HEVC rungs first, VP9 last (avoid core contention with row-mt)
+    const hevcRungs = eligible.filter(r => r.codec === 'hevc');
+    const vp9Rungs = eligible.filter(r => r.codec === 'vp9');
+
+    for (const rung of hevcRungs) {
+      await encodeHevc(rung, encodeOpts);
+    }
+    for (const rung of vp9Rungs) {
+      await encodeVp9(rung, encodeOpts);
     }
 
     // Mark complete
@@ -110,7 +113,7 @@ export async function runStage2(supabase, job, sourcePath, workDir) {
  * Encode an HEVC rung (spec 2.5)
  */
 async function encodeHevc(rung, opts) {
-  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, hdrParams } = opts;
+  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, hdrParams, threads } = opts;
   const outPath = join(stagingDir, `${rung.name}.mp4`);
 
   console.log(`[stage2] job ${jobId}: encoding ${rung.name}...`);
@@ -122,6 +125,7 @@ async function encodeHevc(rung, opts) {
     '-preset', 'slow',
     '-pix_fmt', 'yuv420p10le', // 10-bit always
     '-crf', String(rung.crf),
+    '-threads', String(threads),
     '-x265-params', `profile=main10:repeat-headers=1:colorprim=${colorPrimaries}:transfer=${colorTransfer}:colormatrix=${colorSpace}${hdrParams}`,
     '-color_primaries', colorPrimaries,
     '-color_trc', colorTransfer,
@@ -149,7 +153,7 @@ async function encodeHevc(rung, opts) {
  * Encode a VP9 rung (spec 2.5)
  */
 async function encodeVp9(rung, opts) {
-  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange } = opts;
+  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, threads } = opts;
   const outPath = join(stagingDir, `${rung.name}.mp4`);
 
   console.log(`[stage2] job ${jobId}: encoding ${rung.name}...`);
@@ -164,6 +168,7 @@ async function encodeVp9(rung, opts) {
     '-b:v', '0', // crucial for true CRF (spec 2.5)
     '-cpu-used', '2',
     '-row-mt', '1', // crucial for speed (spec 2.5)
+    '-threads', String(threads),
     '-g', String(gop),
     '-keyint_min', String(gop),
     '-color_primaries', colorPrimaries,

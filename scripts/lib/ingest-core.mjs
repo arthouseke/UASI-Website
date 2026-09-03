@@ -6,7 +6,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { spawn } from 'child_process';
 import { createClient } from '@supabase/supabase-js';
-import { CopyObjectCommand, DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import ffmpegStatic from 'ffmpeg-static';
 import ffprobeStatic from 'ffprobe-static';
 
@@ -541,94 +541,6 @@ export async function transcode({ r2, info, filePath, filmId, ladderMode = true,
 }
 
 // ---------------------------------------------------------------------------
-// staged -> live promotion (no-downtime re-encode)
-// ---------------------------------------------------------------------------
-export async function copyObject(r2, fromKey, toKey) {
-  await r2.send(new CopyObjectCommand({ Bucket: BUCKET, CopySource: `${BUCKET}/${fromKey}`, Key: toKey }));
-}
-
-/**
- * Move a versioned staging build (`staging/{filmId}/{version}/…`) onto the live
- * keys used by the app (`ladder/{filmId}/…`, `films/{filmId}*.mp4`).
- *
- * Ordering matters for zero-ish downtime:
- *   1. rung files (init + segments) are copied first — keys overlap the old
- *      build, and each PUT is atomic, so old index files keep resolving.
- *   2. each rung's index.m3u8 is copied LAST within that rung directory.
- *   3. the top-level master.m3u8 is copied last of all — readers of the old
- *      master keep resolving until the very end.
- *   4. stale keys from a previous build that are no longer referenced are
- *      garbage-collected.
- *   5. the staging prefix is deleted.
- */
-export async function swapStaged(r2, filmId, version) {
-  const stagePrefix = `staging/${filmId}/${version}/`;
-  const staged = await listKeys(r2, stagePrefix);
-  if (!staged.length) throw new Error(`swapStaged: nothing staged under ${stagePrefix}`);
-
-  const liveLadderKeys = new Set();
-  const rungDirs = new Set();
-
-  // 1-2) rungs: segments/init first, index.m3u8 last per directory
-  for (const key of staged) {
-    const suffix = key.slice(stagePrefix.length);
-    if (suffix.startsWith('ladder/') && !suffix.endsWith('/master.m3u8')) {
-      const rel = suffix.slice('ladder/'.length);
-      const slash = rel.lastIndexOf('/');
-      const dir = slash >= 0 ? rel.slice(0, slash) : null;
-      if (dir) rungDirs.add(dir);
-    }
-  }
-  for (const dir of rungDirs) {
-    const files = staged
-      .map((k) => k.slice(stagePrefix.length))
-      .filter((s) => s.startsWith(`ladder/${dir}/`))
-      .sort();
-    const nonMaster = files.filter((s) => !s.endsWith('/index.m3u8'));
-    for (const s of nonMaster) {
-      await copyObject(r2, `${stagePrefix}${s}`, `ladder/${filmId}/${s.slice('ladder/'.length)}`);
-      liveLadderKeys.add(`ladder/${filmId}/${s.slice('ladder/'.length)}`);
-    }
-    for (const s of files.filter((f) => f.endsWith('/index.m3u8'))) {
-      await copyObject(r2, `${stagePrefix}${s}`, `ladder/${filmId}/${s.slice('ladder/'.length)}`);
-      liveLadderKeys.add(`ladder/${filmId}/${s.slice('ladder/'.length)}`);
-    }
-  }
-
-  // ladder master last
-  const stagedMaster = staged.find((k) => k.slice(stagePrefix.length) === 'ladder/master.m3u8');
-  if (stagedMaster) {
-    await copyObject(r2, stagedMaster, `ladder/${filmId}/master.m3u8`);
-    liveLadderKeys.add(`ladder/${filmId}/master.m3u8`);
-  }
-
-  // 3) masters
-  const masterMoves = [
-    ['films', `${filmId}.mp4`],
-    ['films', `${filmId}-h264.mp4`],
-  ];
-  for (const [sub, name] of masterMoves) {
-    const from = `${stagePrefix}${sub}/${name}`;
-    if (staged.includes(from)) {
-      await copyObject(r2, from, `films/${name}`);
-    }
-  }
-
-  // 4) GC stale ladder keys (previous builds' leftovers)
-  const livePrefix = `ladder/${filmId}/`;
-  const existing = await listKeys(r2, livePrefix);
-  const stale = existing.filter((k) => !liveLadderKeys.has(k));
-  if (stale.length) {
-    await r2.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: stale.map((Key) => ({ Key })) } }));
-    console.log(`swapStaged: GC'd ${stale.length} stale ladder keys`);
-  }
-
-  // 5) drop staging
-  await deletePrefix(r2, stagePrefix);
-  return { liveLadderKeys };
-}
-
-// ---------------------------------------------------------------------------
 // film_assets + films wiring
 // ---------------------------------------------------------------------------
 export async function writeSourceAsset(supabase, filmId, info) {
@@ -659,7 +571,7 @@ export async function writeSourceAsset(supabase, filmId, info) {
   if (error) console.error(`film_assets source insert failed: ${error.message}`);
 }
 
-export async function writeRungAssets(supabase, filmId, ladderMeta) {
+export async function writeRungAssets(supabase, filmId, jobId, ladderMeta) {
   if (!ladderMeta.length) return;
   const rows = ladderMeta.map((m) => ({
     film_id: filmId,
@@ -669,14 +581,14 @@ export async function writeRungAssets(supabase, filmId, ladderMeta) {
     width: Math.round(((m.height || 1080) * 16) / 9 / 2) * 2,
     height: m.h,
     bitrate_kbps: Math.round(m.bandwidth / 1000),
-    url: `${PUBLIC_BASE}/ladder/${filmId}/${m.h}p-${m.codec}/index.m3u8`,
+    url: `${PUBLIC_BASE}/cmaf/${filmId}/${jobId}/${m.h}p-${m.codec}/index.m3u8`,
     metadata: { codecString: m.codecString },
   }));
   const { error } = await supabase.from('film_assets').insert(rows);
   if (error) console.error(`film_assets rung insert failed: ${error.message}`);
 }
 
-export async function wireFilm(supabase, filmId, { info, videoUrl, masterHevcUrl, masterH264Url, ladderMeta, title, extraMeta = {} }) {
+export async function wireFilm(supabase, filmId, { info, videoUrl, dashUrl, ladderMeta, title, extraMeta = {} }) {
   const srcH = info.height || 1080;
   let metadata = {};
   try {
@@ -684,8 +596,6 @@ export async function wireFilm(supabase, filmId, { info, videoUrl, masterHevcUrl
     metadata = (cur?.metadata && typeof cur.metadata === 'object') ? cur.metadata : {};
   } catch { /* noop */ }
   if (Array.isArray(ladderMeta) && ladderMeta.length > 0) metadata.ladder = ladderMeta;
-  metadata.master_hevc = masterHevcUrl;
-  metadata.master_h264 = masterH264Url;
   if (info.isHdr) metadata.hdr = true;
   if (info.audio) metadata.audio = info.audio;
   Object.assign(metadata, extraMeta);
@@ -695,6 +605,7 @@ export async function wireFilm(supabase, filmId, { info, videoUrl, masterHevcUrl
     .from('films')
     .update({
       video_url: videoUrl,
+      dash_url: dashUrl,
       runtime: runtimeMinutes > 0 ? runtimeMinutes : null,
       title,
       resolution: info.isHdr ? '4K HDR' : srcH >= 2160 ? '4K' : srcH >= 1080 ? 'HD' : 'SD',

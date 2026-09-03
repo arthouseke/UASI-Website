@@ -8,11 +8,11 @@ import { mkdirSync } from 'fs';
 import { join } from 'path';
 
 /**
- * Run Stage 1: Encode 480p/720p H.264 standard tier (parallel)
- * Spec: Stage 1 §1.3, 1.4, 1.5
+ * Run Stage 1: Encode 480p/720p H.264 standard tier
+ * @param {number} threads - Thread cap for this stage's ffmpeg invocations
  */
-export async function runStage1(supabase, job, sourcePath, workDir) {
-  console.log(`[stage1] job ${job.id}: encoding standard tier`);
+export async function runStage1(supabase, job, sourcePath, workDir, threads = 4) {
+  console.log(`[stage1] job ${job.id}: encoding standard tier (threads=${threads})`);
 
   try {
     // Get source metadata
@@ -53,16 +53,17 @@ export async function runStage1(supabase, job, sourcePath, workDir) {
       });
     }
 
-    // Encode rungs in parallel (spec 1.5)
-    const tasks = eligible.map(rung => encodeRung(rung, {
-      sourcePath,
-      stagingDir,
-      gop,
-      durationSec,
-      jobId: job.id,
-    }));
-
-    await Promise.all(tasks);
+    // Encode rungs sequentially (shared thread cap — concurrent across stages, not within)
+    for (const rung of eligible) {
+      await encodeRung(rung, {
+        sourcePath,
+        stagingDir,
+        gop,
+        durationSec,
+        jobId: job.id,
+        threads,
+      });
+    }
 
     // Mark complete
     await supabase.from('transcode_jobs').update({
@@ -85,7 +86,7 @@ export async function runStage1(supabase, job, sourcePath, workDir) {
 /**
  * Encode a single H.264 rung (spec 1.4)
  */
-async function encodeRung(rung, { sourcePath, stagingDir, gop, durationSec, jobId }) {
+async function encodeRung(rung, { sourcePath, stagingDir, gop, durationSec, jobId, threads }) {
   const outPath = join(stagingDir, `${rung.name}_h264.mp4`);
   console.log(`[stage1] job ${jobId}: encoding ${rung.name}...`);
 
@@ -93,25 +94,26 @@ async function encodeRung(rung, { sourcePath, stagingDir, gop, durationSec, jobI
     '-y', '-i', sourcePath,
     '-vf', `scale=-2:${rung.height}`,
     '-c:v', 'libx264',
+    '-preset', 'medium',
     '-profile:v', 'high',
     '-level', '4.0',
     '-pix_fmt', 'yuv420p',
     '-crf', String(rung.crf),
-    '-preset', 'medium',
     '-maxrate', rung.maxrate,
     '-bufsize', rung.bufsize,
     '-g', String(gop),
     '-keyint_min', String(gop),
     '-sc_threshold', '0',
     '-force_key_frames', 'expr:gte(t,n_forced*4)',
-    '-an', // no audio (spec 1.6)
+    '-threads', String(threads),
+    '-an',
     '-movflags', '+faststart',
     '-f', 'mp4',
     outPath,
   ], {
     durationSec,
     onProgress: (pct) => {
-      if (pct % 10 < 1) { // Log every ~10%
+      if (pct % 10 < 1) {
         console.log(`[stage1] ${rung.name}: ${pct.toFixed(1)}%`);
       }
     },

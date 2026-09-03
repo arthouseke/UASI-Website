@@ -3,7 +3,7 @@
 // The packaged CMAF already lives at its permanent path cmaf/<filmId>/<jobId>/.
 // Promotion just points films.video_url at it.
 
-import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { BUCKET, PUBLIC_BASE } from './ingest-core.mjs';
 
 /**

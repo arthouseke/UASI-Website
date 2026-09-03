@@ -7,10 +7,11 @@ import { mkdirSync } from 'fs';
 import { join } from 'path';
 
 /**
- * Run Stage 3: Encode audio ladder (spec 3.3, 3.5)
+ * Run Stage 3: Encode audio ladder.
+ * @param {number} threads - Thread cap (AAC is near-zero CPU, minimal allocation)
  */
-export async function runStage3(supabase, job, sourcePath, workDir) {
-  console.log(`[stage3] job ${job.id}: encoding audio ladder`);
+export async function runStage3(supabase, job, sourcePath, workDir, threads = 2) {
+  console.log(`[stage3] job ${job.id}: encoding audio ladder (threads=${threads})`);
 
   try {
     // Get source metadata + preset
@@ -32,18 +33,18 @@ export async function runStage3(supabase, job, sourcePath, workDir) {
     const generate5_1 = sourceChannels >= 6 && ['premium', 'standard'].includes(preset);
 
     if (sourceChannels <= 2) {
-      // Mono or stereo source — passthrough (spec 3.5)
-      await encodePrimary(sourcePath, stagingDir, sourceChannels, job.id);
+      // Mono or stereo source — passthrough
+      await encodePrimary(sourcePath, stagingDir, sourceChannels, job.id, threads);
     } else if (sourceChannels === 6) {
-      // 5.1 source (spec 3.5)
-      await encode5_1Source(sourcePath, stagingDir, generate5_1, job.id);
+      // 5.1 source
+      await encode5_1Source(sourcePath, stagingDir, generate5_1, job.id, threads);
     } else if (sourceChannels === 8) {
-      // 7.1 source (spec 3.5)
-      await encode7_1Source(sourcePath, stagingDir, generate5_1, job.id);
+      // 7.1 source
+      await encode7_1Source(sourcePath, stagingDir, generate5_1, job.id, threads);
     } else {
-      // Unrecognized layout — auto-downmix to stereo (spec 3.5)
+      // Unrecognized layout — auto-downmix to stereo
       console.warn(`[stage3] unrecognized channel layout (${sourceChannels}ch) — auto-downmixing to stereo`);
-      await encodeAutoDownmix(sourcePath, stagingDir, job.id);
+      await encodeAutoDownmix(sourcePath, stagingDir, job.id, threads);
     }
 
     // Mark complete
@@ -67,7 +68,7 @@ export async function runStage3(supabase, job, sourcePath, workDir) {
 /**
  * Mono or stereo passthrough (spec 3.5)
  */
-async function encodePrimary(sourcePath, stagingDir, channels, jobId) {
+async function encodePrimary(sourcePath, stagingDir, channels, jobId, threads) {
   const bitrate = channels === 1 ? '128k' : '256k';
   const outPath = join(stagingDir, 'primary_aac.mp4');
 
@@ -80,6 +81,7 @@ async function encodePrimary(sourcePath, stagingDir, channels, jobId) {
     '-b:a', bitrate,
     '-ar', '48000',
     '-ac', String(channels),
+    '-threads', String(threads),
     '-f', 'mp4',
     outPath,
   ]);
@@ -90,7 +92,7 @@ async function encodePrimary(sourcePath, stagingDir, channels, jobId) {
 /**
  * 5.1 source → stereo downmix + 5.1 passthrough (spec 3.5)
  */
-async function encode5_1Source(sourcePath, stagingDir, include5_1, jobId) {
+async function encode5_1Source(sourcePath, stagingDir, include5_1, jobId, threads) {
   const primaryPath = join(stagingDir, 'primary_aac.mp4');
   const surroundPath = join(stagingDir, '5.1_aac.mp4');
 
@@ -99,12 +101,12 @@ async function encode5_1Source(sourcePath, stagingDir, include5_1, jobId) {
   const filterComplex = `[0:a]pan=stereo|FL=FL+0.707*FC+0.707*BL|FR=FR+0.707*FC+0.707*BR[a2]`;
 
   if (include5_1) {
-    // Two outputs: 5.1 passthrough + stereo downmix (spec 3.5)
+    // Two outputs: 5.1 passthrough + stereo downmix
     await ffmpeg([
       '-y', '-i', sourcePath,
       '-filter_complex', filterComplex,
-      '-map', '0:a', '-c:a', 'aac', '-b:a', '384k', '-ar', '48000', '-ac', '6', surroundPath,
-      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', primaryPath,
+      '-map', '0:a', '-c:a', 'aac', '-b:a', '384k', '-ar', '48000', '-ac', '6', '-threads', String(threads), surroundPath,
+      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-threads', String(threads), primaryPath,
     ]);
     console.log(`[stage3] 5.1 + stereo complete`);
   } else {
@@ -112,7 +114,7 @@ async function encode5_1Source(sourcePath, stagingDir, include5_1, jobId) {
     await ffmpeg([
       '-y', '-i', sourcePath,
       '-filter_complex', filterComplex,
-      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', primaryPath,
+      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-threads', String(threads), primaryPath,
     ]);
     console.log(`[stage3] stereo only (compact) complete`);
   }
@@ -121,13 +123,13 @@ async function encode5_1Source(sourcePath, stagingDir, include5_1, jobId) {
 /**
  * 7.1 source → chained downmix (7.1 → 5.1 → stereo) (spec 3.5)
  */
-async function encode7_1Source(sourcePath, stagingDir, include5_1, jobId) {
+async function encode7_1Source(sourcePath, stagingDir, include5_1, jobId, threads) {
   const primaryPath = join(stagingDir, 'primary_aac.mp4');
   const surroundPath = join(stagingDir, '5.1_aac.mp4');
 
   console.log(`[stage3] job ${jobId}: encoding 7.1 source → chained downmix...`);
 
-  // Chained: 7.1 → 5.1 → stereo (spec 3.5)
+  // Chained: 7.1 → 5.1 → stereo
   const filterComplex =
     `[0:a]pan=5.1|FL=FL|FR=FR|FC=FC|LFE=LFE|BL=0.707*BL+0.707*SL|BR=0.707*BR+0.707*SR[a51]; ` +
     `[a51]pan=stereo|FL=FL+0.707*FC+0.707*BL|FR=FR+0.707*FC+0.707*BR[a2]`;
@@ -136,15 +138,15 @@ async function encode7_1Source(sourcePath, stagingDir, include5_1, jobId) {
     await ffmpeg([
       '-y', '-i', sourcePath,
       '-filter_complex', filterComplex,
-      '-map', '[a51]', '-c:a', 'aac', '-b:a', '384k', '-ar', '48000', surroundPath,
-      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', primaryPath,
+      '-map', '[a51]', '-c:a', 'aac', '-b:a', '384k', '-ar', '48000', '-threads', String(threads), surroundPath,
+      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-threads', String(threads), primaryPath,
     ]);
     console.log(`[stage3] 7.1 → 5.1 + stereo complete`);
   } else {
     await ffmpeg([
       '-y', '-i', sourcePath,
       '-filter_complex', filterComplex,
-      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', primaryPath,
+      '-map', '[a2]', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-threads', String(threads), primaryPath,
     ]);
     console.log(`[stage3] 7.1 → stereo (compact) complete`);
   }
@@ -153,7 +155,7 @@ async function encode7_1Source(sourcePath, stagingDir, include5_1, jobId) {
 /**
  * Unrecognized layout → auto-downmix to stereo (spec 3.5)
  */
-async function encodeAutoDownmix(sourcePath, stagingDir, jobId) {
+async function encodeAutoDownmix(sourcePath, stagingDir, jobId, threads) {
   const primaryPath = join(stagingDir, 'primary_aac.mp4');
 
   console.log(`[stage3] job ${jobId}: auto-downmixing to stereo...`);
@@ -164,7 +166,8 @@ async function encodeAutoDownmix(sourcePath, stagingDir, jobId) {
     '-c:a', 'aac',
     '-b:a', '256k',
     '-ar', '48000',
-    '-ac', '2', // force stereo
+    '-ac', '2',
+    '-threads', String(threads),
     '-f', 'mp4',
     primaryPath,
   ]);

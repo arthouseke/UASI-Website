@@ -8,7 +8,7 @@ import type { FilmDraftApi } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardHint, ACCENT } from './wizardStyles';
 
-const STEPS = ['queued', 'probing', 'encoding', 'packaging', 'uploading', 'promoted'] as const;
+const STEPS = ['queued', 'probing', 'encoding', 'packaging', 'promoted'] as const;
 const STEP_LABEL: Record<string, string> = {
   queued: 'Queued',
   probing: 'Analyzing',
@@ -16,8 +16,8 @@ const STEP_LABEL: Record<string, string> = {
   encoding: 'Encoding',
   stage123_complete: 'Encode complete',
   packaging: 'Packaging',
-  stage4_complete: 'Package complete',
-  uploading: 'Uploading',
+  packaged: 'Package complete',
+  promoting: 'Promoting',
   promoted: 'Ready',
   done: 'Ready',
   rejected_budget: 'Rejected',
@@ -59,9 +59,8 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
     if (!s) return 'queued';
     if (s === 'queued' || s === 'probing') return s as typeof STEPS[number];
     if (s === 'queued_for_encode' || s === 'encoding' || s === 'stage123_complete') return 'encoding';
-    if (s === 'packaging' || s === 'stage4_complete') return 'packaging';
-    if (s === 'uploading') return 'uploading';
-    if (s === 'done' || s === 'promoted') return 'promoted';
+    if (s === 'packaging' || s === 'packaged') return 'packaging';
+    if (s === 'promoting' || s === 'done' || s === 'promoted') return 'promoted';
     return 'queued';
   };
 

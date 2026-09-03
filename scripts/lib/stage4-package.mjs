@@ -6,15 +6,18 @@
 
 import { spawn } from 'child_process';
 import { readdirSync, statSync } from 'fs';
+import { readFile } from 'fs/promises';
 import { join } from 'path';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { EFFECTIVE_CAP_BYTES } from './presets.mjs';
 import { incrementBudget } from './budget.mjs';
+import { BUCKET } from './ingest-core.mjs';
 
 /**
  * Run Stage 4: Package all rungs/tracks into CMAF with dual manifests
  * Output: cmaf/<filmId>/<jobId>/ (permanent, no masters/)
  */
-export async function runStage4(supabase, job, workDir) {
+export async function runStage4(supabase, job, workDir, r2) {
   console.log(`[stage4] job ${job.id}: packaging CMAF`);
 
   try {
@@ -77,6 +80,10 @@ export async function runStage4(supabase, job, workDir) {
 
     // Budget counter increments HERE — this is when bytes actually land in R2
     await incrementBudget(supabase, actualBytes);
+
+    // Upload CMAF directly to R2 at permanent path cmaf/<filmId>/<jobId>/
+    console.log(`[stage4] uploading CMAF to R2...`);
+    await uploadCmafToR2(r2, cmafDir, job.film_id, job.id);
 
     // Mark packaged — no separate "stage4_complete" checkpoint needed
     await supabase.from('transcode_jobs').update({
@@ -150,4 +157,53 @@ function measureDir(dir) {
   }
 
   return total;
+}
+
+/**
+ * Upload local CMAF directory to R2 at permanent cmaf/<filmId>/<jobId>/
+ */
+async function uploadCmafToR2(r2, cmafDir, filmId, jobId) {
+  const mime = await import('mime-types');
+
+  const uploadFile = async (localPath, remoteKey) => {
+    const data = await readFile(localPath);
+    const contentType = mime.default.lookup(localPath) || 'application/octet-stream';
+
+    let cacheControl = 'public, max-age=31536000, immutable';
+    if (localPath.endsWith('.m3u8') || localPath.endsWith('.mpd')) {
+      cacheControl = 'public, max-age=60';
+    }
+
+    await r2.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: remoteKey,
+      Body: data,
+      ContentType: contentType,
+      CacheControl: cacheControl,
+    }));
+  };
+
+  const uploadRecursive = async (dir, prefix) => {
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      const tasks = [];
+
+      for (const entry of entries) {
+        const fullPath = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          await uploadRecursive(fullPath, `${prefix}${entry.name}/`);
+        } else {
+          tasks.push(uploadFile(fullPath, `${prefix}${entry.name}`));
+        }
+      }
+
+      await Promise.all(tasks);
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+    }
+  };
+
+  const prefix = `cmaf/${filmId}/${jobId}/`;
+  await uploadRecursive(cmafDir, prefix);
+  console.log(`[stage4] CMAF uploaded to ${prefix}`);
 }
