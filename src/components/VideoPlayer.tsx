@@ -101,6 +101,9 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const [playedOnce, setPlayedOnce] = useState(false);
   const [pausePanelVisible, setPausePanelVisible] = useState(false);
   const [pausePanelDismissed, setPausePanelDismissed] = useState(false);
+  // Details-overlay preference — the Settings drawer can turn it off. Persisted
+  // so the choice sticks across sessions (default on).
+  const [pauseInfo, setPauseInfo] = useState(true);
   const [textTracks, setTextTracks] = useState<{ lang: string; label: string }[]>([]);
   const [activeText, setActiveText] = useState<string | null>(null);
   const [audioTracks, setAudioTracks] = useState<{ lang: string; label: string }[]>([]);
@@ -118,6 +121,12 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     if (el && !initOnce.current) {
       initOnce.current = true;
       setPipSupported(typeof document !== 'undefined' && !!document.pictureInPictureEnabled);
+      // Load the details-overlay preference (default on) so the drawer reflects
+      // the persisted choice from the start.
+      try {
+        const stored = localStorage.getItem('ah_pause_info');
+        if (stored !== null) setPauseInfo(stored !== '0');
+      } catch { /* noop */ }
     }
   }, []);
 
@@ -156,12 +165,22 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
 
     const codecOk = (codec?: string | null): boolean => {
       if (!codec) return false;
+      // HEVC is the classic false-negative: `hev1.…` may be rejected by
+      // isTypeSupported while the browser decodes `hvc1.…` (or vice-versa).
+      // Test both box types so a real 4K HEVC rung is listed where it can play.
+      const candidates: string[] = [codec];
+      const swapped = codec.replace(/^hev1\./, 'hvc1.').replace(/^hvc1\./, 'hev1.');
+      if (swapped && swapped !== codec) candidates.push(swapped);
       try {
-        if (typeof MediaSource !== 'undefined' && typeof MediaSource.isTypeSupported === 'function') {
-          return MediaSource.isTypeSupported(`video/mp4; codecs="${codec}"`);
+        for (const c of candidates) {
+          if (typeof MediaSource !== 'undefined' && typeof MediaSource.isTypeSupported === 'function') {
+            if (MediaSource.isTypeSupported(`video/mp4; codecs="${c}"`)) return true;
+          } else {
+            const v = videoRef.current;
+            if (v && v.canPlayType(`video/mp4; codecs="${c}"`) !== '') return true;
+          }
         }
-        const v = videoRef.current;
-        return v ? v.canPlayType(`video/mp4; codecs="${codec}"`) !== '' : true;
+        return false;
       } catch {
         return true;
       }
@@ -645,6 +664,16 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     setPausePanelVisible(false);
   }, []);
 
+  const toggleInfo = useCallback(() => {
+    setPauseInfo(prev => {
+      const next = !prev;
+      try { localStorage.setItem('ah_pause_info', next ? '1' : '0'); } catch { /* noop */ }
+      setPausePanelVisible(false);
+      setPausePanelDismissed(false);
+      return next;
+    });
+  }, []);
+
   // ---- keyboard shortcuts ----
   type KeyHandlers = {
     playPause: () => void;
@@ -720,7 +749,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const showChrome = chromeVisible && !error && loaded;
   const showSpinner = buffering && !error;
   const showPlayBtn = !playing && !error && loaded;
-  const showPanel = pausePanelVisible && !pausePanelDismissed && !error && loaded && playedOnce && !!info;
+  const showPanel = pauseInfo && pausePanelVisible && !pausePanelDismissed && !error && loaded && playedOnce && !!info;
 
   const wrapperStyle: React.CSSProperties = fullscreen
     ? { position: 'relative', width: '100%', height: '100%', background: '#000', overflow: 'hidden',  cursor: playing ? 'none' : 'default' }
@@ -840,6 +869,8 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
                 activeAudio={activeAudio}
                 onAudio={selectAudio}
                 onToggleStats={toggleStats}
+                infoOn={pauseInfo}
+                onToggleInfo={toggleInfo}
               />
             </div>
           )}

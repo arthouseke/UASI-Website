@@ -34,6 +34,9 @@ const SQL = [
   '00028_admin_notifications_type.sql',
   '00029_claim_resume_statuses.sql',
   '00030_surface_separation.sql',
+  '00031_dash_url.sql',
+  '00032_job_state_unified.sql',
+  '00033_drop_craft.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

@@ -29,7 +29,11 @@ function Spec({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function MetadataStep({ w, ingest }: { w: FilmDraftApi; ingest: IngestState }) {
-  const source = ingest.source;
+  // `ingest.source` is the film_assets 'source' row. The probe columns are
+  // source_width / source_height / source_bit_depth / frame_rate / hdr_format /
+  // runtime_seconds / source_bitrate_kbps / pix_fmt — but the generated TS type
+  // doesn't include the migration-added fields, so read via a loose record.
+  const source = ingest.source as Record<string, any> | null;
   const [runtime, setRuntime] = useState('');
   const [resolution, setResolution] = useState('');
   const [audio, setAudio] = useState('');
@@ -37,9 +41,13 @@ export default function MetadataStep({ w, ingest }: { w: FilmDraftApi; ingest: I
   // seed overrides from probe once it arrives
   useEffect(() => {
     const meta = ingest.film?.metadata || {};
-    const autoRuntime = meta?.runtime ?? (source?.duration_sec ? Math.round(Number(source.duration_sec) / 60) : null);
-    const autoRes = ingest.film?.resolution || (source?.hdr ? '4K HDR' : Number(source?.height) >= 2160 ? '4K' : Number(source?.height) >= 1080 ? 'HD' : 'SD');
-    const autoAudio = ingest.film?.audio || (source?.audio_channels && Number(source.audio_channels) > 2 ? 'Surround' : 'Stereo');
+    const autoRuntime = meta?.runtime ?? (source?.runtime_seconds ? Math.round(Number(source.runtime_seconds) / 60) : null);
+    const isHdr = ['hdr10', 'hlg'].includes(String(source?.hdr_format || '')) || !!source?.hdr;
+    const h = Number(source?.source_height) || 0;
+    const autoRes = ingest.film?.resolution
+      || (isHdr ? '4K HDR' : h >= 2000 ? '4K' : h >= 1000 ? '1080p HD' : h >= 700 ? '720p HD' : h > 0 ? 'SD' : '');
+    const autoAudio = ingest.film?.audio
+      || (Number(source?.audio_channels) > 2 ? 'Surround' : Number(source?.audio_channels) === 1 ? 'Mono' : 'Stereo');
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (runtime === '') setRuntime(String(autoRuntime ?? ''));
     if (resolution === '') setResolution(String(autoRes ?? ''));
@@ -72,16 +80,15 @@ export default function MetadataStep({ w, ingest }: { w: FilmDraftApi; ingest: I
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginBottom: 24 }}>
-            <Spec label="Resolution" value={<span>{px(source.width)} × {px(source.height)}</span>} />
-            <Spec label="Codec" value={`${String(source.codec || '—').toUpperCase()}`} />
-            <Spec label="Bit Depth" value={`${source.bit_depth ?? '—'}-bit`} />
-            <Spec label="Framerate" value={source.fps ? `${Number(source.fps).toFixed(2)} fps` : '—'} />
-            <Spec label="Color" value={[source.color_space, source.hdr ? 'HDR' : null].filter(Boolean).join(' · ') || '—'} />
-            <Spec label="Duration" value={fmtDuration(source.duration_sec)} />
-            <Spec label="Audio Codec" value={`${String(source.audio_codec || '—').toUpperCase()}`} />
+            <Spec label="Resolution" value={<span>{px(source.source_width)} × {px(source.source_height)}{source.resolution_label ? ` · ${source.resolution_label}` : ''}</span>} />
+            <Spec label="Bit Depth" value={`${source.source_bit_depth ?? '—'}-bit`} />
+            <Spec label="Framerate" value={source.frame_rate ? `${Number(source.frame_rate).toFixed(2)} fps` : '—'} />
+            <Spec label="Color" value={[source.color_space, ['hdr10', 'hlg'].includes(String(source?.hdr_format || '')) ? 'HDR' : null].filter(Boolean).join(' · ') || '—'} />
+            <Spec label="Duration" value={fmtDuration(source.runtime_seconds)} />
+            <Spec label="Audio Codec" value={source.audio_codec ? `${String(source.audio_codec).toUpperCase()}` : '—'} />
             <Spec label="Audio Channels" value={source.audio_channels ? `${source.audio_channels} ch` : '—'} />
-            <Spec label="Container" value={String(source.container || '—').toUpperCase()} />
-            <Spec label="File Size" value={source.file_size ? `${(Number(source.file_size) / 1024 / 1024 / 1024).toFixed(2)} GB` : '—'} />
+            <Spec label="Pixel Format" value={source.pix_fmt ? String(source.pix_fmt).toUpperCase() : '—'} />
+            <Spec label="Bitrate" value={source.source_bitrate_kbps ? `${(Number(source.source_bitrate_kbps) / 1000).toFixed(2)} Mbps` : '—'} />
           </div>
 
           <div style={{ fontSize: 10, letterSpacing: '0.14em', color: MUTED, textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>Display Overrides</div>

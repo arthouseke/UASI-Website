@@ -247,7 +247,6 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     awards: row.awards || undefined,
     mood: row.mood || [],
     themes: row.themes || [],
-    craft: row.craft || [],
     availability: (row.availability as Film['availability']) || 'free',
     rating: row.rating || undefined,
     resolution: row.resolution || undefined,
@@ -493,7 +492,6 @@ export async function getSearchFilters() {
     languages: [...new Set(films.flatMap(f => f.language ? (Array.isArray(f.language) ? f.language : [f.language]) : []))].sort(),
     moods: [...new Set(films.flatMap(f => f.mood || []))].sort(),
     themes: [...new Set(films.flatMap(f => f.themes || []))].sort(),
-    crafts: [...new Set(films.flatMap(f => f.craft || []))].sort(),
     movements: [...new Set(films.map(f => f.movement).filter((m): m is string => !!m))].sort(),
     decades: [...new Set(films.map(f => Math.floor(parseInt(f.year) / 10) * 10))].sort(),
   };

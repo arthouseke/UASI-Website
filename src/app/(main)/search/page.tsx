@@ -85,8 +85,8 @@ function SearchPage() {
   const [results, setResults] = useState<Film[]>([]);
   const [filterOptions, setFilterOptions] = useState<{
     genres: string[]; countries: string[]; languages: string[];
-    moods: string[]; themes: string[]; crafts: string[]; movements: string[]; decades: number[];
-  }>({ genres: [], countries: [], languages: [], moods: [], themes: [], crafts: [], movements: [], decades: [] });
+    moods: string[]; themes: string[]; movements: string[]; decades: number[];
+  }>({ genres: [], countries: [], languages: [], moods: [], themes: [], movements: [], decades: [] });
   const [loading, setLoading] = useState(true);
 
   /* query + filters */
@@ -96,7 +96,6 @@ function SearchPage() {
   const [languages, setLanguages] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
   const [themes, setThemes] = useState<string[]>([]);
-  const [crafts, setCrafts] = useState<string[]>([]);
   const [movements, setMovements] = useState<string[]>([]);
   const [decade, setDecade] = useState<string>('');
 
@@ -122,12 +121,12 @@ function SearchPage() {
   /* ── memoised filter + sort ── */
   const hasActiveFilters =
     genres.length > 0 || countries.length > 0 || languages.length > 0 ||
-    moods.length > 0 || themes.length > 0 || crafts.length > 0 ||
+    moods.length > 0 || themes.length > 0 ||
     movements.length > 0 || decade !== '';
 
   const clearAll = useCallback(() => {
     setGenres([]); setCountries([]); setLanguages([]);
-    setMoods([]); setThemes([]); setCrafts([]);
+    setMoods([]); setThemes([]);
     setMovements([]); setDecade('');
   }, []);
 
@@ -151,7 +150,6 @@ function SearchPage() {
     );
     if (moods.length) list = list.filter(f => (f.mood || []).some(m => moods.includes(m)));
     if (themes.length) list = list.filter(f => (f.themes || []).some(t => themes.includes(t)));
-    if (crafts.length) list = list.filter(f => (f.craft || []).some(c => crafts.includes(c)));
     if (movements.length) list = list.filter(f => f.movement && movements.includes(f.movement));
     if (decade) {
       const d = parseInt(decade);
@@ -164,7 +162,7 @@ function SearchPage() {
     else list.sort((a, b) => parseInt(b.year) - parseInt(a.year));
 
     return list;
-  }, [results, query, genres, countries, languages, moods, themes, crafts, movements, decade, sort]);
+  }, [results, query, genres, countries, languages, moods, themes, movements, decade, sort]);
 
   /* ── helpers ── */
   const decadeOptions = (filterOptions.decades || []).map(d => ({ value: String(d), label: `${d}s` }));
@@ -175,7 +173,7 @@ function SearchPage() {
 
   const activeFilterCount =
     genres.length + countries.length + languages.length +
-    moods.length + themes.length + crafts.length + movements.length +
+    moods.length + themes.length + movements.length +
     (decade ? 1 : 0);
 /* ── filter panel ── */
   const filterPanel = (
@@ -212,16 +210,6 @@ function SearchPage() {
             {filterOptions.themes.map(t => (
               <FilterChip key={t} label={t} active={themes.includes(t)}
                 onClick={() => setThemes(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t])} />
-            ))}
-          </div>
-        </FilterSection>
-      )}
-      {(filterOptions.crafts || []).length > 0 && (
-        <FilterSection title="Craft" defaultOpen={false}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-            {filterOptions.crafts.map(c => (
-              <FilterChip key={c} label={c} active={crafts.includes(c)}
-                onClick={() => setCrafts(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c])} />
             ))}
           </div>
         </FilterSection>
@@ -296,7 +284,7 @@ function SearchPage() {
           fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15,
           color: token.muted, margin: '18px 0 0', maxWidth: 560, lineHeight: 1.6,
         }}>
-          Explore independent cinema by genre, country, decade, and craft.
+          Explore independent cinema by genre, country, and decade.
         </p>
 
         {/* search bar */}

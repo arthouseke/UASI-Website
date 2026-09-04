@@ -9,22 +9,40 @@ import { enqueueTranscode } from '@/lib/enqueueTranscode';
 // specs (resolution / codec / color / audio / size) and the final deliverables
 // (HEVC + H.264 masters, ladder rungs).
 
-const STEPS = ['queued', 'downloading', 'probing', 'encoding', 'uploading', 'done'] as const;
+const STEPS = ['queued', 'probing', 'encoding', 'packaging', 'promoted'] as const;
 const STEP_LABEL: Record<string, string> = {
   queued: 'Waiting for worker',
-  downloading: 'Downloading source',
   probing: 'Reading metadata',
-  encoding: 'Encoding masters + ladder',
-  uploading: 'Uploading to CDN',
+  queued_for_encode: 'Queued for encode',
+  encoding: 'Encoding rungs',
+  packaging: 'Packaging',
+  promoting: 'Promoting',
+  promoted: 'Ready to stream',
   done: 'Ready to stream',
+  failed_probe: 'Probe failed',
+  failed_stage1: 'Standard encode failed',
+  failed_stage2: 'HQ encode failed',
+  failed_stage3: 'Audio encode failed',
+  failed_stage4: 'Packaging failed',
+  failed_promotion: 'Publishing failed',
+  rejected_budget: 'Budget exceeded',
+  pending_manual_review: 'Pending review',
+  failed_budget_overshoot: 'Budget exceeded',
 };
 
 interface IngestState {
-  job?: {
-    status?: string;
-    error?: string | null;
-    preset?: string;
+  job_id?: number | null;
+  status?: string | null;
+  total_pct?: number | null;
+  stage_label?: string | null;
+  is_terminal?: boolean;
+  preset?: {
+    requested?: string;
+    selected?: string | null;
+    downgraded?: boolean;
+    suggested?: string | null;
   } | null;
+  error?: string | null;
   source?: Record<string, any> | null;
   rungs?: Record<string, any>[];
   film?: {
@@ -81,9 +99,9 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
   const [retryMsg, setRetryMsg] = useState('');
   const paused = useRef(false);
 
-  const status = state.job?.status || (polling ? 'queued' : undefined);
-  const failed = state.job?.status === 'failed';
-  const done = state.job?.status === 'done';
+  const status = state.status || (polling ? 'queued' : undefined);
+  const failed = !!status && (status.startsWith('failed') || status === 'rejected_budget');
+  const done = status === 'promoted' || status === 'done';
 
   useEffect(() => {
     let cancelled = false;
@@ -99,7 +117,9 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
         if (cancelled) return;
         if (res.ok) {
           setState(json);
-          if (json.job?.status === 'done' || json.job?.status === 'failed') {
+          // Server-computed is_terminal is the ONLY stop condition (§1) — no
+          // client-side list of terminal states to drift out of sync.
+          if (json.is_terminal) {
             paused.current = true;
             setPolling(false);
             return;
@@ -115,7 +135,8 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
   const retry = async () => {
     setRetrying(true);
     setRetryMsg('');
-    const { error } = await enqueueTranscode(filmId, state.job?.preset || 'medium');
+    const preset = state.preset?.selected || state.preset?.requested || 'premium';
+    const { error } = await enqueueTranscode(filmId, preset);
     if (error) { setRetryMsg(error); setRetrying(false); return; }
     paused.current = false;
     setPolling(true);
@@ -163,8 +184,8 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
           const isActive = i === currentIdx && !done && !failed;
           const reached = done ? true : i <= currentIdx;
           return (
-            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#EDE6D6' : 'rgba(237,230,214,0.3)', background: isActive ? 'rgba(45,95,232,0.18)' : reached && s === 'done' ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(45,95,232,0.4)' : reached ? 'rgba(155,160,172,0.3)' : 'rgba(155,160,172,0.06)'}` }}>
-              {s === 'done' && done ? <Check size={11} color="#2D5FE8" /> : null}
+            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#EDE6D6' : 'rgba(237,230,214,0.3)', background: isActive ? 'rgba(45,95,232,0.18)' : reached && s === 'promoted' ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(45,95,232,0.4)' : reached ? 'rgba(155,160,172,0.3)' : 'rgba(155,160,172,0.06)'}` }}>
+              {s === 'promoted' && done ? <Check size={11} color="#2D5FE8" /> : null}
               {STEP_LABEL[s]}
             </div>
           );
@@ -176,7 +197,7 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
             <AlertTriangle size={14} /> Transcode failed
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{state.job?.error || 'Unknown error'}</div>
+          <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{state.error || 'Unknown error'}</div>
           <button onClick={retry} disabled={retrying} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: accent, border: 'none', cursor: retrying ? 'default' : 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
             <RefreshCw size={12} /> {retrying ? 'Re-queuing…' : 'Retry transcode'}
           </button>

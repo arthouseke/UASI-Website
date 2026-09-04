@@ -48,7 +48,6 @@ export interface FilmDetails {
   awards: string;
   mood: string[];
   themes: string[];
-  craft: string[];
   film_type: string;
   rating: string;
   arthouse: boolean;
@@ -58,7 +57,7 @@ export interface FilmDetails {
 export const EMPTY_DETAILS: FilmDetails = {
   title: '', original_title: '', year: '', genres: [], language: '', origin_country: '',
   tagline: '', synopsis: '', runtime: '', studio: '', movement: '', festivals: [],
-  awards: '', mood: [], themes: [], craft: [], film_type: 'Film', rating: '',
+  awards: '', mood: [], themes: [], film_type: 'Film', rating: '',
   arthouse: false, filmmaker_notes: '',
 };
 
@@ -114,6 +113,9 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'idle' | 'creating' | 'uploading' | 'finalising' | 'queued'>('idle');
   const [published, setPublished] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Edit mode: when `editFilmId` is provided the wizard loads the film's current
   // state into the draft and the final change is a save-in-place (status,
@@ -239,7 +241,6 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
         awards: f.awards || '',
         mood: Array.isArray(f.mood) ? f.mood : [],
         themes: Array.isArray(f.themes) ? f.themes : [],
-        craft: Array.isArray(f.craft) ? f.craft : [],
         film_type: f.film_type || 'Film',
         rating: f.rating || '',
         arthouse: !!f.arthouse,
@@ -296,6 +297,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setUploading(true);
     setUploadPct(0);
     setBusy('creating');
+    // Allow the user to cancel the multipart upload from the Source tab.
+    abortRef.current = new AbortController();
     try {
       const supabase = (await import('@/lib/supabase/client')).createClient();
 
@@ -311,7 +314,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
           year: '',
           synopsis: null,
           genres: [],
-          mood: [], themes: [], craft: [], festivals: [],
+          mood: [], themes: [], festivals: [],
           availability: 'free',
           status: 'draft',
           visibility: 'private',
@@ -327,6 +330,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       setBusy('uploading');
       const { column, url, error: uploadError } = await uploadSource(targetId!, selected, {
         onProgress: (up, total) => setUploadPct(total ? Math.round((up / total) * 100) : 0),
+        signal: abortRef.current?.signal,
       });
       if (uploadError) { setError(uploadError); setUploading(false); setBusy('idle'); return; }
 
@@ -348,7 +352,11 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       const { error: enqErr } = await enqueueTranscode(targetId!);
       if (enqErr) { setError(enqErr); setUploading(false); setBusy('idle'); return; }
 
-      setVideoReady(true);
+      // videoReady is NOT set here. For new uploads it must flip only when the
+      // status API reports status === 'promoted' (Phase 2 §5) — a film can't be
+      // published until the pipeline has genuinely reached terminal success.
+      // FilmWizard owns that: it watches ingest.status and calls w.setVideoReady
+      // when the job promotes.
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
     }
@@ -381,7 +389,6 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       film_type: details.film_type,
       mood: details.mood,
       themes: details.themes,
-      craft: details.craft,
       availability: distribution.model === 'subscription' ? 'subscription' : distribution.model === 'premiere' || distribution.model === 'rental' ? 'rental' : 'free',
       distribution_model: distribution.model,
       premiere_date: distribution.premiereDate ? toUTCISO(distribution.premiereDate) : null,
@@ -474,6 +481,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setUploadPct(0);
     setFilmId(null);
     setError('');
+    setSaving(false);
+    setSavedAt(null);
     setEditError('');
     setLoadingEdit(false);
     setBusy('idle');
@@ -482,6 +491,54 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setSeedStatus(null);
     firstTitle.current = true;
   }, []);
+
+  const cancelUpload = useCallback(async () => {
+    const id = filmId;
+    // Abort an in-flight multipart upload immediately.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setUploading(false);
+    setBusy('idle');
+    setError('');
+
+    // If a queue job exists (not yet succeeded), delete the draft film + source
+    // so a Cancel actually cancels the process, not just stops the upload bar.
+    // Edit mode is deliberately exempt — you never delete a published film here.
+    if (!isEdit && id != null) {
+      try {
+        const supabase = (await import('@/lib/supabase/client')).createClient();
+        await (supabase.from('films') as any).delete().eq('id', id);
+      } catch { /* best-effort */ }
+    }
+    reset();
+  }, [filmId, isEdit, reset]);
+
+  const saveNow = useCallback(async () => {
+    if (!filmId) return { ok: false as const, error: 'No film yet' };
+    const supabase = (await import('@/lib/supabase/client')).createClient();
+    setSaving(true);
+    try {
+      const patch: Record<string, unknown> = {
+        title: details.title.trim(),
+        original_title: details.original_title,
+        year: details.year,
+        synopsis: details.synopsis,
+      };
+      if (!isEdit && seedSlug.current == null) {
+        patch.slug = await uniqueSlug(supabase, slugifyTitle(details.title) || 'film');
+      }
+      await (supabase.from('films') as any).update(patch).eq('id', filmId);
+      // cast/crew are already persisted via saveCastCrew; distribution + posters
+      // persist via their own debounced paths in the step components.
+      setSavedAt(Date.now());
+      return { ok: true as const };
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Save failed');
+      return { ok: false as const, error: err instanceof Error ? err.message : 'Save failed' };
+    } finally {
+      setSaving(false);
+    }
+  }, [filmId, details, isEdit, seedSlug]);
 
   return {
     mode,
@@ -498,8 +555,9 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     extras, setExtrasList,
     trailerUrl, setTrailer,
     videoFile, videoReady, uploading, uploadPct, filmId, error, busy, published,
-    setError,
-    submitFilm, finalize, reset,
+    saving, savedAt,
+    setError, setVideoReady,
+    submitFilm, finalize, reset, cancelUpload, saveNow,
   };
 }
 

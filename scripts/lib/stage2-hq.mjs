@@ -10,14 +10,15 @@ import { join } from 'path';
 /**
  * Run Stage 2: Encode 1080p/4K HEVC/VP9 HQ tier
  * @param {number} threads - Thread cap (gets majority — HEVC slow preset dominates)
+ * @param {Function} onPct - Optional (pct) => void progress reporter
  */
-export async function runStage2(supabase, job, sourcePath, workDir, threads = 12) {
+export async function runStage2(supabase, job, sourcePath, workDir, threads = 12, onPct) {
   console.log(`[stage2] job ${job.id}: encoding HQ tier (threads=${threads})`);
 
   try {
     // Get source metadata + preset
     const { data: assets } = await supabase.from('film_assets')
-      .select('source_height, frame_rate, runtime_seconds, color_primaries, color_transfer, color_space, color_range, hdr_format')
+      .select('source_height, frame_rate, runtime_seconds, source_bit_depth, color_primaries, color_transfer, color_space, color_range, hdr_format')
       .eq('film_id', job.film_id)
       .eq('kind', 'source')
       .single();
@@ -54,7 +55,7 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
 
     if (eligible.length === 0) {
       console.log(`[stage2] job ${job.id}: COMPLETE — no HQ rungs eligible (source < 1080p)`);
-      await supabase.from('transcode_jobs').update({ stage2_status: 'complete' }).eq('id', job.id);
+      await supabase.from('transcode_jobs').update({ stage2_status: 'complete', stage2_pct: 100 }).eq('id', job.id);
       return;
     }
 
@@ -64,7 +65,17 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
     const colorSpace = assets.color_space || 'bt709';
     const colorRange = assets.color_range === 'pc' ? 'pc' : 'tv';
 
-    const hdrParams = ['hdr10', 'hlg'].includes(assets.hdr_format) ? ':hdr10=1' : '';
+    // Source-adaptive bit depth (decision): native 8-bit SDR sources get 8-bit
+    // encodes (main / VP9 profile 0) — same CRF quality, smaller + faster. HDR
+    // or ≥10-bit sources keep 10-bit (main10 / VP9 profile 2) for banding headroom.
+    const source10Bit = Number(assets.source_bit_depth || 8) > 8;
+    const isHdr = ['hdr10', 'hlg'].includes(assets.hdr_format);
+    const tenBit = source10Bit || isHdr;
+    const pixFmt = tenBit ? 'yuv420p10le' : 'yuv420p';
+    const x265Profile = tenBit ? 'main10' : 'main';
+    const vp9Profile = tenBit ? '2' : '0';
+
+    const hdrParams = isHdr ? ':hdr10=1' : '';
 
     const encodeOpts = {
       sourcePath,
@@ -78,6 +89,11 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
       colorRange,
       hdrParams,
       threads,
+      onPct,
+      pixFmt,
+      x265Profile,
+      vp9Profile,
+      tenBit,
     };
 
     // Encode HEVC rungs first, VP9 last (avoid core contention with row-mt)
@@ -94,6 +110,7 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
     // Mark complete
     await supabase.from('transcode_jobs').update({
       stage2_status: 'complete',
+      stage2_pct: 100,
     }).eq('id', job.id);
 
     console.log(`[stage2] job ${job.id}: COMPLETE — ${eligible.length} HQ rungs encoded`);
@@ -113,20 +130,20 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
  * Encode an HEVC rung (spec 2.5)
  */
 async function encodeHevc(rung, opts) {
-  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, hdrParams, threads } = opts;
+  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, hdrParams, threads, onPct, pixFmt, x265Profile } = opts;
   const outPath = join(stagingDir, `${rung.name}.mp4`);
 
-  console.log(`[stage2] job ${jobId}: encoding ${rung.name}...`);
+  console.log(`[stage2] job ${jobId}: encoding ${rung.name} (${pixFmt})...`);
 
   await ffmpegProgress([
     '-y', '-i', sourcePath,
     '-vf', `scale=-2:${rung.height}`,
     '-c:v', 'libx265',
     '-preset', 'slow',
-    '-pix_fmt', 'yuv420p10le', // 10-bit always
+    '-pix_fmt', pixFmt,
     '-crf', String(rung.crf),
     '-threads', String(threads),
-    '-x265-params', `profile=main10:repeat-headers=1:colorprim=${colorPrimaries}:transfer=${colorTransfer}:colormatrix=${colorSpace}${hdrParams}`,
+    '-x265-params', `profile=${x265Profile}:repeat-headers=1:colorprim=${colorPrimaries}:transfer=${colorTransfer}:colormatrix=${colorSpace}${hdrParams}`,
     '-color_primaries', colorPrimaries,
     '-color_trc', colorTransfer,
     '-colorspace', colorSpace,
@@ -142,6 +159,7 @@ async function encodeHevc(rung, opts) {
   ], {
     durationSec,
     onProgress: (pct) => {
+      if (onPct) onPct(pct);
       if (pct % 10 < 1) console.log(`[stage2] ${rung.name}: ${pct.toFixed(1)}%`);
     },
   });
@@ -153,17 +171,17 @@ async function encodeHevc(rung, opts) {
  * Encode a VP9 rung (spec 2.5)
  */
 async function encodeVp9(rung, opts) {
-  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, threads } = opts;
+  const { sourcePath, stagingDir, gop, durationSec, jobId, colorPrimaries, colorTransfer, colorSpace, colorRange, threads, onPct, pixFmt, vp9Profile } = opts;
   const outPath = join(stagingDir, `${rung.name}.mp4`);
 
-  console.log(`[stage2] job ${jobId}: encoding ${rung.name}...`);
+  console.log(`[stage2] job ${jobId}: encoding ${rung.name} (${pixFmt})...`);
 
   await ffmpegProgress([
     '-y', '-i', sourcePath,
     '-vf', `scale=-2:${rung.height}`,
     '-c:v', 'libvpx-vp9',
-    '-profile:v', '2', // 10-bit vp9 profile
-    '-pix_fmt', 'yuv420p10le',
+    '-profile:v', vp9Profile,
+    '-pix_fmt', pixFmt,
     '-crf', String(rung.crf),
     '-b:v', '0', // crucial for true CRF (spec 2.5)
     '-cpu-used', '2',
@@ -181,6 +199,7 @@ async function encodeVp9(rung, opts) {
   ], {
     durationSec,
     onProgress: (pct) => {
+      if (onPct) onPct(pct);
       if (pct % 10 < 1) console.log(`[stage2] ${rung.name}: ${pct.toFixed(1)}%`);
     },
   });

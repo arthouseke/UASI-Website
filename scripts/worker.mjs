@@ -49,13 +49,26 @@ async function claimJob() {
     return Array.isArray(data) && data.length ? data[0] : null;
   }
   // fallback: inline claim (single-process dev) if RPC missing
-  const { data: row } = await supabase
+  const CLAIMABLE = ['queued', 'queued_for_encode', 'encoding', 'packaging', 'promoting'];
+  const { data: queuedRow } = await supabase
     .from('transcode_jobs')
     .select('*')
-    .in('status', ['queued', 'queued_for_encode', 'stage123_complete', 'packaged'])
+    .in('status', CLAIMABLE)
     .order('id')
     .limit(1)
     .maybeSingle();
+
+  let row = queuedRow || null;
+  if (!row) {
+    // Promotion retries are gated on next_retry_at so backoff is real.
+    const { data: promo } = await supabase
+      .from('transcode_jobs')
+      .select('*')
+      .eq('status', 'queued_for_promotion')
+      .order('id')
+      .limit(10);
+    row = (promo || []).find(j => !j.next_retry_at || new Date(j.next_retry_at).getTime() <= Date.now()) || null;
+  }
 
   if (!row) return null;
 
@@ -101,6 +114,73 @@ async function setJobStage(id, { stage, label, stagePct, totalPct }) {
   if (stagePct != null) patch.stage_pct = Math.round(stagePct * 10) / 10;
   if (totalPct != null) patch.total_pct = Math.round(totalPct * 10) / 10;
   await supabase.from('transcode_jobs').update(patch).eq('id', id);
+}
+
+// ---- Encoding sub-progress + weighted total (Phase 1 §3) ----
+// While status='encoding', stage1/2/3_pct are reported independently, and
+// total_pct is a weighted aggregate: Standard .15, HQ .70, Audio .15.
+const STAGE_WEIGHTS = [0.15, 0.70, 0.15];
+const stagePctCache = new Map(); // `${id}:${n}` -> 0..100
+const encodeThrottles = new Map();
+
+async function setStageProgress(id, stageNum, pct) {
+  const key = `${id}:${stageNum}`;
+  stagePctCache.set(key, Math.max(0, Math.min(100, Number(pct) || 0)));
+  const now = Date.now();
+  const last = encodeThrottles.get(key) || 0;
+  const always = stagePctCache.get(key) >= 100;
+  if (!always && now - last < 1500) return;
+  encodeThrottles.set(key, now);
+
+  const pcts = STAGE_WEIGHTS.map((_, i) => stagePctCache.get(`${id}:${i + 1}`) ?? 0);
+  const encodingPct = pcts.reduce((sum, p, i) => sum + p * STAGE_WEIGHTS[i], 0);
+  // Scale the weighted encode percent into the 25-90 band (§3).
+  const totalPct = 25 + encodingPct * 0.65;
+
+  const patch = {
+    [`stage${stageNum}_pct`]: Math.round(stagePctCache.get(key) * 10) / 10,
+    total_pct: Math.round(totalPct * 10) / 10,
+    updated_at: new Date().toISOString(),
+  };
+  await supabase.from('transcode_jobs').update(patch).eq('id', id);
+}
+
+// ---- Promotion retry (Phase 1 §4) ----
+// The promotion transaction is idempotent, so a transient DB failure shouldn't
+// need a human. Retry up to 3 times with exponential backoff, then surface a
+// real terminal state (failed_promotion). Backoff is made real via a
+// next_retry_at timestamp that gates the claim query.
+const PROMOTION_BACKOFF_SEC = [5, 30, 120];
+
+async function runPromotion(supabase, r2, job, work) {
+  const attempt = Number(job.promotion_retries || 0);
+  try {
+    await runStage5(supabase, r2, job, work);
+    return { ok: true };
+  } catch (err) {
+    const retries = attempt + 1;
+    const message = String(err.message || err);
+    if (retries >= 3) {
+      await setJobStatus(job.id, 'failed_promotion', {
+        error: message,
+        promotion_retries: retries,
+        finished_at: new Date().toISOString(),
+      });
+      await setJobStage(job.id, { stage: 'failed_promotion', label: 'Publishing failed', stagePct: 0, totalPct: 0 });
+      console.error(`[worker] job ${job.id} promotion FAILED permanently after ${retries} attempts: ${message}`);
+      return { ok: false, permanent: true };
+    }
+    const backoff = PROMOTION_BACKOFF_SEC[retries - 1] ?? 120;
+    const nextRetry = new Date(Date.now() + backoff * 1000).toISOString();
+    await setJobStatus(job.id, 'queued_for_promotion', {
+      error: message,
+      promotion_retries: retries,
+      next_retry_at: nextRetry,
+    });
+    await setJobStage(job.id, { stage: 'queued_for_promotion', label: `Retrying publish (${retries}/3)`, stagePct: 0, totalPct: 90 });
+    console.warn(`[worker] job ${job.id} promotion attempt ${retries} failed; retrying in ${backoff}s: ${message}`);
+    return { ok: false, permanent: false };
+  }
 }
 
 // Download source from R2 or public URL with progress tracking.
@@ -264,82 +344,133 @@ async function processJob(job) {
     // -------------------------------------------------------------------------
     if (currentJob.status === 'queued_for_encode') {
       await setJobStatus(id, 'encoding');
+      await setJobStage(id, { stage: 'encoding', label: 'Encoding — preparing rungs', stagePct: 0, totalPct: 25 });
 
       const stages = [];
 
       if (currentJob.stage1_status !== 'complete') {
         stages.push(
-          runStage1(supabase, currentJob, srcPath, work, THREADS.standard).then(() => {
-            console.log(`[worker] stage1 done`);
-          })
+          (async () => {
+            await supabase.from('transcode_jobs').update({ stage1_status: 'running' }).eq('id', id);
+            await runStage1(supabase, currentJob, srcPath, work, THREADS.standard, (pct) => {
+              setStageProgress(id, 1, pct);
+            });
+          })().then(() => console.log(`[worker] stage1 done`))
         );
       }
 
       if (currentJob.stage2_status !== 'complete') {
         stages.push(
-          runStage2(supabase, currentJob, srcPath, work, THREADS.hq).then(() => {
-            console.log(`[worker] stage2 done`);
-          })
+          (async () => {
+            await supabase.from('transcode_jobs').update({ stage2_status: 'running' }).eq('id', id);
+            await runStage2(supabase, currentJob, srcPath, work, THREADS.hq, (pct) => {
+              setStageProgress(id, 2, pct);
+            });
+          })().then(() => console.log(`[worker] stage2 done`))
         );
       }
 
       if (currentJob.stage3_status !== 'complete') {
         stages.push(
-          runStage3(supabase, currentJob, srcPath, work, THREADS.audio).then(() => {
-            console.log(`[worker] stage3 done`);
-          })
+          (async () => {
+            await supabase.from('transcode_jobs').update({ stage3_status: 'running' }).eq('id', id);
+            await runStage3(supabase, currentJob, srcPath, work, THREADS.audio, (pct) => {
+              setStageProgress(id, 3, pct);
+            });
+          })().then(() => console.log(`[worker] stage3 done`))
         );
       }
 
       if (stages.length > 0) {
-        await setJobStage(id, { stage: 'encoding', label: 'Encoding', stagePct: 0, totalPct: 30 });
-        await Promise.all(stages);
+        // allSettled (not all): a stage failing must NOT reject-and-teardown the
+        // work dir underneath its siblings. Let Standard/HQ/Audio each finish
+        // naturally (Phase 1 §2), then handle the terminal state below.
+        const results = await Promise.allSettled(stages);
+        for (const r of results) {
+          if (r.status === 'rejected') {
+            console.error(`[worker] encode stage rejected: ${r.reason?.message || r.reason}`);
+          }
+        }
       }
 
-      await setJobStatus(id, 'stage123_complete');
-      const { data } = await supabase.from('transcode_jobs').select('*').eq('id', id).single();
-      currentJob = data;
+      // A stage failure already flipped the job to the matching failed_stageN.
+      // Let that terminal state stand — loudly; otherwise advance to packaging.
+      const { data: afterEncode } = await supabase.from('transcode_jobs').select('*').eq('id', id).single();
+      const failedStage = ['failed_stage1', 'failed_stage2', 'failed_stage3'].find(s => s === afterEncode.status);
+      if (failedStage) {
+        console.error(`[worker] job ${id} terminated at ${failedStage}: ${afterEncode.error || 'unknown error'}`);
+        stageThrottles.delete(id);
+        return;
+      }
+
+      await setJobStatus(id, 'packaging');
+      const { data: data2 } = await supabase.from('transcode_jobs').select('*').eq('id', id).single();
+      currentJob = data2;
     }
 
     // -------------------------------------------------------------------------
     // Stage 4: Packaging
     // -------------------------------------------------------------------------
-    if (currentJob.status === 'stage123_complete') {
-      await setJobStatus(id, 'packaging');
-      await setJobStage(id, { stage: 'packaging', label: 'Packaging CMAF Segments', stagePct: 0, totalPct: 70 });
+    if (currentJob.status === 'packaging') {
+      await setJobStage(id, { stage: 'packaging', label: 'Packaging CMAF Segments', stagePct: 0, totalPct: 90 });
 
-      await runStage4(supabase, currentJob, work, r2);
+      // Resume-safe: a worker restart mid-packaging must not re-run Shaka
+      // Packager (which re-increments the budget). Only package if stage4 isn't
+      // already complete.
+      if (currentJob.stage4_status !== 'complete') {
+        await runStage4(supabase, currentJob, work, r2);
+      }
 
-      await setJobStage(id, { stage: 'packaging', label: 'Packaging CMAF Segments', stagePct: 100, totalPct: 80 });
-      const { data } = await supabase.from('transcode_jobs').select('*').eq('id', id).single();
-      currentJob = data;
+      await setJobStatus(id, 'promoting');
+      await setJobStage(id, { stage: 'promoting', label: 'Promoting to live', stagePct: 100, totalPct: 97 });
+      const { data: data3 } = await supabase.from('transcode_jobs').select('*').eq('id', id).single();
+      currentJob = data3;
     }
 
     // -------------------------------------------------------------------------
-    // Stage 5: Promote (pointer flip — no upload step)
+    // Stage 5: Promote (pointer flip — with retry + backoff)
     // -------------------------------------------------------------------------
-    if (currentJob.status === 'packaged') {
+    if (currentJob.status === 'promoting' || currentJob.status === 'queued_for_promotion') {
       await setJobStatus(id, 'promoting');
-      await setJobStage(id, { stage: 'promoting', label: 'Promoting to live', stagePct: 0, totalPct: 90 });
 
-      await runStage5(supabase, r2, currentJob, work);
+      const result = await runPromotion(supabase, r2, currentJob, work);
+      if (!result.ok) {
+        stageThrottles.delete(id);
+        return;
+      }
 
-      await setJobStage(id, { stage: 'done', label: 'Ready to stream', stagePct: 100, totalPct: 100 });
+      await setJobStage(id, { stage: 'promoted', label: 'Ready to stream', stagePct: 100, totalPct: 100 });
       console.log(`[worker] job ${id} done: film ${filmId}`);
     }
 
   } catch (err) {
     if (err.message !== 'budget overshoot') {
-      console.error(`[worker] job ${id} FAILED: ${err.message}`);
-      await setJobStatus(id, 'failed', {
-        error: String(err.message || err),
-        finished_at: new Date().toISOString(),
-      });
-      await setJobStage(id, { stage: 'failed', label: 'Processing failed', stagePct: 0, totalPct: 0 });
+      // Respect a terminal failure the stage already wrote (failed_probe,
+      // failed_stageN, rejected_budget, failed_promotion, ...). Only fall back
+      // to the generic 'failed' when nothing more specific was recorded.
+      const { data: curj } = await supabase.from('transcode_jobs').select('status').eq('id', id).single();
+      const alreadyTerminal = curj?.status === 'rejected_budget'
+        || curj?.status === 'pending_manual_review'
+        || curj?.status?.startsWith('failed')
+        || curj?.status === 'queued_for_promotion';
+      if (!alreadyTerminal) {
+        console.error(`[worker] job ${id} FAILED: ${err.message}`);
+        await setJobStatus(id, 'failed', {
+          error: String(err.message || err),
+          finished_at: new Date().toISOString(),
+        });
+        await setJobStage(id, { stage: 'failed', label: 'Processing failed', stagePct: 0, totalPct: 0 });
+      } else {
+        // A stage already wrote the terminal state — surface it loudly rather
+        // than letting the job go quiet under a sibling's tail-end output.
+        console.error(`[worker] job ${id} ended at ${curj?.status}: ${curj?.error || err.message}`);
+      }
     }
   } finally {
     try { rmSync(work, { recursive: true, force: true }); } catch { /* noop */ }
     stageThrottles.delete(id);
+    encodeThrottles.delete(id);
+    for (const k of [...stagePctCache.keys()]) if (k.startsWith(`${id}:`)) stagePctCache.delete(k);
     activeJobs = Math.max(0, activeJobs - 1);
   }
 }

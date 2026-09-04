@@ -95,11 +95,10 @@ export async function runStage5(supabase, r2, job, workDir) {
     console.log(`[stage5] job ${job.id}: COMPLETE`);
 
   } catch (err) {
+    // Do NOT set a terminal status here — the worker's runPromotion wrapper owns
+    // the retry/terminal state (queued_for_promotion → failed_promotion) so the
+    // two never fight. Just surface the error and rethrow.
     console.error(`[stage5] job ${job.id} FAILED: ${err.message}`);
-    await supabase.from('transcode_jobs').update({
-      status: 'failed_stage5',
-      error: err.message,
-    }).eq('id', job.id);
     throw err;
   }
 }

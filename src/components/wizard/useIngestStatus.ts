@@ -5,26 +5,53 @@ import type { Database } from '@/lib/supabase/types';
 
 type AssetRow = Database['public']['Tables']['film_assets']['Row'];
 
-// Shared poller for /api/transcode/status. Polls every 3s until the job settles
-// (done/failed). Single instance lives in FilmWizard and feeds the ProgressStrip,
-// the Source processing panel and the Metadata step — no duplicate fetch loops.
+// Shared poller for /api/transcode/status. Consumes the Phase-1 contract
+// directly: the server computes is_terminal, so there is no client-side list of
+// terminal states to drift out of sync with the backend. Polls every 3s and
+// stops the moment is_terminal is true.
+
+export interface EncodeStage {
+  status: 'pending' | 'running' | 'complete' | 'failed';
+  pct: number;
+}
 
 export interface IngestJob {
   id?: number;
   status?: string;
-  error?: string | null;
-  preset?: string;
-  stage?: string | null;
-  stage_label?: string | null;
-  stage_pct?: number | null;
   total_pct?: number | null;
+  stage_label?: string | null;
+  is_terminal?: boolean;
+  stages?: {
+    probe?: { status: string };
+    encode?: {
+      status: string;
+      standard?: EncodeStage;
+      hq?: EncodeStage;
+      audio?: EncodeStage;
+    };
+    package?: { status: string };
+    promote?: { status: string };
+  };
+  preset?: {
+    requested?: string;
+    selected?: string | null;
+    downgraded?: boolean;
+    suggested?: string | null;
+  } | null;
+  error?: string | null;
 }
 
 export interface IngestState {
-  job?: IngestJob | null;
+  job_id?: number | null;
+  status?: string | null;
+  total_pct?: number | null;
+  stage_label?: string | null;
+  is_terminal?: boolean;
+  stages?: IngestJob['stages'];
+  preset?: IngestJob['preset'];
+  error?: string | null;
   source?: AssetRow | null;
   rungs?: AssetRow[];
-  masters?: AssetRow[];
   film?: {
     metadata?: Record<string, unknown>;
     resolution?: string | null;
@@ -62,9 +89,8 @@ export function useIngestStatus(filmId: number | null): IngestState & { polling:
         if (cancelled) return;
         if (res.ok) {
           setState(json);
-          const status = json.job?.status;
-          // Stop polling when the job reaches a terminal state or waits for manual action
-          if (status === 'done' || status === 'promoted' || status === 'failed' || status?.startsWith('failed_') || status === 'rejected_budget' || status === 'pending_manual_review') {
+          // Server-computed terminal flag is the ONLY stop condition (§1).
+          if (json.is_terminal) {
             paused.current = true;
             setPolling(false);
             return;

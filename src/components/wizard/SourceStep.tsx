@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { Film, Upload as UploadIcon, Check, X, AlertTriangle, RefreshCw, Database } from 'lucide-react';
 import { VIDEO_ACCEPT } from '@/lib/validateVideo';
 import { enqueueTranscode } from '@/lib/enqueueTranscode';
+import EncodeProcessList from './EncodeProcessList';
 import type { FilmDraftApi } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardHint, ACCENT } from './wizardStyles';
@@ -48,19 +49,21 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
   const fileRef = useRef<HTMLInputElement>(null);
   const { videoFile, videoReady, uploading, uploadPct, filmId, busy, error } = w;
 
-  const status = ingest.job?.status || (busy === 'queued' ? 'queued' : busy === 'uploading' ? 'downloading' : undefined);
-  const failed = ingest.job?.status === 'failed' || ingest.job?.status?.startsWith('failed_');
-  const rejected = ingest.job?.status === 'rejected_budget' || ingest.job?.status === 'failed_budget_overshoot';
-  const pendingReview = ingest.job?.status === 'pending_manual_review';
-  const done = ingest.job?.status === 'done' || ingest.job?.status === 'promoted';
+  // New contract: ingest.status is the authoritative job.status from the API.
+  const status = ingest.status || (busy === 'queued' ? 'queued' : busy === 'uploading' ? 'downloading' : undefined);
+  const failed = !!status && status.startsWith('failed');
+  const rejected = status === 'rejected_budget' || status === 'failed_budget_overshoot';
+  const pendingReview = status === 'pending_manual_review';
+  const retryingPromotion = status === 'queued_for_promotion';
+  const done = status === 'promoted' || status === 'done';
 
   // Map new statuses to step display
   const mapStatusToStep = (s?: string): typeof STEPS[number] => {
     if (!s) return 'queued';
     if (s === 'queued' || s === 'probing') return s as typeof STEPS[number];
-    if (s === 'queued_for_encode' || s === 'encoding' || s === 'stage123_complete') return 'encoding';
+    if (s === 'queued_for_encode' || s === 'encoding' || s === 'queued_for_promotion' || s === 'promoting') return 'encoding';
     if (s === 'packaging' || s === 'packaged') return 'packaging';
-    if (s === 'promoting' || s === 'done' || s === 'promoted') return 'promoted';
+    if (s === 'promoted' || s === 'done') return 'promoted';
     return 'queued';
   };
 
@@ -75,12 +78,37 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
 
   const enqueue = async () => {
     if (!filmId) return;
-    const { error: err } = await enqueueTranscode(filmId, ingest.job?.preset || 'medium');
+    const preset = ingest.preset?.selected || ingest.preset?.requested || 'premium';
+    const { error: err } = await enqueueTranscode(filmId, preset);
     w.setError(err || '');
     if (!err) window.location.reload();
   };
 
-  const retry = enqueue;
+  // Retry branches on failure type (Phase 2 §4): a failed_promotion only
+  // re-runs the DB pointer flip — packaging already succeeded, re-encoding
+  // would burn a full HEVC pass for nothing. Everything else is a fresh job.
+  const retry = async () => {
+    if (!filmId) return;
+    if (status === 'failed_promotion' && ingest.job_id) {
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await fetch('/api/transcode/retry-promotion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+          body: JSON.stringify({ job_id: ingest.job_id }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) { w.setError(json.error || 'Promotion retry failed'); return; }
+        window.location.reload();
+      } catch (err: any) {
+        w.setError(err.message || 'Promotion retry failed');
+      }
+      return;
+    }
+    await enqueue();
+  };
 
   const approveDowngrade = async () => {
     if (!filmId) return;
@@ -110,7 +138,16 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
     }
   };
 
-  const pick = (f: File) => w.submitFilm(f);
+  const pick = (f: File) => {
+    // Auto-grab the video's title from its filename until the user changes it:
+    // strip the extension, turn [-_.]+ into spaces, title-case words.
+    if (w.details.title.trim() === '' || /^untitled|untitled film/i.test(w.details.title)) {
+      const raw = f.name.replace(/\.[^.]+$/, '').replace(/[-_.]+/g, ' ').trim();
+      const cleaned = raw.split(/\s+/).map(wd => wd.charAt(0).toUpperCase() + wd.slice(1)).join(' ');
+      if (cleaned) w.setDetailsPatch({ title: cleaned });
+    }
+    w.submitFilm(f);
+  };
 
   return (
     <div style={card}>
@@ -127,7 +164,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 {done || failed ? 'Current source' : 'Processing source'} · {fileName(existingSource)}
               </div>
               <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.35)' }}>
-                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : (ingest.job?.status ? STEP_LABEL[ingest.job.status] || ingest.job.status : 'Queued for transcode')}
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : (status ? STEP_LABEL[status] || status : 'Upload complete — queued for transcode')}
               </div>
             </div>
           </div>
@@ -146,27 +183,47 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             })}
           </div>
 
+          {/* Cancel — new-upload drafts only, while anything is still in flight */}
+          {!w.isEdit && !done && filmId && (
+            <button
+              onClick={async () => { if (window.confirm('Cancel this upload and discard the draft? This cannot be undone.')) await w.cancelUpload(); }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '9px 16px', background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', borderRadius: 2, color: 'rgba(237,230,214,0.6)', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.15s' }}
+              onMouseEnter={e => { e.currentTarget.style.color = '#EDE6D6'; e.currentTarget.style.borderColor = 'rgba(232,54,47,0.6)'; }}
+              onMouseLeave={e => { e.currentTarget.style.color = 'rgba(237,230,214,0.6)'; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; }}
+            >
+              <X size={13} /> Cancel Upload
+            </button>
+          )}
+
           {/* current stage bar (when transcode running) */}
-          {!done && !failed && ingest.job?.stage_label && (
+          {!done && !failed && !rejected && !pendingReview && ingest.stage_label && (
             <div style={{ marginTop: 14 }}>
-              <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.55)', marginBottom: 6 }}>{ingest.job.stage_label}</div>
-              <Bar pct={Number(ingest.job.stage_pct) || 0} />
+              <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.55)', marginBottom: 6 }}>{ingest.stage_label}</div>
+              <Bar pct={Number(ingest.total_pct) || 0} />
             </div>
           )}
 
           {(failed || rejected) && (
             <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 2, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
-                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : 'Transcode failed'}
+                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : 'Transcode failed'}
               </div>
               <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>
-                {rejected ? 'The selected preset would exceed the remaining storage budget. Try a lower quality preset or delete older films to free up space.' : (ingest.job?.error || 'Unknown error')}
+                {rejected ? 'Storage budget exceeded — free up space or contact an admin, then retry.' : (ingest.error || (status === 'failed_promotion' ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.' : 'Unknown error'))}
               </div>
-              {!rejected && (
-                <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
-                  <RefreshCw size={12} /> Retry transcode
-                </button>
-              )}
+              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <RefreshCw size={12} /> {status === 'failed_promotion' ? 'Retry publish' : 'Retry transcode'}
+              </button>
+            </div>
+          )}
+          {retryingPromotion && (
+            <div style={{ padding: '14px 16px', background: 'rgba(45,95,232,0.07)', border: '1px solid rgba(45,95,232,0.25)', borderRadius: 2, marginTop: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#2D5FE8', marginBottom: 6 }}>
+                <RefreshCw size={14} /> {ingest.stage_label || 'Retrying publish'}
+              </div>
+              <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5 }}>
+                The encode finished, but the publish step hit a transient error and is retrying automatically. No re-encode is needed.
+              </div>
             </div>
           )}
           {pendingReview && (
@@ -226,7 +283,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, color: '#9BA0AC', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{videoFile.name}</div>
               <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.35)' }}>
-                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : uploading ? `Uploading source… ${uploadPct}%` : (ingest.job?.status ? STEP_LABEL[ingest.job.status] || ingest.job.status : 'Upload complete — queued for transcode')}
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : (status ? STEP_LABEL[status] || status : 'Upload complete — queued for transcode')}
               </div>
             </div>
           </div>
@@ -247,11 +304,16 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             </div>
           )}
 
-          {/* current stage bar (when transcode running) */}
-          {filmId && !done && !failed && ingest.job?.stage_label && (
+          {/* current stage bar + encode process list (when transcode running) */}
+          {filmId && !done && !failed && !rejected && !pendingReview && ingest.stage_label && (
             <div style={{ marginTop: 14 }}>
-              <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.55)', marginBottom: 6 }}>{ingest.job.stage_label}</div>
-              <Bar pct={Number(ingest.job.stage_pct) || 0} />
+              <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.55)', marginBottom: 6 }}>{ingest.stage_label}</div>
+              <Bar pct={Number(ingest.total_pct) || 0} />
+              {ingest.status === 'encoding' && ingest.stages?.encode && (
+                <div style={{ marginTop: 8 }}>
+                  <EncodeProcessList encode={ingest.stages.encode} />
+                </div>
+              )}
             </div>
           )}
 
@@ -266,16 +328,24 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           {(failed || rejected) && (
             <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 2, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
-                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : 'Transcode failed'}
+                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : 'Transcode failed'}
               </div>
               <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>
-                {rejected ? 'The selected preset would exceed the remaining storage budget. Try a lower quality preset or delete older films to free up space.' : (ingest.job?.error || 'Unknown error')}
+                {rejected ? 'Storage budget exceeded — free up space or contact an admin, then retry.' : (ingest.error || (status === 'failed_promotion' ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.' : 'Unknown error'))}
               </div>
-              {!rejected && (
-                <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
-                  <RefreshCw size={12} /> Retry transcode
-                </button>
-              )}
+              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <RefreshCw size={12} /> {status === 'failed_promotion' ? 'Retry publish' : 'Retry transcode'}
+              </button>
+            </div>
+          )}
+          {retryingPromotion && (
+            <div style={{ padding: '14px 16px', background: 'rgba(45,95,232,0.07)', border: '1px solid rgba(45,95,232,0.25)', borderRadius: 2, marginTop: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#2D5FE8', marginBottom: 6 }}>
+                <RefreshCw size={14} /> {ingest.stage_label || 'Retrying publish'}
+              </div>
+              <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5 }}>
+                The encode finished, but the publish step hit a transient error and is retrying automatically. No re-encode is needed.
+              </div>
             </div>
           )}
           {pendingReview && (
@@ -284,10 +354,11 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 <AlertTriangle size={14} /> Manual review required
               </div>
               <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>
-                The requested quality preset won't fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
+                {ingest.error || `The requested preset won't fit the remaining storage budget.`}
+                {ingest.preset?.suggested ? ` Downgrade to ${ingest.preset.suggested} to continue.` : ''}
               </div>
               <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: '#F2A93B', border: 'none', cursor: 'pointer', color: '#050505', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
-                <Check size={12} /> Approve Downgrade
+                <Check size={12} /> Approve Downgrade{ingest.preset?.suggested ? ` to ${ingest.preset.suggested}` : ''}
               </button>
             </div>
           )}

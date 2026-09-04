@@ -28,6 +28,7 @@ interface Props {
   audioTracks: { lang: string; label: string }[];
   activeAudio: string | null;
   statsOn: boolean;
+  infoOn: boolean;
   onPlayPause: () => void;
   onSeek: (t: number) => void;
   onSkip: (d: number) => void;
@@ -40,6 +41,7 @@ interface Props {
   onSubtitle: (lang: string | null) => void;
   onAudio: (lang: string | null) => void;
   onToggleStats: () => void;
+  onToggleInfo: () => void;
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -161,7 +163,7 @@ function SettingsDrawer(props: Props) {
     subtitles, activeSubtitle, onSubtitle,
     audioTracks, activeAudio, onAudio,
     pipSupported, pip, onTogglePip,
-    statsOn, onToggleStats } = props;
+    statsOn, onToggleStats, infoOn, onToggleInfo } = props;
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<SettingsCategory>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -212,6 +214,8 @@ function SettingsDrawer(props: Props) {
               {subtitles.length > 0 && (<>{divider}<button style={itemBtn} onClick={() => pick('subtitles')}>Subtitles <span style={{ color: P.time, fontSize: 10 }}>{activeSubtitle ? subtitles.find(s => s.lang === activeSubtitle)?.label ?? 'On' : 'Off'}</span></button></>)}
               {audioTracks.length > 0 && (<>{divider}<button style={itemBtn} onClick={() => pick('audio')}>Audio <span style={{ color: P.time, fontSize: 10 }}>{activeAudio ? audioTracks.find(a => a.lang === activeAudio)?.label ?? 'On' : 'Default'}</span></button></>)}
               {pipSupported && (<>{divider}<button style={itemBtn} onClick={onTogglePip}>Picture-in-Picture <span style={{ color: P.time, fontSize: 10 }}>{pip ? 'On' : 'Off'}</span></button></>)}
+              {divider}
+              <button style={itemBtn} onClick={onToggleInfo}>Details overlay <span style={{ color: P.time, fontSize: 10 }}>{infoOn ? 'On' : 'Off'}</span></button>
               {divider}
               <button style={itemBtn} onClick={onToggleStats}>Stats <span style={{ color: P.time, fontSize: 10 }}>{statsOn ? 'On' : 'Off'}</span></button>
             </>

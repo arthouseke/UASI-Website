@@ -8,7 +8,7 @@ export default function ClassifyStep({ w }: { w: FilmDraftApi }) {
   const d = w.details;
   const set = (patch: Partial<FilmDetails>) => w.setDetailsPatch(patch);
 
-  const list = (key: 'genres' | 'mood' | 'themes' | 'craft', label: string, placeholder: string, hint: string) => (
+  const list = (key: 'genres' | 'mood' | 'themes', label: string, placeholder: string, hint: string) => (
     <div style={{ gridColumn: '1 / -1' }}>
       <TagInput
         label={label}
@@ -28,7 +28,6 @@ export default function ClassifyStep({ w }: { w: FilmDraftApi }) {
         {list('genres', 'Genres', 'Drama, Thriller', 'The primary genre labels shown on the film page.')}
         {list('mood', 'Moods', 'melancholic, tense', 'How the film feels — type and press Enter.')}
         {list('themes', 'Themes', 'identity, memory', 'What it is about.')}
-        {list('craft', 'Craft', 'slow cinema, long take', 'Filmmaking techniques worth calling out.')}
       </div>
     </div>
   );

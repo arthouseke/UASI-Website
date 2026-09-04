@@ -37,10 +37,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Job is not pending manual review' }, { status: 404 });
   }
 
-  // Update job
+  // Update job — resume the pipeline AND record the approval for audit (§5).
   const { error: jobErr } = await (supabase.from('transcode_jobs') as any).update({
       status: 'queued_for_encode',
       selected_preset: job.suggested_preset,
+      preset_downgraded: true,
+      approved_by: userId,
+      approved_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     }).eq('id', job.id);
 

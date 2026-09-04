@@ -10,8 +10,9 @@ import { join } from 'path';
 /**
  * Run Stage 1: Encode 480p/720p H.264 standard tier
  * @param {number} threads - Thread cap for this stage's ffmpeg invocations
+ * @param {Function} onPct - Optional (pct) => void progress reporter
  */
-export async function runStage1(supabase, job, sourcePath, workDir, threads = 4) {
+export async function runStage1(supabase, job, sourcePath, workDir, threads = 4, onPct) {
   console.log(`[stage1] job ${job.id}: encoding standard tier (threads=${threads})`);
 
   try {
@@ -62,12 +63,14 @@ export async function runStage1(supabase, job, sourcePath, workDir, threads = 4)
         durationSec,
         jobId: job.id,
         threads,
+        onPct,
       });
     }
 
     // Mark complete
     await supabase.from('transcode_jobs').update({
       stage1_status: 'complete',
+      stage1_pct: 100,
     }).eq('id', job.id);
 
     console.log(`[stage1] job ${job.id}: COMPLETE — ${eligible.length} rungs encoded`);
@@ -86,7 +89,7 @@ export async function runStage1(supabase, job, sourcePath, workDir, threads = 4)
 /**
  * Encode a single H.264 rung (spec 1.4)
  */
-async function encodeRung(rung, { sourcePath, stagingDir, gop, durationSec, jobId, threads }) {
+async function encodeRung(rung, { sourcePath, stagingDir, gop, durationSec, jobId, threads, onPct }) {
   const outPath = join(stagingDir, `${rung.name}_h264.mp4`);
   console.log(`[stage1] job ${jobId}: encoding ${rung.name}...`);
 
@@ -113,6 +116,7 @@ async function encodeRung(rung, { sourcePath, stagingDir, gop, durationSec, jobI
   ], {
     durationSec,
     onProgress: (pct) => {
+      if (onPct) onPct(pct);
       if (pct % 10 < 1) {
         console.log(`[stage1] ${rung.name}: ${pct.toFixed(1)}%`);
       }

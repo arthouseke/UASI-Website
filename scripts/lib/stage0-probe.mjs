@@ -26,8 +26,28 @@ function parseProbe(json) {
 
   const bitDepth = /p12le|p012?$/.test(vs.pix_fmt) ? 12 : /p10le|p010/.test(vs.pix_fmt) ? 10 : 8;
 
+  // Transfer characteristic — some sources (notably certain ProRes/DaVinci
+  // Resolve exports) omit this tag even when primaries/space are fully
+  // specified as bt709. Passing an empty transfer through to Stage 2 means
+  // ffmpeg's -color_trc and x265's transfer= param get an undefined value,
+  // producing incorrect color signaling on the encoded output — this is the
+  // root cause behind the "blacks too bright, grey introduced" bug. If
+  // primaries and space both explicitly say bt709, transfer is bt709 too by
+  // real-world convention — infer it rather than pass it through blank.
+  // Anything else missing is genuinely ambiguous and should stop the job
+  // rather than guess.
+  let transfer = vs.color_transfer || '';
+  let transferInferred = false;
+  if (!transfer && vs.color_primaries === 'bt709' && vs.color_space === 'bt709') {
+    transfer = 'bt709';
+    transferInferred = true;
+    console.warn(`[stage0-probe] color_transfer missing on source; inferred bt709 from primaries+space`);
+  }
+  if (!transfer) {
+    throw new Error('Cannot determine color transfer characteristic — primaries/space ambiguous or missing');
+  }
+
   // HDR detection (spec 0.3)
-  const transfer = vs.color_transfer || '';
   const hdrFormat =
     transfer === 'smpte2084' ? 'hdr10' :
     transfer === 'arib-std-b67' ? 'hlg' : 'sdr';
@@ -58,6 +78,7 @@ function parseProbe(json) {
     bit_depth: bitDepth,
     color_primaries: vs.color_primaries || null,
     color_transfer: transfer || null,
+    color_transfer_inferred: transferInferred,
     color_space: vs.color_space || null,
     color_range: vs.color_range || null,
     hdr_format: hdrFormat,
@@ -74,6 +95,7 @@ function parseProbe(json) {
     resolution_label: resolutionLabel,
     audio_label: audioLabel,
     aspect_ratio: aspectRatio,
+    hasAudio: audioChannels > 0,
   };
 }
 
@@ -115,6 +137,7 @@ export async function runStage0(supabase, job, sourcePath) {
       source_bitrate_kbps: sourceMeta.source_bitrate_kbps,
       audio_channels: sourceMeta.audio_channels,
       audio_channel_layout: sourceMeta.audio_channel_layout,
+      audio_codec: sourceMeta.audio_codec,
       audio_label: sourceMeta.audio_label,
     });
 
@@ -222,7 +245,7 @@ export async function runStage0(supabase, job, sourcePath) {
   } catch (err) {
     console.error(`[stage0] job ${job.id} FAILED: ${err.message}`);
     await supabase.from('transcode_jobs').update({
-      status: 'failed_stage0',
+      status: 'failed_probe',
       stage0_status: 'failed',
       error: err.message,
     }).eq('id', job.id);

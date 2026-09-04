@@ -5,7 +5,7 @@
 // Budget counter increments here once actual packaged bytes are known.
 
 import { spawn } from 'child_process';
-import { readdirSync, statSync } from 'fs';
+import { readdirSync, statSync, existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
@@ -39,8 +39,8 @@ export async function runStage4(supabase, job, workDir, r2) {
       );
     }
 
-    // Audio tracks
-    const audioFiles = readdirSync(audioDir).filter(f => f.endsWith('.mp4'));
+    // Audio tracks (video-only sources have no audio dir — package without it)
+    const audioFiles = existsSync(audioDir) ? readdirSync(audioDir).filter(f => f.endsWith('.mp4')) : [];
     for (const file of audioFiles) {
       const name = file.replace('_aac.mp4', '');
       inputs.push(
@@ -85,9 +85,10 @@ export async function runStage4(supabase, job, workDir, r2) {
     console.log(`[stage4] uploading CMAF to R2...`);
     await uploadCmafToR2(r2, cmafDir, job.film_id, job.id);
 
-    // Mark packaged — no separate "stage4_complete" checkpoint needed
+    // Record packaged size + mark stage4 complete. Status stays 'packaging' —
+    // the worker flips it to 'promoting' before running Stage 5 (canonical model).
     await supabase.from('transcode_jobs').update({
-      status: 'packaged',
+      stage4_status: 'complete',
       actual_bytes: actualBytes,
     }).eq('id', job.id);
 
@@ -97,6 +98,7 @@ export async function runStage4(supabase, job, workDir, r2) {
     console.error(`[stage4] job ${job.id} FAILED: ${err.message}`);
     await supabase.from('transcode_jobs').update({
       status: 'failed_stage4',
+      stage4_status: 'failed',
       error: err.message,
     }).eq('id', job.id);
     throw err;

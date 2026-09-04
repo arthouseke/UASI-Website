@@ -16,18 +16,34 @@ export async function runStage3(supabase, job, sourcePath, workDir, threads = 2)
   try {
     // Get source metadata + preset
     const { data: assets } = await supabase.from('film_assets')
-      .select('audio_channels, audio_channel_layout')
+      .select('audio_channels, audio_channel_layout, audio_codec')
       .eq('film_id', job.film_id)
       .eq('kind', 'source')
       .single();
 
     if (!assets) throw new Error('source asset not found');
 
-    const sourceChannels = assets.audio_channels || 2;
+    // A source may contain no audio stream at all (video-only films, silent
+    // exports). `audio_channels` is 0 and `audio_codec` null in that case —
+    // do NOT fall back to stereo; the pipeline ships video-only and Stage 4
+    // packages without an audio track.
+    const hasAudio = !!assets.audio_codec && Number(assets.audio_channels) > 0;
+    const sourceChannels = hasAudio ? Number(assets.audio_channels) : 0;
     const preset = job.selected_preset || 'premium';
 
     const stagingDir = join(workDir, 'audio');
     mkdirSync(stagingDir, { recursive: true });
+
+    // Video-only source — skip the audio encode entirely (§1).
+    if (!hasAudio) {
+      console.log(`[stage3] job ${job.id}: no audio stream in source — skipping audio track (video-only film)`);
+      await supabase.from('transcode_jobs').update({
+        stage3_status: 'complete',
+        stage3_pct: 100,
+      }).eq('id', job.id);
+      console.log(`[stage3] job ${job.id}: COMPLETE (video-only)`);
+      return;
+    }
 
     // Eligibility (spec 3.3)
     const generate5_1 = sourceChannels >= 6 && ['premium', 'standard'].includes(preset);
@@ -50,6 +66,7 @@ export async function runStage3(supabase, job, sourcePath, workDir, threads = 2)
     // Mark complete
     await supabase.from('transcode_jobs').update({
       stage3_status: 'complete',
+      stage3_pct: 100,
     }).eq('id', job.id);
 
     console.log(`[stage3] job ${job.id}: COMPLETE`);
@@ -76,6 +93,7 @@ async function encodePrimary(sourcePath, stagingDir, channels, jobId, threads) {
 
   await ffmpeg([
     '-y', '-i', sourcePath,
+    '-map', '0:a:0',
     '-vn', '-sn',
     '-c:a', 'aac',
     '-b:a', bitrate,
@@ -162,6 +180,7 @@ async function encodeAutoDownmix(sourcePath, stagingDir, jobId, threads) {
 
   await ffmpeg([
     '-y', '-i', sourcePath,
+    '-map', '0:a:0',
     '-vn', '-sn',
     '-c:a', 'aac',
     '-b:a', '256k',

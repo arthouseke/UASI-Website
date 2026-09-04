@@ -24,7 +24,7 @@ export default function DetailsStep({ w }: { w: FilmDraftApi }) {
     </Field>
   );
 
-  const list = (key: 'genres' | 'mood' | 'themes' | 'craft' | 'festivals', label: string, placeholder = '', wide?: boolean) => (
+  const list = (key: 'genres' | 'mood' | 'themes' | 'festivals', label: string, placeholder = '', wide?: boolean) => (
     <Field label={label} wide={wide}>
       <input
         type="text"
