@@ -17,6 +17,9 @@ export interface PlayerFilmInfo {
 const T = '#EDE6D6';
 const R = '#E8362F';
 const S = '#9BA0AC';
+// Flat panel — Void fill + hairline border-left, no gradient scrim (§9).
+const VOID_PANEL = '#050505';
+const HAIRLINE = 'rgba(237,230,214,0.16)';
 
 export default function PausePanel({ info, visible, onDismiss }: { info: PlayerFilmInfo; visible: boolean; onDismiss: () => void }) {
   if (!visible) return null;
@@ -28,8 +31,7 @@ export default function PausePanel({ info, visible, onDismiss }: { info: PlayerF
       className="ah-pause-panel"
       style={{
         position: 'absolute', inset: 0, pointerEvents: 'none',
-        display: 'flex', alignItems: 'center',
-        background: 'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.32) 50%, rgba(0,0,0,0.88) 100%)',
+        display: 'flex', justifyContent: 'flex-end',
       }}
     >
       {/* ── dismiss button — bottom-left, more visible ── */}
@@ -49,8 +51,14 @@ export default function PausePanel({ info, visible, onDismiss }: { info: PlayerF
       >
         <X size={12} /> Dismiss
       </button>
-      <div style={{ flex: 1 }} />
-      <div style={{ width: 'min(440px, 80vw)', padding: '0 6% 0 0', color: T }}>
+      <div style={{
+        width: 'min(440px, 80vw)',
+        background: VOID_PANEL,
+        borderLeft: `1px solid ${HAIRLINE}`,
+        padding: '0 6%',
+        display: 'flex', flexDirection: 'column', justifyContent: 'center',
+        color: T,
+      }}>
 
         {meta.length > 0 && (
           <div style={{

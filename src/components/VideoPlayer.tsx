@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Loader2, AlertTriangle, RotateCcw } from 'lucide-react';
-import PlayerControls from './PlayerControls';
+import PlayerControls, { type Chapter } from './PlayerControls';
 import PausePanel, { PlayerFilmInfo } from './PausePanel';
 
 type Range = { start: number; end: number };
@@ -13,6 +13,7 @@ interface Props {
   fit?: 'default' | 'stage';
   info?: PlayerFilmInfo;
   subtitles?: { lang: string; label: string; url: string }[];
+  chapters?: Chapter[];
   onEnded?: () => void;
 }
 
@@ -59,7 +60,7 @@ function parseVtt(text: string): { start: number; end: number; text: string }[] 
   return cues.filter(c => c.text);
 }
 
-export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, onEnded }: Props) {
+export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, chapters, onEnded }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const shakaRef = useRef<{ destroy: () => Promise<unknown> } | null>(null);
@@ -115,12 +116,14 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   useEffect(() => { qualityHeightRef.current = qualityHeight; }, [qualityHeight]);
 
   const [pipSupported, setPipSupported] = useState(false);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const initOnce = useRef(false);
   const setContainer = useCallback((el: HTMLDivElement | null) => {
     containerRef.current = el;
     if (el && !initOnce.current) {
       initOnce.current = true;
       setPipSupported(typeof document !== 'undefined' && !!document.pictureInPictureEnabled);
+      setFullscreenSupported(typeof document !== 'undefined' && !!document.fullscreenEnabled);
       // Load the details-overlay preference (default on) so the drawer reflects
       // the persisted choice from the start.
       try {
@@ -148,6 +151,14 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     const video = videoRef.current;
     if (!video || !src) return;
     const token = ++loadToken.current;
+    // Restore persisted volume (ah_volume) before any playback starts (spec §4).
+    try {
+      const stored = localStorage.getItem('ah_volume');
+      if (stored !== null) {
+        const n = Number(stored);
+        if (isFinite(n) && n >= 0 && n <= 1) video.volume = n;
+      }
+    } catch { /* noop */ }
     hasShakaTextRef.current = false;
     downgradedRef.current = false;
     setError(null);
@@ -476,7 +487,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       setChromeVisible(true);
       cbRef.current.onEnded?.();
     };
-    const onVol = () => { if (live()) { setVolume(video.volume); setMuted(video.muted); } };
+    const onVol = () => { if (live()) { setVolume(video.volume); setMuted(video.muted); try { localStorage.setItem('ah_volume', String(video.volume)); } catch { /* noop */ } } };
     const onRateChange = () => { if (live()) setRate(video.playbackRate); };
     const onErr = () => {
       if (!live()) return;
@@ -540,10 +551,10 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     };
   }, [playing, buffering, error]);
 
-  // ---- pause info panel (debounced appearance after playback start) ----
+  // ---- pause info panel (deliberate ~2s delay so it appears for an actual stop, not a momentary interruption; spec §9) ----
   useEffect(() => {
     if (playing || !loaded || !playedOnce || error || !info) return;
-    const t = setTimeout(() => setPausePanelVisible(true), 250);
+    const t = setTimeout(() => setPausePanelVisible(true), 2000);
     return () => clearTimeout(t);
   }, [playing, loaded, playedOnce, info, error]);
 
@@ -848,10 +859,12 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
                 muted={muted}
                 rate={rate}
                 fullscreen={fullscreen}
+                fullscreenSupported={fullscreenSupported}
                 pipSupported={pipSupported}
                 pip={pip}
                 qualities={qualities}
                 qualityHeight={qualityHeight}
+                chapters={chapters}
                 subtitles={textTracks}
                 activeSubtitle={activeText}
                 statsOn={showStats}

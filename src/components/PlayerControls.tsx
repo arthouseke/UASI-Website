@@ -1,13 +1,16 @@
 'use client';
 
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize,
-  RotateCcw, RotateCw, Settings, Activity, ChevronRight, Check,
+  RotateCcw, RotateCw, Settings, ChevronRight, Check,
 } from 'lucide-react';
-import { player as P, font } from '@/lib/tokens';
+import { player as P, font, palette, alpha } from '@/lib/tokens';
 
 type Range = { start: number; end: number };
+
+/** A chapter marker: `time` in seconds, optional label for tooltips/future listings. */
+export type Chapter = { time: number; label?: string };
 
 interface Props {
   playing: boolean;
@@ -19,10 +22,12 @@ interface Props {
   muted: boolean;
   rate: number;
   fullscreen: boolean;
+  fullscreenSupported: boolean;
   pipSupported: boolean;
   pip: boolean;
   qualities: { height: number }[];
   qualityHeight: number;
+  chapters?: Chapter[];
   subtitles: { lang: string; label: string }[];
   activeSubtitle: string | null;
   audioTracks: { lang: string; label: string }[];
@@ -62,8 +67,17 @@ const iconBtn: React.CSSProperties = {
   color: P.icon, transition: 'color 0.15s',
 };
 
+/* ── Ticket-stub chip treatment (§5) — one shared visual language ── */
+const chipBase: React.CSSProperties = {
+  background: 'none', cursor: 'pointer',
+  border: `1px solid ${alpha(palette.smoke, 0.4)}`,
+  color: palette.smoke,
+  fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
+  padding: '3px 8px', borderRadius: 2, lineHeight: 1.5,
+  transition: 'color 0.15s, border-color 0.15s',
+};
 /* ── Scrubber ── */
-function Scrubber({ value, buffered, duration, onSeek }: { value: number; buffered: Range[]; duration: number; onSeek: (t: number) => void }) {
+function Scrubber({ value, buffered, duration, chapters, onSeek }: { value: number; buffered: Range[]; duration: number; chapters: Chapter[]; onSeek: (t: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -94,18 +108,27 @@ function Scrubber({ value, buffered, duration, onSeek }: { value: number; buffer
         if (e.key === 'ArrowRight') { e.preventDefault(); onSeek(shown + 5); }
       }}
     >
-      <div style={{ position: 'absolute', left: 0, right: 0, height: 2, background: P.track, borderRadius: 1 }}>
-        {buffered.map((r, i) => (<div key={i} style={{ position: 'absolute', left: `${(r.start / duration) * 100}%`, width: `${((r.end - r.start) / duration) * 100}%`, height: '100%', background: P.buffered }} />))}
-        <div style={{ position: 'absolute', left: 0, width: `${pct * 100}%`, height: '100%', background: P.playhead }} />
+      {/* buffered fill — Newsprint @ 0.5 */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', transform: 'translateY(-50%)', height: 2, background: P.track, borderRadius: 1 }}>
+        {buffered.map((r, i) => (<div key={i} style={{ position: 'absolute', left: `${(r.start / duration) * 100}%`, width: `${((r.end - r.start) / duration) * 100}%`, height: '100%', background: alpha(palette.newsprint, 0.5) }} />))}
       </div>
+
+      {/* chapter markers — data-driven, positioned at real timestamps (§7); never decorative ticks */}
+      {duration > 0 && chapters.map((c, i) => (
+        <div key={i} title={c.label} style={{ position: 'absolute', left: `${(c.time / duration) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 2, height: 8, background: alpha(palette.newsprint, 0.55), borderRadius: 1 }} />
+      ))}
+
+      {/* playhead — Riso Red, 2px, taller than chapter ticks */}
+      <div style={{ position: 'absolute', left: `${pct * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 2, height: 14, background: P.playhead, borderRadius: 1 }} />
+
       {(hover !== null || drag !== null) && (
-        <div style={{ position: 'absolute', left: `calc(${((buzz / duration) * 100).toFixed(2)}% - 0px)`, top: 1, width: 1, height: 16, background: P.iconActive, opacity: 0.5 }} />
+        <div style={{ position: 'absolute', left: `${(buzz / duration) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 1, height: 16, background: P.iconActive, opacity: 0.5 }} />
       )}
     </div>
   );
 }
 
-/* ── Volume slider (expand on click) ── */
+/* ── Volume slider (expand on click) — behavior unchanged, moved into left zone ── */
 function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number; muted: boolean; onVolume: (v: number) => void; onToggleMute: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -128,7 +151,6 @@ function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number
     else { setExpanded(true); startCollapse(); }
   };
 
-  // reset collapse timer on any volume interaction
   useEffect(() => { return () => clearTimeout(collapseTimer.current); }, []);
 
   return (
@@ -154,16 +176,72 @@ function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number
     </div>
   );
 }
+/* ── Ticket-stub chip popover (§5) — shared treatment for EN / CC / 1080P ── */
+function TicketChip({ label, open, onToggle, ariaLabel, children }: {
+  label: string; open: boolean; onToggle: () => void;
+  ariaLabel: string; children: React.ReactNode;
+}) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div style={{ position: 'relative' }}>
+      <button
+        aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
+        onClick={(e) => { e.stopPropagation(); onToggle(); }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        className="ah-ctl"
+        style={{
+          ...chipBase,
+          textTransform: 'uppercase',
+          color: hov ? P.iconActive : palette.smoke,
+          borderColor: hov ? alpha(palette.smoke, 0.7) : alpha(palette.smoke, 0.4),
+        }}
+      >
+        {label}
+      </button>
+      {open && (
+        <div role="listbox" aria-label={ariaLabel} style={{
+          position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
+          background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: 2,
+          padding: 4, minWidth: 140,
+          fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
+        }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
-/* ── Settings drawer (accordion) ── */
-type SettingsCategory = 'speed' | 'quality' | 'subtitles' | 'audio' | 'pip' | 'stats' | null;
+/* ── Single option inside a ticket chip popover ── */
+function ChipOption({ active, onSelect, children }: { active: boolean; onSelect: () => void; children: React.ReactNode }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      role="option" aria-selected={active}
+      onClick={(e) => { e.stopPropagation(); onSelect(); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
+        background: 'none', border: 'none', cursor: 'pointer', padding: '6px 8px',
+        fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
+        color: active ? P.menuActive : hov ? P.menuActive : P.menuInactive,
+        transition: 'color 0.15s',
+      }}
+    >
+      <span style={{ width: 14, display: 'inline-flex' }}>{active && <Check size={12} />}</span>
+      {children}
+    </button>
+  );
+}
+/* ── Settings drawer (hover-open; secondary-only after §6 removes quality/subs/audio) ── */
+type SettingsCategory = 'speed' | null;
 
 function SettingsDrawer(props: Props) {
-  const { rate, onRate, qualities, qualityHeight, onQuality,
-    subtitles, activeSubtitle, onSubtitle,
-    audioTracks, activeAudio, onAudio,
-    pipSupported, pip, onTogglePip,
-    statsOn, onToggleStats, infoOn, onToggleInfo } = props;
+  const { rate, onRate, pipSupported, pip, onTogglePip, statsOn, onToggleStats, infoOn, onToggleInfo } = props;
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<SettingsCategory>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -171,7 +249,7 @@ function SettingsDrawer(props: Props) {
   const openMenu = () => { clearTimeout(timer.current); setOpen(true); };
   const closeMenu = () => { timer.current = setTimeout(() => { setOpen(false); setCategory(null); }, 300); };
 
-  const pick = (c: SettingsCategory) => { setCategory(category === c ? null : c); };
+  const pick = (c: SettingsCategory) => setCategory(category === c ? null : c);
 
   const itemBtn: React.CSSProperties = {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -210,11 +288,7 @@ function SettingsDrawer(props: Props) {
             <>
               <button style={itemBtn} onClick={() => pick('speed')}>Speed <span style={{ color: P.time, fontSize: 10 }}>{rate === 1 ? '1×' : rate + '×'}</span></button>
               {divider}
-              <button style={itemBtn} onClick={() => pick('quality')}>Quality <span style={{ color: P.time, fontSize: 10 }}>{qualityHeight === -1 ? 'Auto' : qualityHeight + 'p'}</span></button>
-              {subtitles.length > 0 && (<>{divider}<button style={itemBtn} onClick={() => pick('subtitles')}>Subtitles <span style={{ color: P.time, fontSize: 10 }}>{activeSubtitle ? subtitles.find(s => s.lang === activeSubtitle)?.label ?? 'On' : 'Off'}</span></button></>)}
-              {audioTracks.length > 0 && (<>{divider}<button style={itemBtn} onClick={() => pick('audio')}>Audio <span style={{ color: P.time, fontSize: 10 }}>{activeAudio ? audioTracks.find(a => a.lang === activeAudio)?.label ?? 'On' : 'Default'}</span></button></>)}
-              {pipSupported && (<>{divider}<button style={itemBtn} onClick={onTogglePip}>Picture-in-Picture <span style={{ color: P.time, fontSize: 10 }}>{pip ? 'On' : 'Off'}</span></button></>)}
-              {divider}
+              {pipSupported && (<><button style={itemBtn} onClick={onTogglePip}>Picture-in-Picture <span style={{ color: P.time, fontSize: 10 }}>{pip ? 'On' : 'Off'}</span></button>{divider}</>)}
               <button style={itemBtn} onClick={onToggleInfo}>Details overlay <span style={{ color: P.time, fontSize: 10 }}>{infoOn ? 'On' : 'Off'}</span></button>
               {divider}
               <button style={itemBtn} onClick={onToggleStats}>Stats <span style={{ color: P.time, fontSize: 10 }}>{statsOn ? 'On' : 'Off'}</span></button>
@@ -229,36 +303,36 @@ function SettingsDrawer(props: Props) {
                 </button>
               ))}
             </>
-          ) : category === 'quality' ? (
-            <>
-              {backRow}
-              <button style={optionBtn(qualityHeight === -1)} onClick={() => onQuality(null)}><span style={{ width: 14, display: 'inline-flex' }}>{qualityHeight === -1 && <Check size={12} />}</span>Auto</button>
-              {qualities.map(q => (<button key={q.height} style={optionBtn(qualityHeight === q.height)} onClick={() => onQuality(q.height)}><span style={{ width: 14, display: 'inline-flex' }}>{qualityHeight === q.height && <Check size={12} />}</span>{q.height}p</button>))}
-            </>
-          ) : category === 'subtitles' ? (
-            <>
-              {backRow}
-              <button style={optionBtn(!activeSubtitle)} onClick={() => onSubtitle(null)}><span style={{ width: 14, display: 'inline-flex' }}>{!activeSubtitle && <Check size={12} />}</span>Off</button>
-              {subtitles.map(t => (<button key={t.lang} style={optionBtn(activeSubtitle === t.lang)} onClick={() => onSubtitle(t.lang)}><span style={{ width: 14, display: 'inline-flex' }}>{activeSubtitle === t.lang && <Check size={12} />}</span>{t.label}</button>))}
-            </>
-          ) : category === 'audio' ? (
-            <>
-              {backRow}
-              <button style={optionBtn(!activeAudio)} onClick={() => onAudio(null)}><span style={{ width: 14, display: 'inline-flex' }}>{!activeAudio && <Check size={12} />}</span>Default</button>
-              {audioTracks.map(t => (<button key={t.lang} style={optionBtn(activeAudio === t.lang)} onClick={() => onAudio(t.lang)}><span style={{ width: 14, display: 'inline-flex' }}>{activeAudio === t.lang && <Check size={12} />}</span>{t.label}</button>))}
-            </>
           ) : null}
         </div>
       )}
     </div>
   );
 }
-
 /* ── Main controls ── */
 export default function PlayerControls(props: Props) {
   const { playing, buffering, currentTime, duration, buffered, volume, muted,
-    fullscreen,
+    fullscreen, fullscreenSupported,
+    chapters = [], subtitles, activeSubtitle, audioTracks, activeAudio,
+    qualities, qualityHeight,
     onPlayPause, onSeek, onSkip, onVolume, onToggleMute, onToggleFullscreen } = props;
+
+  // Single open ticket-chip popover at a time.
+  const [openChip, setOpenChip] = useState<'audio' | 'subs' | 'quality' | null>(null);
+
+  // Close an open chip popover on any outside pointer-down (chip button/options stop propagation).
+  useEffect(() => {
+    if (!openChip) return;
+    const close = () => setOpenChip(null);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [openChip]);
+
+  const hasChapters = chapters.length > 0;
+
+  // Chapter nav: previous = last chapter strictly before now; next = first strictly after.
+  const prevChapter = hasChapters ? [...chapters].reverse().find(c => c.time < currentTime - 0.5) : undefined;
+  const nextChapter = hasChapters ? chapters.find(c => c.time > currentTime + 0.5) : undefined;
 
   return (
     <div onClick={(e) => e.stopPropagation()} style={{ userSelect: 'none', fontFamily: font.body }}>
@@ -275,47 +349,112 @@ export default function PlayerControls(props: Props) {
       }}>
 
         {/* ── scrubber inside island, top ── */}
-        <Scrubber value={currentTime} duration={duration} buffered={buffered} onSeek={onSeek} />
+        <Scrubber value={currentTime} duration={duration} buffered={buffered} chapters={chapters} onSeek={onSeek} />
 
-        {/* ── transport row ── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 1 }}>
+        {/* ── three-zone transport row (§2) ── */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 1 }}>
 
-          {/* left: transport */}
-          <button aria-label="Rewind 10s" title="Back 10s" onClick={() => onSkip(-10)} className="ah-ctl" style={iconBtn}>
-            <RotateCcw size={14} />
-          </button>
-          <button aria-label={playing ? 'Pause' : 'Play'} onClick={onPlayPause} className="ah-ctl" style={{ ...iconBtn, padding: 6 }}>
-            {playing ? <Pause size={16} /> : <Play size={16} fill={P.icon} />}
-          </button>
-          <button aria-label="Forward 10s" title="Forward 10s" onClick={() => onSkip(10)} className="ah-ctl" style={iconBtn}>
-            <RotateCw size={14} />
-          </button>
-
-          {/* time */}
-          <div style={{
-            fontFamily: font.mono, fontSize: 11, color: P.time,
-            letterSpacing: '0.04em', marginLeft: 4, fontVariantNumeric: 'tabular-nums',
-          }}>
-            {fmt(currentTime)}<span style={{ color: P.track }}> / {fmt(duration)}</span>
+          {/* left zone: timecode + buffering + volume */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            <div style={{
+              fontFamily: font.mono, fontSize: 11, color: P.time,
+              letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
+            }}>
+              {fmt(currentTime)}<span style={{ color: P.track }}> / {fmt(duration)}</span>
+            </div>
+            {buffering && (
+              <span style={{ fontFamily: font.mono, fontSize: 9, color: P.playhead, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>buffering</span>
+            )}
+            <VolumeControl value={muted ? 0 : volume} muted={muted} onVolume={onVolume} onToggleMute={onToggleMute} />
           </div>
-
-          {/* buffering */}
-          {buffering && (
-            <span style={{ fontFamily: font.mono, fontSize: 9, color: P.playhead, letterSpacing: '0.08em', textTransform: 'uppercase', marginLeft: 4 }}>buffering</span>
-          )}
 
           <div style={{ flex: 1 }} />
 
-          {/* right: volume */}
-          <VolumeControl value={muted ? 0 : volume} muted={muted} onVolume={onVolume} onToggleMute={onToggleMute} />
+          {/* center zone: chapter nav / play / chapter nav (fallback: ±10s when no chapters) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            {hasChapters ? (
+              <button aria-label="Previous chapter" title="Previous chapter" onClick={() => prevChapter && onSeek(prevChapter.time)} disabled={!prevChapter} className="ah-ctl" style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: prevChapter ? P.icon : alpha(palette.smoke, 0.35), cursor: prevChapter ? 'pointer' : 'default' }}>
+                ‹CH
+              </button>
+            ) : (
+              <button aria-label="Rewind 10s" title="Back 10s" onClick={() => onSkip(-10)} className="ah-ctl" style={iconBtn}>
+                <RotateCcw size={14} />
+              </button>
+            )}
 
-          {/* right: settings */}
-          <SettingsDrawer {...props} />
+            <button aria-label={playing ? 'Pause' : 'Play'} onClick={onPlayPause} className="ah-ctl" style={{ ...iconBtn, padding: 6, color: P.iconActive }}>
+              {playing ? <Pause size={20} /> : <Play size={20} fill={P.centerPlay} color={P.centerPlay} style={{ marginLeft: 2 }} />}
+            </button>
 
-          {/* right: fullscreen */}
-          <button aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={onToggleFullscreen} className="ah-ctl" style={iconBtn}>
-            {fullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
-          </button>
+            {hasChapters ? (
+              <button aria-label="Next chapter" title="Next chapter" onClick={() => nextChapter && onSeek(nextChapter.time)} disabled={!nextChapter} className="ah-ctl" style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: nextChapter ? P.icon : alpha(palette.smoke, 0.35), cursor: nextChapter ? 'pointer' : 'default' }}>
+                CH›
+              </button>
+            ) : (
+              <button aria-label="Forward 10s" title="Forward 10s" onClick={() => onSkip(10)} className="ah-ctl" style={iconBtn}>
+                <RotateCw size={14} />
+              </button>
+            )}
+          </div>
+
+          <div style={{ flex: 1 }} />
+
+          {/* right zone: ticket-stub chips + settings + fullscreen */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {/* Audio chip — only when MORE than one unique language (§5) */}
+            {audioTracks.length > 1 && (
+              <TicketChip
+                label={activeAudio ? audioTracks.find(t => t.lang === activeAudio)?.lang.toUpperCase() ?? 'AUTO' : 'AUTO'}
+                open={openChip === 'audio'}
+                onToggle={() => setOpenChip(openChip === 'audio' ? null : 'audio')}
+                ariaLabel="Audio track"
+              >
+                <ChipOption active={!activeAudio} onSelect={() => { props.onAudio(null); setOpenChip(null); }}>Default</ChipOption>
+                {audioTracks.map(t => (
+                  <ChipOption key={t.lang} active={activeAudio === t.lang} onSelect={() => { props.onAudio(t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
+                ))}
+              </TicketChip>
+            )}
+
+            {/* Subtitles chip — shows when at least one track exists (in-band or sidecar) */}
+            {subtitles.length > 0 && (
+              <TicketChip
+                label="CC"
+                open={openChip === 'subs'}
+                onToggle={() => setOpenChip(openChip === 'subs' ? null : 'subs')}
+                ariaLabel="Subtitles"
+              >
+                <ChipOption active={!activeSubtitle} onSelect={() => { props.onSubtitle(null); setOpenChip(null); }}>Off</ChipOption>
+                {subtitles.map(t => (
+                  <ChipOption key={t.lang} active={activeSubtitle === t.lang} onSelect={() => { props.onSubtitle(t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
+                ))}
+              </TicketChip>
+            )}
+
+            {/* Quality chip — only when more than one selectable rung beyond Auto (§5) */}
+            {qualities.length >= 2 && (
+              <TicketChip
+                label={qualityHeight === -1 ? 'AUTO' : `${qualityHeight}P`}
+                open={openChip === 'quality'}
+                onToggle={() => setOpenChip(openChip === 'quality' ? null : 'quality')}
+                ariaLabel="Quality"
+              >
+                <ChipOption active={qualityHeight === -1} onSelect={() => { props.onQuality(null); setOpenChip(null); }}>Auto</ChipOption>
+                {qualities.map(q => (
+                  <ChipOption key={q.height} active={qualityHeight === q.height} onSelect={() => { props.onQuality(q.height); setOpenChip(null); }}>{q.height}p</ChipOption>
+                ))}
+              </TicketChip>
+            )}
+
+            <SettingsDrawer {...props} />
+
+            {/* fullscreen — always shown, hidden only when the browser lacks the API (§5) */}
+            {fullscreenSupported && (
+              <button aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={onToggleFullscreen} className="ah-ctl" style={iconBtn}>
+                {fullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
+              </button>
+            )}
+          </div>
 
         </div>
       </div>

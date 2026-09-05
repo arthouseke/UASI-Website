@@ -107,7 +107,19 @@ export function ffmpegProgress(argsArr, { cwd, durationSec, onProgress } = {}) {
     });
     proc.stderr.on('data', (d) => { buf += d.toString(); });
     proc.on('error', reject);
-    proc.on('close', (code) => (code === 0 ? resolve(buf) : reject(new Error(`exit ${code}: ${buf.slice(-2000)}`))));
+    proc.on('close', (code) => {
+      if (code === 0) {
+        // TEMP DEBUG: x265/ffmpeg's own stderr — including the parameter
+        // summary line showing the CRF/preset/profile it actually applied —
+        // was previously discarded on success. Logging it here to confirm
+        // what the encoder really used. Safe to remove once this is resolved;
+        // noisy to leave on permanently in production.
+        console.log(`[ffmpeg stderr, job succeeded]\n${buf}`);
+        resolve(buf);
+      } else {
+        reject(new Error(`exit ${code}: ${buf.slice(-2000)}`));
+      }
+    });
   });
 }
 
