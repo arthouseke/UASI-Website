@@ -101,10 +101,10 @@ export default function AuthPage() {
 
   return (
     <div className="page-fade" style={{ minHeight: '100vh', position: 'relative', overflow: 'hidden', background: palette.void, fontFamily: "'Hanken Grotesk', sans-serif", color: palette.newsprint }}>
-      {/* Blurred poster sea */}
+      {/* Poster sea — un-blurred stills at low brightness (no blur-to-sharp reveal). */}
       <div aria-hidden style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gridAutoRows: 'minmax(200px, 1fr)', opacity: backdropReady ? 1 : 0, transition: 'opacity 0.5s ease' }}>
         {posters.map((src, i) => (
-          <img key={i} src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(26px) brightness(0.35) saturate(0.85)', transform: 'scale(1.15)' }} />
+          <img key={i} src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.4) saturate(0.8)', transform: 'scale(1.15)' }} />
         ))}
       </div>
       {/* Void vignette */}

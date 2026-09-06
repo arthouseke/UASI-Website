@@ -402,7 +402,6 @@ function SearchPage() {
                 <Link
                   key={f.id}
                   href={`/film/${f.id}`}
-                  className="ah-bracket-card"
                   aria-label={`${f.title} (${f.year})`}
                   style={{ textDecoration: 'none', display: 'block' }}
                 >

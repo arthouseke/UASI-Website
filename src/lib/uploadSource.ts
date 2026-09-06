@@ -30,17 +30,26 @@ export async function uploadSourceR2(
   try {
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    if (!token) return { url: '', error: 'You must be logged in' };
+    if (!session?.access_token) return { url: '', error: 'You must be logged in' };
 
+    // Fetch a FRESH token immediately before each API call. The access token
+    // captured up front can expire (or be rotated by auto-refresh) during the
+    // long multi-part PUT phase, which previously made `/api/upload/complete`
+    // fail with 401 "Unauthorized" right at the end of a large upload.
     async function api<T>(path: string, body: unknown): Promise<T> {
+      const { data: { session: s } } = await supabase.auth.getSession();
+      const token = s?.access_token;
+      if (!token) throw new Error('Your session expired — please retry the upload.');
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((json as any).error || `Request failed (${res.status})`);
+      if (!res.ok) {
+        if (res.status === 401) throw new Error('Your session expired — please retry the upload.');
+        throw new Error((json as any).error || `Request failed (${res.status})`);
+      }
       return json as T;
     }
 

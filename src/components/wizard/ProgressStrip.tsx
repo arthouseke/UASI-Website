@@ -2,11 +2,13 @@
 
 import { Check, X, Film } from 'lucide-react';
 import type { IngestState } from './useIngestStatus';
+import type { WizardMode } from './useFilmDraft';
 import EncodeProcessList from './EncodeProcessList';
+import { creatorPhase } from './phases';
 
 // Sticky progress strip shown on every wizard tab while a film is being
-// ingested. Renders the server-computed total_pct/stage_label directly (Phase 1
-// §3) and, during encoding, the concurrent encode processes as a readable list.
+// ingested. Creator mode shows the simplified 4-phase language (UX spec §2);
+// admin mode keeps the full technical detail (per-track %, exact failed stage).
 
 function Bar({ pct, color = '#E8362F' }: { pct: number; color?: string }) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0));
@@ -22,15 +24,15 @@ interface Props {
   uploading: boolean;   // true while the client is uploading the source file
   uploadPct: number;    // 0-100 client-side upload progress
   ingest: IngestState;
+  mode?: WizardMode;
 }
 
-export default function ProgressStrip({ title, uploading, uploadPct, ingest }: Props) {
+export default function ProgressStrip({ title, uploading, uploadPct, ingest, mode }: Props) {
   const status = ingest.status;
   const done = status === 'promoted' || status === 'done';
   const failed = !!status && (status.startsWith('failed') || status === 'rejected_budget');
 
   // Global = client upload (0-15%) then the server-computed total_pct (15-100%).
-  // No client-side derivation of the worker number — render what the API says.
   const serverTotal = ingest.total_pct != null ? Number(ingest.total_pct) : 0;
   const globalPct = uploading
     ? Math.round(uploadPct * 0.15)
@@ -38,11 +40,15 @@ export default function ProgressStrip({ title, uploading, uploadPct, ingest }: P
     : failed ? 0
     : Math.round(15 + serverTotal * 0.85);
 
+  const creator = mode === 'creator';
+  const phase = creatorPhase(status);
   const stageLabel = uploading
     ? `Uploading source… ${uploadPct}%`
     : done ? 'Ready to stream'
     : failed ? 'Processing failed'
-    : ingest.stage_label || (status ? 'Ingesting…' : 'Preparing…');
+    : creator
+      ? phase.label
+      : ingest.stage_label || (status ? 'Ingesting…' : 'Preparing…');
 
   const encode = ingest.stages?.encode;
 
@@ -65,8 +71,9 @@ export default function ProgressStrip({ title, uploading, uploadPct, ingest }: P
               {failed ? 'Processing failed' : done ? 'Ready to stream' : `${stageLabel}`}
             </div>
 
-            {/* Encoding phase: the concurrent encode processes as a readable list */}
-            {encode && !done && !failed && <EncodeProcessList encode={encode} />}
+            {/* Encoding phase: admin sees the concurrent encode processes as a
+                readable list; creators see one combined number only. */}
+            {encode && !done && !failed && !creator && <EncodeProcessList encode={encode} />}
           </div>
         </div>
       </div>

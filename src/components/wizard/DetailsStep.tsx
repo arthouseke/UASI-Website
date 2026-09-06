@@ -39,7 +39,7 @@ export default function DetailsStep({ w }: { w: FilmDraftApi }) {
   return (
     <div style={card}>
       <div style={cardTitle}>Details</div>
-      <div style={cardHint}>Auto-saves as you type. The transcoder fills runtime / resolution / audio automatically in the Metadata tab.</div>
+      <div style={cardHint}>Auto-saves as you type. The transcoder fills runtime, resolution and audio from the source file automatically.</div>
       <div style={grid}>
         {text('title', 'Title', 'Enter film title', true, true)}
         {text('original_title', 'Original Title', 'If different from the title')}

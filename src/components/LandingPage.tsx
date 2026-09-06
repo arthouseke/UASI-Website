@@ -238,7 +238,7 @@ export default function LandingPage() {
         </div>
         <div ref={strip} style={{ display: 'flex', gap: 18, width: 'max-content', paddingLeft: 24, paddingRight: 24, willChange: 'transform' }}>
           {[...marqueeItems, ...marqueeItems].map((item, i) => (
-            <div key={i} className="ah-bracket-card" style={{ flex: '0 0 auto', width: isMobile ? 150 : 230, cursor: 'pointer', transition: 'transform 0.2s ease' }}
+            <div key={i} style={{ flex: '0 0 auto', width: isMobile ? 150 : 230, cursor: 'pointer', transition: 'transform 0.2s ease' }}
               onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-4px)')}
               onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}>
               <img src={item.url} alt={item.title} style={{ width: '100%', aspectRatio: '2/3', objectFit: 'cover', border: '1px solid rgba(155,160,172,0.08)', marginBottom: 8 }} />

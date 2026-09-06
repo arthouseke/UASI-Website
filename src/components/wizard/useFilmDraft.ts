@@ -98,6 +98,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   const [distribution, setDistribution] = useState<DistributionState>(EMPTY_DISTRIBUTION);
   const [cast, setCast] = useState<CastRow[]>([]);
   const [crew, setCrew] = useState<CrewRow[]>([]);
+  const [noFormalCast, setNoFormalCastState] = useState(false);
 
   const [posters, setPosters] = useState<PosterFieldsValue>({});
   const [frames, setFrames] = useState<string[]>([]);
@@ -200,6 +201,18 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     if (filmId) updateFilmMedia(filmId, { trailer_url: url || null });
   }, [filmId]);
 
+  // "No formal cast" toggle — a cast-less film (documentary, experimental) can
+  // satisfy the Cast essential field this way instead of a credited cast member.
+  const setNoFormalCast = useCallback(async (v: boolean) => {
+    setNoFormalCastState(v);
+    if (!filmId) return;
+    const supabase = (await import('@/lib/supabase/client')).createClient();
+    const { data: cur } = await (supabase.from('films') as any).select('metadata').eq('id', filmId).single();
+    const meta = (cur?.metadata && typeof cur.metadata === 'object') ? { ...cur.metadata } : {};
+    meta.no_formal_cast = v;
+    await (supabase.from('films') as any).update({ metadata: meta }).eq('id', filmId);
+  }, [filmId]);
+
   // Load an existing film's full row (including cast/crew) into the draft so
   // the wizard can be used as an edit screen. Server round-trips through
   // /api/films/detail so admin-scoped rows are reachable from the anon client.
@@ -266,6 +279,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
         : [];
       setCast(seededCast);
       setCrew(seededCrew);
+      setNoFormalCastState(!!(f.metadata?.no_formal_cast ?? false));
       setPosters({
         poster_url: f.poster_url || '',
         poster_promo_url: f.poster_promo_url || '',
@@ -366,7 +380,10 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   const finalize = useCallback(async () => {
     if (!filmId) return { ok: false as const, error: 'No film yet' };
     if (!details.title.trim()) return { ok: false as const, error: 'Add a title before continuing' };
-    if (!isEdit && !posters.poster_url) return { ok: false as const, error: 'Add the main poster before continuing' };
+    if (!posters.poster_url) return { ok: false as const, error: 'Upload the clean poster before continuing' };
+    if (details.genres.length === 0) return { ok: false as const, error: 'Add at least one genre before continuing' };
+    if (cast.length === 0 && !noFormalCast) return { ok: false as const, error: 'Add a cast member or mark "no formal cast" before continuing' };
+    if (!crew.some(c => c.name.trim() && c.role.trim().toLowerCase() === 'director')) return { ok: false as const, error: 'Add a director before continuing' };
 
     const supabase = (await import('@/lib/supabase/client')).createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -463,13 +480,14 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
 
     setPublished(true);
     return { ok: true as const };
-  }, [filmId, details, posters, distribution, mode, isEdit, seedStatus]);
+  }, [filmId, details, posters, distribution, mode, isEdit, seedStatus, cast, crew, noFormalCast]);
 
   const reset = useCallback(() => {
     setDetails(EMPTY_DETAILS);
     setDistribution(EMPTY_DISTRIBUTION);
     setCast([]);
     setCrew([]);
+    setNoFormalCastState(false);
     setPosters({});
     setFrames([]);
     setActiveFrameIndex(0);
@@ -540,6 +558,19 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     }
   }, [filmId, details, isEdit, seedSlug]);
 
+  // Per-tab essential-field readiness (UX spec §4). Director is a hard gate.
+  const directorPresent = crew.some(c => c.name.trim() && c.role.trim().toLowerCase() === 'director');
+  const readiness = {
+    source: isEdit ? true : videoReady,
+    details: !!details.title.trim(),
+    visuals: !!posters.poster_url,
+    genres: details.genres.length > 0,
+    cast: cast.length > 0 || noFormalCast,
+    crew: directorPresent,
+    distribution: !!distribution.model, // always set (defaults to 'free')
+    extras: true, // Extras is the one exempt tab (no essential field)
+  };
+
   return {
     mode,
     isEdit,
@@ -550,6 +581,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     distribution, setDistributionPatch,
     cast, setCast: (next: CastRow[]) => { setCast(next); saveCastCrew(next, crew); },
     crew, setCrew: (next: CrewRow[]) => { setCrew(next); saveCastCrew(cast, next); },
+    noFormalCast, setNoFormalCast,
+    directorPresent, readiness,
     posters, setPoster,
     frames, activeFrameIndex, setFramesAndActive,
     extras, setExtrasList,

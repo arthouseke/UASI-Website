@@ -69,6 +69,28 @@ export async function GET(request: NextRequest) {
 
   try {
     const upstream = await fetch(url, { headers, cache: 'no-store' });
+
+    // R2 (and many object stores) return a missing object as an HTML error
+    // page, not a manifest. Passing that through to Shaka/native video just
+    // produces a cryptic parser error, so fail cleanly instead — callers can
+    // then surface a real message ("stream not found") instead of "[object
+    // Object]".
+    if (upstream.status < 200 || upstream.status >= 300) {
+      return new Response(
+        upstream.status === 404
+          ? 'media not found (the stream is missing or not public)'
+          : `upstream error ${upstream.status}`,
+        {
+          status: upstream.status,
+          headers: {
+            'cache-control': 'no-store',
+            'access-control-allow-origin': '*',
+            'content-type': 'text/plain; charset=utf-8',
+          },
+        },
+      );
+    }
+
     const resHeaders = new Headers();
     for (const key of ['content-range', 'accept-ranges', 'last-modified', 'etag']) {
       const val = upstream.headers.get(key);

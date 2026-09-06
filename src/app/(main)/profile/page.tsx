@@ -364,7 +364,6 @@ export default function ProfilePage() {
                   <Link
                     key={film.id}
                     href={`/film/${film.id}`}
-                    className="ah-bracket-card"
                     aria-label={`${film.title} (${film.year})`}
                     style={{ textDecoration: 'none', display: 'block' }}
                   >

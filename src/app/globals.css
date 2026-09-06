@@ -226,27 +226,6 @@ body {
   outline-offset: 2px;
 }
 
-.ah-bracket-card { position: relative; }
-.ah-bracket-card::before,
-.ah-bracket-card::after {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: var(--apparatus);
-  border-style: solid;
-  border-width: 0;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  pointer-events: none;
-}
-.ah-bracket-card::before { top: 6px; left: 6px; border-top-width: 2px; border-left-width: 2px; }
-.ah-bracket-card::after { bottom: 6px; right: 6px; border-bottom-width: 2px; border-right-width: 2px; }
-.ah-bracket-card:hover::before, .ah-bracket-card:focus-visible::before,
-.ah-bracket-card:focus-within::before, .ah-bracket-card:active::before,
-.ah-bracket-card:hover::after, .ah-bracket-card:focus-visible::after,
-.ah-bracket-card:focus-within::after, .ah-bracket-card:active::after { opacity: 1; }
-
 /* Force all native <select> dropdown options to dark — prevents white-on-white in Chrome/Edge. */
 select option, select optgroup { background: #050505; color: #EDE6D6; }
 ::-webkit-scrollbar { width: 6px; }

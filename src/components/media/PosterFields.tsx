@@ -16,10 +16,9 @@ interface PosterFieldDef {
 }
 
 const FIELDS: PosterFieldDef[] = [
-  { key: 'poster_url', label: 'Main Poster', hint: 'Artwork + title · required', ratio: '2 / 3', required: true },
-  { key: 'landscape_poster_url', label: 'Landscape Artwork', hint: '16:9 artwork, no text', ratio: '16 / 9' },
-  { key: 'poster_promo_url', label: 'Portrait Promo', hint: '2:3 with credits', ratio: '2 / 3' },
-  { key: 'landscape_promo_url', label: 'Landscape Promo', hint: '16:9 with credits', ratio: '16 / 9' },
+  { key: 'poster_url', label: 'Clean Poster', hint: 'Artwork + title only — no marketing copy', ratio: '2 / 3', required: true },
+  { key: 'poster_promo_url', label: 'Marketing Poster — Portrait', hint: '2:3 with tagline, credits, quotes', ratio: '2 / 3' },
+  { key: 'landscape_promo_url', label: 'Marketing Poster — Landscape', hint: '16:9 with tagline, credits, quotes', ratio: '16 / 9' },
 ];
 
 function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: string | null; folder: string; onChange: (url: string) => void }) {
@@ -101,10 +100,10 @@ export default function PosterFields({ values, onChange, folder }: Props) {
     <div>
       {missingRequired && (
         <div style={{ marginBottom: 12, fontSize: 11, color: 'rgba(243,156,18,0.9)', background: 'rgba(243,156,18,0.08)', border: '1px solid rgba(243,156,18,0.2)', padding: '8px 12px' }}>
-          The main poster (artwork + title) is required before submitting.
+          The clean poster (artwork + title) is required before submitting.
         </div>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
         {FIELDS.map((def) => (
           <Tile key={def.key} def={def} value={values[def.key]} folder={folder} onChange={(url) => onChange(def.key, url)} />
         ))}

@@ -201,7 +201,7 @@ export default function FilmDetailClient() {
                   <div key={f.id} onClick={() => router.push(`/film/${f.id}`)} onMouseEnter={() => setHoveredSuggested(i)} onMouseLeave={() => setHoveredSuggested(null)}
                     style={{ flexShrink: 0, width: 280, cursor: 'pointer', transition: 'transform 0.2s', transform: hoveredSuggested === i ? 'translateY(-4px)' : 'none' }}>
                     <div style={{ width: 280, height: 158, overflow: 'hidden', border: hoveredSuggested === i ? '1px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.07)', boxShadow: hoveredSuggested === i ? '0 8px 24px rgba(0,0,0,0.6)' : 'none', transition: 'all 0.2s' }}>
-                      <img src={f.hero} alt={f.title} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s, filter 0.3s', transform: hoveredSuggested === i ? 'scale(1.04)' : 'scale(1)', filter: hoveredSuggested === i ? 'brightness(1)' : 'brightness(0.75)' }} />
+                      <img src={f.hero} alt={f.title} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s', transform: hoveredSuggested === i ? 'scale(1.04)' : 'scale(1)' }} />
                     </div>
                     <div style={{ marginTop: 8 }}>
                       <div style={{ fontSize: 12, fontWeight: 600, color: hoveredSuggested === i ? '#E8362F' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>{f.title}</div>

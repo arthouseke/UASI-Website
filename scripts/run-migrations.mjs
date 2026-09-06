@@ -37,6 +37,8 @@ const SQL = [
   '00031_dash_url.sql',
   '00032_job_state_unified.sql',
   '00033_drop_craft.sql',
+  '00034_studio_measurement.sql',
+  '00035_studio_settings.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

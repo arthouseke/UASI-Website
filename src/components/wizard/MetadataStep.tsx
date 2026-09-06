@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import type { FilmDraftApi } from './useFilmDraft';
-import type { IngestState } from './useIngestStatus';
-import { card, cardTitle, cardHint, grid, inp, Field, MUTED } from './wizardStyles';
+import { card, cardTitle, cardHint } from './wizardStyles';
 
+// Read-only technical readout of the source file (Stage 0 probe / film_assets
+// 'source' row). Rendered inside the Source step once probing completes. This is
+// NOT a form — no fields to fill in, no display overrides (removed per UX spec
+// §3a). HDR status + file size/container are shown.
 function px(v: unknown): string | null {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n.toLocaleString() : null;
@@ -19,6 +20,32 @@ function fmtDuration(sec: unknown): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function fmtBytes(b: unknown): string {
+  const n = Number(b) || 0;
+  if (n <= 0) return '—';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)} GB`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)} MB`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)} KB`;
+  return `${n} B`;
+}
+
+function hdrLabel(v: unknown): string {
+  const h = String(v ?? '').toLowerCase();
+  if (h === 'hdr10') return 'HDR10';
+  if (h === 'hlg') return 'HLG';
+  if (h === 'sdr') return 'SDR';
+  return '—';
+}
+
+function audioLabel(ch: unknown): string {
+  const n = Number(ch) || 0;
+  if (n >= 8) return '7.1 Surround';
+  if (n >= 6) return '5.1 Surround';
+  if (n === 2) return 'Stereo';
+  if (n === 1) return 'Mono';
+  return '—';
+}
+
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
@@ -28,84 +55,26 @@ function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function MetadataStep({ w, ingest }: { w: FilmDraftApi; ingest: IngestState }) {
-  // `ingest.source` is the film_assets 'source' row. The probe columns are
-  // source_width / source_height / source_bit_depth / frame_rate / hdr_format /
-  // runtime_seconds / source_bitrate_kbps / pix_fmt — but the generated TS type
-  // doesn't include the migration-added fields, so read via a loose record.
-  const source = ingest.source as Record<string, any> | null;
-  const [runtime, setRuntime] = useState('');
-  const [resolution, setResolution] = useState('');
-  const [audio, setAudio] = useState('');
+export default function ProbeReadout({ source }: { source: Record<string, any> | null }) {
+  if (!source) return null;
 
-  // seed overrides from probe once it arrives
-  useEffect(() => {
-    const meta = ingest.film?.metadata || {};
-    const autoRuntime = meta?.runtime ?? (source?.runtime_seconds ? Math.round(Number(source.runtime_seconds) / 60) : null);
-    const isHdr = ['hdr10', 'hlg'].includes(String(source?.hdr_format || '')) || !!source?.hdr;
-    const h = Number(source?.source_height) || 0;
-    const autoRes = ingest.film?.resolution
-      || (isHdr ? '4K HDR' : h >= 2000 ? '4K' : h >= 1000 ? '1080p HD' : h >= 700 ? '720p HD' : h > 0 ? 'SD' : '');
-    const autoAudio = ingest.film?.audio
-      || (Number(source?.audio_channels) > 2 ? 'Surround' : Number(source?.audio_channels) === 1 ? 'Mono' : 'Stereo');
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (runtime === '') setRuntime(String(autoRuntime ?? ''));
-    if (resolution === '') setResolution(String(autoRes ?? ''));
-    if (audio === '') setAudio(String(autoAudio ?? ''));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source?.id, ingest.film?.resolution, ingest.film?.audio, ingest.film?.runtime]);
-
-  const saveOverrides = () => {
-    if (!w.filmId) return;
-    const row: Record<string, unknown> = {};
-    if (runtime !== '') row.runtime = parseInt(runtime, 10) || null;
-    if (resolution !== '') row.resolution = resolution || null;
-    if (audio !== '') row.audio = audio || null;
-    w.setDetailsPatch({ runtime });
-    (async () => {
-      const supabase = (await import('@/lib/supabase/client')).createClient();
-      await (supabase.from('films') as any).update(row).eq('id', w.filmId);
-    })();
-  };
+  const isHdr = ['hdr10', 'hlg'].includes(String(source.hdr_format || '')) || !!source.hdr;
 
   return (
     <div style={card}>
-      <div style={cardTitle}>Metadata · Technical Specs</div>
-      <div style={cardHint}>Read from the source file by the transcoder (ffprobe). You can override the display values below — the ladder still encodes from the true source.</div>
-
-      {!source ? (
-        <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)', padding: '24px 0' }}>
-          The transcoder is still reading the source file. Specs will appear here automatically.
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginBottom: 24 }}>
-            <Spec label="Resolution" value={<span>{px(source.source_width)} × {px(source.source_height)}{source.resolution_label ? ` · ${source.resolution_label}` : ''}</span>} />
-            <Spec label="Bit Depth" value={`${source.source_bit_depth ?? '—'}-bit`} />
-            <Spec label="Framerate" value={source.frame_rate ? `${Number(source.frame_rate).toFixed(2)} fps` : '—'} />
-            <Spec label="Color" value={[source.color_space, ['hdr10', 'hlg'].includes(String(source?.hdr_format || '')) ? 'HDR' : null].filter(Boolean).join(' · ') || '—'} />
-            <Spec label="Duration" value={fmtDuration(source.runtime_seconds)} />
-            <Spec label="Audio Codec" value={source.audio_codec ? `${String(source.audio_codec).toUpperCase()}` : '—'} />
-            <Spec label="Audio Channels" value={source.audio_channels ? `${source.audio_channels} ch` : '—'} />
-            <Spec label="Pixel Format" value={source.pix_fmt ? String(source.pix_fmt).toUpperCase() : '—'} />
-            <Spec label="Bitrate" value={source.source_bitrate_kbps ? `${(Number(source.source_bitrate_kbps) / 1000).toFixed(2)} Mbps` : '—'} />
-          </div>
-
-          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: MUTED, textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>Display Overrides</div>
-          <div style={grid}>
-            <Field label="Runtime (minutes)" >
-              <input type="number" value={runtime} onChange={(e) => setRuntime(e.target.value)} onBlur={saveOverrides} style={inp} />
-            </Field>
-            <Field label="Resolution Label">
-              <input type="text" value={resolution} onChange={(e) => setResolution(e.target.value)} onBlur={saveOverrides} placeholder="4K HDR / HD / SD" style={inp} />
-            </Field>
-            <Field label="Audio Label">
-              <input type="text" value={audio} onChange={(e) => setAudio(e.target.value)} onBlur={saveOverrides} placeholder="Surround / Stereo" style={inp} />
-            </Field>
-          </div>
-          <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)', marginTop: 10 }}>Overrides apply to the film page display; the encoded ladder and masters always use the true source spec.</div>
-        </>
-      )}
+      <div style={cardTitle}>Source · Technical Specs</div>
+      <div style={cardHint}>Read from the source file by the transcoder (ffprobe). The encoded ladder always uses the true source spec.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+        <Spec label="Resolution" value={<span>{px(source.source_width)} × {px(source.source_height)}{source.resolution_label ? ` · ${source.resolution_label}` : ''}</span>} />
+        <Spec label="Runtime" value={fmtDuration(source.runtime_seconds)} />
+        <Spec label="HDR" value={hdrLabel(isHdr ? source.hdr_format || 'hdr10' : 'sdr')} />
+        <Spec label="Bit Depth" value={`${source.source_bit_depth ?? '—'}-bit`} />
+        <Spec label="Bitrate" value={source.source_bitrate_kbps ? `${(Number(source.source_bitrate_kbps) / 1000).toFixed(2)} Mbps` : '—'} />
+        <Spec label="Container" value={source.container ? String(source.container).toUpperCase() : '—'} />
+        <Spec label="File Size" value={fmtBytes(source.file_size)} />
+        <Spec label="Audio" value={[source.audio_codec ? String(source.audio_codec).toUpperCase() : null, audioLabel(source.audio_channels)].filter(Boolean).join(' · ') || '—'} />
+        <Spec label="Pixel Format" value={source.pix_fmt ? String(source.pix_fmt).toUpperCase() : '—'} />
+      </div>
     </div>
   );
 }

@@ -70,6 +70,10 @@ weight, or spacing — not with a new use of that color.
   system and is never used for reveals, transitions, or entry. Reveals and
   advances use cross-fade, and cinematic pushes use scale (Ken Burns / dolly),
   not blur. Do not use redaction bars or censorship-style visuals.
+- **No AF-bracket corners, ever.** Protest Blue is apparatus (focus, selection,
+  status, active nav) — never painted onto card corners as a hover/selection
+  frame. Cards confirm interaction with a hairline border + outline/`focus-visible`
+  only. Do not reintroduce `ah-bracket-card` or any corner-bracket signature.
 - **Each surface owns its own motion language.** Motion is authored per page,
   not copied from a shared template. The three granted auto-moments are:
   - **Landing hero** — the living backplate: a slow Ken Burns push-in on the
@@ -109,8 +113,11 @@ weight, or spacing — not with a new use of that color.
 
 - Flat. No heavy shadows. No app-icon-style rounded corners — subtle
   radius only if used at all.
-- Default state may appear soft/desaturated; sharpens on hover, focus, or
-  touch with Blue corner brackets confirming.
+- Full contrast at rest — cards never hold content back behind
+  desaturation, dimming, or blur to reveal it on hover/focus/touch.
+  No Blue corner brackets (that signature is banned §6). Just a hairline
+  border at rest; interaction is confirmed by the global `:focus-visible`
+  outline + a border-lighten if the page needs it.
 - Approved/featured items may carry the seal mark (Section 10) small, in
   one corner. Never across the full thumbnail.
 

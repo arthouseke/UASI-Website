@@ -99,6 +99,8 @@ Deliberately not an algorithmic feed and not a Netflix/Prime/Disney+ clone.
   reference other platforms or brands as a style target); default static, no
   looping animation, interaction bursts 300–500ms; **no rack-focus** — reveals
   and advances use cross-fade, cinematic pushes use scale (Ken Burns / dolly);
+  **no blue "AF" corner brackets on cards, no dim/blur-to-sharp card reveal**
+  (cards are flat, full-contrast at rest);
   each surface owns its own motion language (landing hero, auth rail, and the
   dashboard's speed-matched two-frame push are the only auto-moments, gated by
   `prefers-reduced-motion`); accessibility is a hard requirement (4.5:1 contrast, every hover

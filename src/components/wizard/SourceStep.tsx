@@ -5,6 +5,8 @@ import { Film, Upload as UploadIcon, Check, X, AlertTriangle, RefreshCw, Databas
 import { VIDEO_ACCEPT } from '@/lib/validateVideo';
 import { enqueueTranscode } from '@/lib/enqueueTranscode';
 import EncodeProcessList from './EncodeProcessList';
+import ProbeReadout from './MetadataStep';
+import { creatorPhase } from './phases';
 import type { FilmDraftApi } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardHint, ACCENT } from './wizardStyles';
@@ -48,6 +50,17 @@ function fileName(url?: string | null): string {
 export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: IngestState }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { videoFile, videoReady, uploading, uploadPct, filmId, busy, error } = w;
+
+  // Creator-facing status text (UX spec §2): simplified phase language.
+  const statusText = (raw?: string | null) => {
+    if (w.mode === 'creator') {
+      const p = creatorPhase(raw);
+      if (p.key === 'review' || p.key === 'failed') return p.label;
+      if (p.key === 'retrying') return p.label;
+      return p.label;
+    }
+    return raw ? (STEP_LABEL[raw] || raw) : 'Upload complete — queued for transcode';
+  };
 
   // New contract: ingest.status is the authoritative job.status from the API.
   const status = ingest.status || (busy === 'queued' ? 'queued' : busy === 'uploading' ? 'downloading' : undefined);
@@ -164,7 +177,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 {done || failed ? 'Current source' : 'Processing source'} · {fileName(existingSource)}
               </div>
               <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.35)' }}>
-                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : (status ? STEP_LABEL[status] || status : 'Upload complete — queued for transcode')}
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : statusText(status)}
               </div>
             </div>
           </div>
@@ -283,7 +296,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, color: '#9BA0AC', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{videoFile.name}</div>
               <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.35)' }}>
-                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : (status ? STEP_LABEL[status] || status : 'Upload complete — queued for transcode')}
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : statusText(status)}
               </div>
             </div>
           </div>
@@ -373,6 +386,8 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           )}
         </div>
       )}
+
+      <ProbeReadout source={ingest.source as Record<string, any> | null} />
     </div>
   );
 }

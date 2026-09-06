@@ -15,6 +15,14 @@ interface Props {
   subtitles?: { lang: string; label: string; url: string }[];
   chapters?: Chapter[];
   onEnded?: () => void;
+  /**
+   * Optional playback-observation hook for the Studio measurement pipeline.
+   * Reports the monotonic maximum watched seconds (never a client-computed
+   * completion % — the server derives completion). `duration` is called with
+   * `{ known: false }` until the element reports a finite duration.
+   */
+  sessionId?: string;
+  onPlaybackProgress?: (watchedSeconds: number, duration: { known: boolean; seconds?: number }) => void;
 }
 
 import { player as P, font } from '@/lib/tokens';
@@ -30,13 +38,55 @@ const NATIVE_ERRORS: Record<number, string> = {
   4: 'This video format is not supported by your browser.',
 };
 
+/** Shaka Error codes we want to describe in plain language. */
+const SHAKA_CODES: Record<number, string> = {
+  1000: 'The stream manifest could not be parsed.',
+  1001: 'The DASH manifest could not be parsed.',
+  1002: 'The HLS manifest could not be parsed.',
+  1003: 'The stream server returned an error response.',
+  2000: 'No playable variants were found in the stream.',
+  2002: 'The duration of the stream is unknown.',
+  4000: 'The text tracks could not be parsed.',
+  4032: 'No variant met the playback restrictions (quality/frame rate).',
+};
+
 function describeError(e: unknown): string {
+  // Don't just hand the raw object to console — log its shape too, so the
+  // terminal shows something useful instead of "[object Object]".
   console.error('[VideoPlayer] playback error:', e);
+  try {
+    if (typeof e === 'object' && e !== null) {
+      const d = (e as { detail?: unknown }).detail ?? e;
+      console.error('[VideoPlayer] error detail:', JSON.stringify(d, (_k, v) => (typeof v === 'bigint' ? String(v) : v), 2).slice(0, 1200));
+    }
+  } catch { /* ignore serialization failures */ }
+
   if (typeof e === 'string' && e) return e;
+
   const d = (e as { detail?: { message?: string; code?: number; data?: unknown[] } })?.detail;
+  if (typeof d === 'string' && d) return d;
   if (d?.message) return d.message;
-  if (d && d.code != null && Array.isArray(d.data) && d.data.length) return `Shaka Error ${d.code}: ${d.data.join(' · ')}`;
-  if (d?.code != null) return `Shaka Error ${d.code}`;
+
+  if (d && d.code != null) {
+    // Shaka HttpError / manifest error: data[0] = URI, data[1] = HTTP status.
+    const status = Array.isArray(d.data) ? Number(d.data[1]) : NaN;
+    if (d.code === 1003 && Number.isFinite(status) && status > 0) {
+      return status === 404
+        ? 'Stream not found (404) — it may be missing or not public yet.'
+        : `Stream failed to load (HTTP ${status}).`;
+    }
+    const known = SHAKA_CODES[d.code];
+    if (known) return known;
+    if (Array.isArray(d.data) && d.data.length) {
+      const bits = d.data
+        .map((x) => (typeof x === 'string' && x !== '[object Object]' ? x : ''))
+        .filter(Boolean)
+        .join(' · ');
+      return bits ? `Shaka Error ${d.code}: ${bits}` : `Shaka Error ${d.code}`;
+    }
+    return `Shaka Error ${d.code}`;
+  }
+
   if (e instanceof Error && e.message) return e.message;
   try { const s = String(e); if (s && s !== '[object Object]') return s; } catch {}
   return 'The stream could not be loaded.';
@@ -60,7 +110,7 @@ function parseVtt(text: string): { start: number; end: number; text: string }[] 
   return cues.filter(c => c.text);
 }
 
-export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, chapters, onEnded }: Props) {
+export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, chapters, onEnded, sessionId, onPlaybackProgress }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const shakaRef = useRef<{ destroy: () => Promise<unknown> } | null>(null);
@@ -75,6 +125,14 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const showStatsRef = useRef(false);
   const qualityHeightRef = useRef(-1);
   const downgradedRef = useRef(false);
+  // Playback observation for the Studio pipeline: monotonic max watched
+  // seconds + last known duration, kept in refs so the timeupdate handler
+  // (registered once on mount) never goes stale.
+  const obsRef = useRef({ maxWatched: 0, duration: -1, reported: 0, started: false });
+  const sessionIdRef = useRef(sessionId);
+  const onProgressRef = useRef(onPlaybackProgress);
+  useEffect(() => { sessionIdRef.current = sessionId; }, [sessionId]);
+  useEffect(() => { onProgressRef.current = onPlaybackProgress; }, [onPlaybackProgress]);
   useEffect(() => { srcRef.current = src; }, [src]);
   useEffect(() => { cbRef.current = { onEnded }; }, [onEnded]);
   useEffect(() => { infoRef.current = info; }, [info]);
@@ -460,8 +518,34 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       if (!live()) return;
       setCurrentTime(video.currentTime);
       if (showStatsRef.current) setStatsText(buildStats());
+      // Playback observation (if a callback is wired): track monotonic max
+      // watched seconds, update duration when known, and report on a throttle
+      // (and immediately on 'ended').
+      const cb = onProgressRef.current;
+      if (cb && video.currentTime > 0) {
+        obsRef.current.started = true;
+        if (video.currentTime > obsRef.current.maxWatched) obsRef.current.maxWatched = video.currentTime;
+        if (isFinite(video.duration) && video.duration > 0) obsRef.current.duration = video.duration;
+        const durKnown = obsRef.current.duration > 0;
+        const durSec = durKnown ? obsRef.current.duration : undefined;
+        const now = Date.now();
+        if (now - obsRef.current.reported >= 5000 || obsRef.current.maxWatched <= 0.5) {
+          obsRef.current.reported = now;
+          cb(obsRef.current.maxWatched, { known: durKnown, seconds: durSec });
+        }
+      }
     };
-    const onDur = () => { if (live() && isFinite(video.duration)) setDuration(video.duration); };
+    const onDur = () => {
+      if (!live()) return;
+      if (isFinite(video.duration)) setDuration(video.duration);
+      if (isFinite(video.duration) && video.duration > 0) {
+        obsRef.current.duration = video.duration;
+        const cb = onProgressRef.current;
+        if (cb && obsRef.current.maxWatched > 0) {
+          cb(obsRef.current.maxWatched, { known: true, seconds: video.duration });
+        }
+      }
+    };
     const onProgress = () => {
       if (!live()) return;
       const b = video.buffered;
@@ -479,12 +563,30 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     };
     const onPlaying = () => { if (live()) { setBuffering(false); setPlaying(true); } };
     const onPlay = () => { if (live()) { setPlaying(true); setPlayedOnce(true); setPausePanelVisible(false); setPausePanelDismissed(false); setChromeVisible(true); } };
-    const onPause = () => { if (live()) { setPlaying(false); setChromeVisible(true); } };
+    const onPause = () => {
+      if (!live()) return;
+      setPlaying(false);
+      setChromeVisible(true);
+      // Flush observation on pause so a creator who pauses at/after the 30%
+      // threshold is counted even if they close the tab without 'ended'.
+      const cb = onProgressRef.current;
+      if (cb && obsRef.current.maxWatched > 0) {
+        cb(obsRef.current.maxWatched, { known: obsRef.current.duration > 0, seconds: obsRef.current.duration > 0 ? obsRef.current.duration : undefined });
+      }
+    };
     const onEnded = () => {
       if (!live()) return;
       setPlaying(false);
       setPausePanelVisible(false);
       setChromeVisible(true);
+      // Final observation: watched to the end is a 100% completion.
+      const cb = onProgressRef.current;
+      if (cb) {
+        obsRef.current.started = true;
+        obsRef.current.maxWatched = Math.max(obsRef.current.maxWatched, video.duration || obsRef.current.maxWatched);
+        obsRef.current.duration = isFinite(video.duration) && video.duration > 0 ? video.duration : obsRef.current.duration;
+        cb(obsRef.current.maxWatched, { known: obsRef.current.duration > 0, seconds: obsRef.current.duration > 0 ? obsRef.current.duration : undefined });
+      }
       cbRef.current.onEnded?.();
     };
     const onVol = () => { if (live()) { setVolume(video.volume); setMuted(video.muted); try { localStorage.setItem('ah_volume', String(video.volume)); } catch { /* noop */ } } };

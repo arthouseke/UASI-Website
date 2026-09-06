@@ -1,0 +1,238 @@
+# Arthouse Studio — Full Design Spec
+
+> Covers the Creator-facing surface ("Studio"). Route: `/studio` (placeholder
+> name, per the surface separation spec). Isolated layout, no shared chrome
+> with Subscriber or Admin — see arthouse-admin-route-separation-spec.md for
+> the access/routing rules. Visual tokens (color, type, motion) are defined in
+> arthouse-design-system.md and are not repeated here — this document is
+> page-by-page content and behavior, plus the full payout calculation.
+
+## 1. Navigation
+
+Top nav, in order: **Overview · Films · Analytics · Revenue · Settings**,
+plus a "← Back to browsing" link on the far right that returns to the
+Subscriber surface. No other links. No internal tab-switchers duplicating
+these destinations inside any page.
+
+## 2. Global patterns used across every page
+
+- **Cards:** flat hairline panels, full contrast at rest. No Blue AF-bracket
+  corners, no dim/blur-to-sharp reveal (banned system-wide per
+  docs/DESIGN.md §6/§9) — standard component, not redefined per page.
+- **Status color:** Blue = Live/confirmed, and *only* that. No warning or
+  error color exists in this system. "Processing" and "Needs attention"
+  are communicated by label text and a glyph (● / ◐), never by inventing a
+  new semantic color.
+- **Numbers:** always IBM Plex Mono, no exceptions, on every page.
+- **Motion:** none of these five pages auto-play motion on load or scroll.
+  These are high-frequency return screens — the judder/burst effects
+  belong to hero/wordmark moments elsewhere, not here. Standard card
+  hover (border-lighten / lift) applies; no bracket reveal.
+- **Terminology:** "qualifying view" means exactly one thing everywhere it
+  appears (Analytics, Revenue, Films) — a view at ≥30% completion. Never
+  substitute "view," "watch," or "play" for it; those are different,
+  looser terms used only for raw play counts.
+
+## 3. Overview — designed
+
+Purpose: a real snapshot, not a wrapper around the other four pages. Every
+section either stands on its own or links out with a "see all" — never
+both at once.
+
+- Greeting + estimated-payout figure this month, links to Revenue.
+- Stat strip: qualifying views, avg. completion, films live, films that
+  met the standard.
+- Recent activity feed (plain text log — view milestones, processing
+  completions, purchase counts).
+- "Your films" — 2–3 card preview, links to Films. Not a smaller Films
+  page, just a teaser.
+- Quick actions: Upload a film (primary), View analytics (secondary).
+
+## 4. Films — designed
+
+Purpose: full catalog. Upload is a primary action here, not a separate nav
+destination.
+
+- Page head: "Upload a film" button, top right.
+- Filter tabs (in-page only, same list, never a different page's content):
+  All / Live / Processing / Needs attention.
+- Film list, one row per film: thumbnail (+ seal if standards met), title,
+  upload date, status, total qualifying views, avg. completion, this
+  month's earnings.
+- **Status states:**
+  - *Live* — Blue dot, full stats shown.
+  - *Processing* — neutral, stats dashed, reassurance copy ("you can edit
+    details now, they attach once it's done").
+  - *Needs attention* — neutral (not red/alarm-colored), always paired
+    with a specific, technical, fixable reason and timestamps — never a
+    vague "needs revision." This is where "Standards, Not Gatekeepers" is
+    tested at the UI level.
+- **Rule:** a film in "Needs attention" stops accruing new qualifying
+  views from the moment it's flagged. Earnings already generated before
+  the flag are not clawed back. This gates the payout calculation
+  directly — see Section 9.
+
+## 5. Analytics — designed
+
+Purpose: engagement and audience behavior, entirely separate from money.
+
+- Date range control: 7 days / This month / All time (in-page only).
+- **Completion funnel** — Total Plays → Qualifying Views (≥30%) → Full
+  Completions, shown as a stepped bar chart with drop-off % labeled in
+  Red between each stage (the one deliberate, meaningful use of Red on
+  this page — it's the cost, not the brand color, showing up here).
+  Funnel bars themselves are Blue (measurement/apparatus, not the
+  artist's voice).
+- Insight callout translating the funnel into an actionable read (e.g.
+  "65% stay past the point that turns a play into a paid view") rather
+  than just restating the raw numbers.
+- 7-day trend chart of qualifying views.
+- Per-film table: plays, qualifying views, full completions, avg.
+  completion.
+- **Explicitly out of scope for this pass:** per-scene/timestamp-level
+  retention (where in the film people actually stop watching). Real and
+  valuable, but needs granular position-tracking infrastructure beyond a
+  single completion percentage — a separate, heavier build.
+
+## 6. Revenue — designed
+
+Rebuilt against the flat-rate model. Key changes from the original
+pool-share version:
+
+- **The KSh 45 published rate is shown plainly in the hero**, not hidden
+  behind an interaction — "Your rate: KSh 45 per fully-completed view,
+  scaled by % watched. Rounded to the nearest shilling. Views under 30%
+  don't qualify." Simplicity is the point of this model; the core rate
+  should never require a hover to discover.
+- **The coverage/proration mechanic is explained with a click-to-expand**
+  (not a hover/blur reveal — that motion is banned system-wide): since it's
+  the part of the model that's genuinely conditional, it's worth digging
+  into; the rate itself is never hidden behind an interaction.
+- **Stat row is money-only:** published rate, films currently earning,
+  qualifying views. "Creator Score" and "Share of pool" are gone
+  entirely — those concepts no longer exist in this model.
+- **Running total is labeled "Earned so far this month"**, not
+  "Estimated" — the rate itself isn't an estimate, the only uncertainty
+  is that the month isn't over yet.
+- **A proactive coverage-status line** ("Paid at full published rate this
+  month — no coverage adjustment active") appears even when nothing's
+  wrong — deliberate, so a creator can find out things are normal, not
+  only that something's off.
+- Film performance table: "score contributed" replaced with "earned this
+  month" per film, computed from real per-view sums, not an
+  average-completion approximation.
+- Carried over as-is: breakdown by revenue type (Streaming / Rental /
+  Premiere / Total), seal on films that met the standard, Upload CTA at
+  the bottom.
+
+## 7. Settings — not yet designed, scope proposed here
+
+No visual design exists for this page. Proposed scope, not yet confirmed
+— push back on any of this:
+
+- **Profile:** name, bio, portrait.
+- **Payout details:** M-Pesa number (or bank details) receiving payouts.
+  Depends on the still-open "Creator Pool account structure" decision in
+  the business decisions log.
+- **Notifications:** payout processed, standards review result, new
+  platform features — likely email/SMS toggle per category.
+- **Account & security:** password, active sessions. Not the same
+  mechanism as Admin's step-up re-auth — this is standard account
+  security, lower stakes.
+- **Creator Agreement:** version accepted, link to current terms. Depends
+  on the still-open "core legal documents" item in the decisions log —
+  this section can't be finished until that document exists.
+
+## 8. Upload flow — not yet designed, scope proposed here
+
+Not a nav item — reachable only via the "Upload a film" button on
+Overview or Films. Easy to overlook as "already done" because it isn't
+one of the five nav destinations, but it's a full multi-step flow with no
+design pass yet.
+
+Proposed shape, adapted from the existing Admin upload flow seen in the
+current build (Source & Processing / Details / Visuals / Metadata / Cast
+/ Crew / Genres & Keywords / Distribution / Extras) but **scoped down to
+what a creator controls**, not what Admin controls:
+- Creator-controlled: file upload, title, synopsis, cast/crew credits,
+  genres/keywords, visuals (poster/stills).
+- Admin-controlled, not shown here: standards review outcome,
+  distribution/collection placement, featured status.
+
+Same "upload first, edit while it processes" behavior already established
+in the Admin CMS should carry over — a creator shouldn't be blocked from
+starting an upload by an incomplete metadata form.
+
+## 9. Payout calculation — full spec
+
+### Qualifying view definition
+- Counts only at **≥30% completion**. Below that: no record created at
+  all, not a zero-payout record.
+- Completion is determined server-side from real playback progress
+  events. Never trust a client-reported completion value for anything
+  that pays money.
+- A film in "Needs attention" status (Section 4) does not accrue new
+  qualifying views while flagged. Re-enable accrual the moment it's
+  cleared. Views already recorded before the flag are untouched.
+- Applies to **Streaming only**. Rental and Premiere are fixed-transaction
+  splits (75/25, 80/20) settled at purchase — completion doesn't gate or
+  scale those.
+
+### Per-view formula
+```
+completion_pct = min(watched_duration / film_duration, 1.0)
+
+if completion_pct < 0.30 or film.status == "needs_attention":
+    # no qualifying view — do not create a payout record
+else:
+    raw_amount = completion_pct * published_rate   # published_rate = KSh 45
+    payout = round_half_up(raw_amount)              # nearest whole KSh
+```
+Examples: 100% → KSh 45. 70% → 31.50 → **KSh 32**. 30% (floor) → 13.50 →
+**KSh 14**. 29% → doesn't qualify, nothing logged.
+
+`published_rate` is a config value, not hardcoded — it changes on a
+proposed quarterly review, never retroactively.
+
+### One formula, two call sites
+- **Live estimate:** increment a running per-creator, per-month total on
+  each qualifying view event. Do not recompute by summing all raw view
+  rows on every page load.
+- **Month-end authoritative payout:** batch job, recomputes from
+  underlying records as source of truth, then checks platform-wide total
+  against the Creator Pool (60% of that month's subscription revenue):
+  - Total ≤ pool → pay every creator in full.
+  - Total > pool but under the proration trigger (proposed 115–120% of
+    pool, **exact number still unconfirmed** — keep as config, not a
+    constant) → Arthouse absorbs the overage from its 40%, invisible to
+    creators.
+  - Total exceeds the trigger → every creator's payout = their computed
+    total × one platform-wide coverage % (`pool / total_obligation`),
+    applied identically to everyone, stated in plain language on Revenue
+    (e.g. "coverage: 91% this month").
+- **Both call sites must import the same formula function.** A divergence
+  between the live estimate and the final payout is a bug, treat it as one
+  regardless of how small.
+
+### Data model
+- Qualifying view record: creator_id, film_id, completion_pct (store the
+  raw percentage, not just the resulting payout), computed payout (whole
+  KSh), timestamp.
+- A creator's earnings should be queryable as a real per-view ledger, not
+  just a monthly summary with no trace of how it was built.
+- Track total play starts separately from qualifying views — this is what
+  powers the Analytics completion funnel (Section 5).
+
+### Explicitly not in this formula
+No points for ratings, reviews, shares, or watchlist adds. If bonus
+incentives like these are ever built, they are a separate system with
+their own clearly-labeled payouts — never merged into this calculation.
+
+## 10. Open items this spec depends on
+
+- Settings and Upload flow: scope proposed here, neither confirmed nor
+  visually designed yet.
+- Proration trigger %, Premiere pricing/window length: still unconfirmed,
+  tracked in the business decisions log.
+- Per-scene retention analytics: real feature, deliberately out of scope
+  for this pass.

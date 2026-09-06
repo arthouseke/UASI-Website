@@ -76,9 +76,9 @@ competitor, and it never borrows another product's visual language.
 The system is *structure-dominant*. Typography leads (Syne display, editorial and
 tight-tracked); color is rationed like a print budget (a single gold moment per
 screen, red for action, blue purely as apparatus). Motion is filmic — static by
-default, rack-focus reveal when something is held back, ~300–500ms interaction
-bursts, with exactly one approved auto-animated surface (the returning-member
-hero).
+default, ~300–500ms interaction bursts, with exactly one approved auto-animated
+surface (the returning-member hero). No rack-focus (blur-to-sharp) reveals and
+no Blue corner ("AF") brackets anywhere — see Motion and Shapes below.
 
 **Key Characteristics:**
 - Swiss International grid and alignment; nothing decorated for decoration's sake.
@@ -153,9 +153,12 @@ Depth is driven by the film, not the chrome: cards are a flat 1px-bordered panel
 that either sit quietly or lift only in reaction to interaction. Elevation is an
 *interactive state*, not a persistent attribute.
 
-On hover/touch/focus a card gains a tighter 1.5px Protest-Blue border, a soft
-black lift shadow, and the poster scales or nudges up ~4px. That lift is a
-confirmation cue, not ambient decoration.
+On hover/touch/focus a card may gain a tighter 1.5px border or a soft black lift
+shadow, and the poster may scale or nudge up ~4px. That lift is a confirmation
+cue, not ambient decoration. **No Blue "AF" corner brackets are ever drawn on
+cards** — Protest Blue stays apparatus (focus ring, selection, status, active
+nav), never a card-corner frame, and no card content is dimmed or blurred at
+rest to sharpen on hover.
 
 ### Named Rules
 **The Flat-By-Default Rule.** No panel casts a shadow at rest. Elevation exists
@@ -166,9 +169,10 @@ only as an interactive confirmation of selection or touchability.
 Form language is **brutalist-subtle**: no app-icon manicured rounding. The
 system prefers hard, right-angle corners. Where rounding appears it is a
 restrained 2px (inputs, cards, ghost buttons) or 999px pill "chip" tags. Surfaces
-repeatedly use 1px hairlines on Void. The `ah-bracket-card` signature confirms
-selection by drawing 2px crosshair corner brackets in Protest Blue at a card's
-two corners — a framing cue, not a stock hover.
+repeatedly use 1px hairlines on Void. Selection and interactivity are confirmed
+by the global `:focus-visible` outline and border-lighten — never by drawing
+2px crosshair corner brackets on a card (the `ah-bracket-card` signature is
+banned; it is not to be reintroduced).
 
 ### Named Rules
 **The No-Soft-Foundry Rule.** Curved corners are exceptional and subtle. Card-like

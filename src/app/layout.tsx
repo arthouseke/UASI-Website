@@ -30,6 +30,16 @@ const bigShoulders = Big_Shoulders({
   variable: "--font-big-shoulders",
   subsets: ["latin"],
   weight: ["600"],
+  // Two-part silence for Next 16's font warning:
+  // 1) `fallback` (explicit) makes Turbopack's Rust font pipeline take the
+  //    Manual path — it never looks up this family in its precomputed
+  //    font-metrics map, so it can't warn "Failed to find font override
+  //    values". Big Shoulders is absent from that map (only the Display/Text
+  //    variants are), so an automatic fallback was never possible anyway.
+  // 2) `adjustFontFallback: false` keeps the webpack/JS loader from attempting
+  //    the same CLS-fallback computation.
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

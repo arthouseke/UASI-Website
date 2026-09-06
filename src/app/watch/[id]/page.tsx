@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Info } from 'lucide-react';
@@ -26,6 +26,31 @@ export default function WatchPage() {
   const id = params?.id as string;
   const [film, setFilm] = useState<Film | null>(null);
   const [loading, setLoading] = useState(true);
+  const sessionId = useRef<string | null>(null);
+  if (!sessionId.current) sessionId.current = crypto.randomUUID();
+
+  // Report monotonic watched-seconds to the Studio measurement endpoint.
+  // The server derives completion % server-side (never trust a client percent).
+  const reportPlayback = useCallback((watchedSeconds: number, duration: { known: boolean; seconds?: number }) => {
+    const sid = sessionId.current;
+    const filmId = id;
+    if (!sid || !filmId) return;
+    try {
+      const body = {
+        film_id: Number(filmId),
+        session_id: sid,
+        watched_seconds: Math.round(watchedSeconds),
+        duration: duration.known && duration.seconds ? Math.round(duration.seconds) : null,
+      };
+      // Fire-and-forget; periodic + throttled by the player.
+      void fetch('/api/studio/playback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        keepalive: true,
+      }).catch(() => { /* best-effort observation */ });
+    } catch { /* ignore */ }
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -82,7 +107,10 @@ export default function WatchPage() {
 
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
         {videoSrc ? (
-          <VideoPlayer src={videoSrc} poster={film.hero} fit="stage" info={playerInfo} subtitles={film.subtitles} />
+          <VideoPlayer src={videoSrc} poster={film.hero} fit="stage" info={playerInfo} subtitles={film.subtitles}
+            sessionId={sessionId.current ?? undefined}
+            onPlaybackProgress={reportPlayback}
+          />
         ) : (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
             <div style={{ fontSize: 14, color: 'rgba(237,230,214,0.4)', marginBottom: 12 }}>Video not available yet</div>
