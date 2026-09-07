@@ -9,8 +9,9 @@ const COOKIE_MAX_AGE = 60 * 60 * 6; // 6h; "first entry per session" window
  * Step-up verification for the Admin surface.
  *
  * This is NOT the access guard — the /admin route is already gated to
- * is_admin by the middleware. This answers "did a human just confirm it's
- * really them, right now", triggered purely by hitting /admin (direct URL).
+ * super_admin OR an admin_permissions row by the middleware. This answers "did a
+ * human just confirm it's really them, right now", triggered purely by hitting
+ * /admin (direct URL).
  *
  * Development: the flow renders, but verification accepts a fixed dummy code.
  * Production: verification is real (constant-time PIN compare) every time.
@@ -23,11 +24,8 @@ export async function POST(request: Request) {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: profile } = await (supabase.from('profiles') as any)
-    .select('is_admin')
-    .eq('id', user.id)
-    .single();
-  if (!profile?.is_admin) {
+  const { data: isAdmin } = await supabase.rpc('is_admin');
+  if (!isAdmin) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

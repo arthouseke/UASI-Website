@@ -50,18 +50,22 @@ export async function proxy(request: NextRequest) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_creator, is_admin')
+    .select('is_creator')
     .eq('id', user.id)
     .single();
 
-  const isAdmin = profile?.is_admin === true;
   const isCreator = profile?.is_creator === true;
 
   // Admin is only reachable by direct navigation; it has zero inbound in-app links.
-  if (pathname.startsWith('/admin') && !isAdmin) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/dashboard';
-    return NextResponse.redirect(url);
+  // Reachability is now derived: super_admin OR at least one admin_permissions row
+  // (permissions spec §5 — the job the old is_admin flag used to do alone).
+  if (pathname.startsWith('/admin')) {
+    const { data: isAdmin } = await supabase.rpc('is_admin');
+    if (!isAdmin) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/dashboard';
+      return NextResponse.redirect(url);
+    }
   }
 
   // Creator surface (Studio) is gated purely on is_creator, server-side.

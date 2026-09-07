@@ -88,8 +88,17 @@ export async function requireUploadCaller(request: NextRequest): Promise<UploadC
   if (!film) {
     return { error: new Response(JSON.stringify({ error: 'film not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } }) };
   }
-  const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', userId).single();
-  const isAdmin = profile?.is_admin === true;
+  // Admin may upload for any film (super_admin OR content.films permission).
+  // Service-role client, so read the flags directly rather than the
+  // auth.uid()-based RPC (auth.uid() is NULL under the service role).
+  const { data: profile } = await (supabase.from('profiles') as any).select('super_admin').eq('id', userId).single();
+  let isAdmin = profile?.super_admin === true;
+  if (!isAdmin) {
+    const { data: perms } = await (supabase.from('admin_permissions') as any)
+      .select('permission_key')
+      .eq('user_id', userId);
+    isAdmin = (perms || []).some((p: any) => p.permission_key === 'content.films');
+  }
   if (!isAdmin && film.creator_id !== userId) {
     return { error: new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } }) };
   }

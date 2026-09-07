@@ -39,6 +39,8 @@ const SQL = [
   '00033_drop_craft.sql',
   '00034_studio_measurement.sql',
   '00035_studio_settings.sql',
+  '00036_admin_permissions.sql',
+  '00037_audit_log_triggers.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

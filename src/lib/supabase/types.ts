@@ -8,9 +8,9 @@ export interface Database {
   public: {
     Tables: {
       profiles: {
-        Row: { id: string; display_name: string; avatar_url: string | null; role: UserRole; is_creator: boolean; is_admin: boolean; bio: string; mpesa_phone: string; payout_method: string; bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null; kra_pin: string | null; notification_prefs: Record<string, unknown>; gender: string; date_of_birth: string; country: string; created_at: string; updated_at: string };
-        Insert: { id: string; display_name?: string; avatar_url?: string | null; role?: UserRole; is_creator?: boolean; is_admin?: boolean; bio?: string; gender?: string; date_of_birth?: string; country?: string };
-        Update: { display_name?: string; avatar_url?: string | null; role?: UserRole; is_creator?: boolean; is_admin?: boolean; bio?: string; mpesa_phone?: string; payout_method?: string; bank_name?: string | null; bank_account_name?: string | null; bank_account_number?: string | null; kra_pin?: string | null; notification_prefs?: Record<string, unknown>; gender?: string; date_of_birth?: string; country?: string };
+        Row: { id: string; display_name: string; avatar_url: string | null; role: UserRole; is_creator: boolean; is_admin: boolean; super_admin: boolean; bio: string; mpesa_phone: string; payout_method: string; bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null; kra_pin: string | null; notification_prefs: Record<string, unknown>; gender: string; date_of_birth: string; country: string; created_at: string; updated_at: string };
+        Insert: { id: string; display_name?: string; avatar_url?: string | null; role?: UserRole; is_creator?: boolean; is_admin?: boolean; super_admin?: boolean; bio?: string; gender?: string; date_of_birth?: string; country?: string };
+        Update: { display_name?: string; avatar_url?: string | null; role?: UserRole; is_creator?: boolean; is_admin?: boolean; super_admin?: boolean; bio?: string; mpesa_phone?: string; payout_method?: string; bank_name?: string | null; bank_account_name?: string | null; bank_account_number?: string | null; kra_pin?: string | null; notification_prefs?: Record<string, unknown>; gender?: string; date_of_birth?: string; country?: string };
       };
       films: {
         Row: { id: number; title: string; slug: string; year: string; genres: string[]; language: string | null; origin_country: string | null; tagline: string | null; synopsis: string | null; runtime: number | null; studio: string | null; movement: string | null; festivals: string[]; awards: string | null; mood: string[]; themes: string[]; availability: string; rating: string | null; resolution: string | null; audio: string | null; poster_url: string | null; poster_promo_url: string | null; hero_url: string | null; landscape_poster_url: string | null; landscape_promo_url: string | null; backdrop_urls: string[]; frames: string[]; active_frame_index: number; extras: ExtraItem[]; arthouse: boolean; film_type: string | null; filmmaker_notes: string | null; curator_note: string | null; bts: string[]; original_title: string | null; movie_file_url: string | null; source_url: string | null; trailer_url: string | null; status: FilmStatus; visibility: FilmVisibility; views: number; earnings: number; creator_id: string | null; published_at: string | null; metadata: Record<string, unknown>; distribution_model: string | null; premiere_date: string | null; streaming_date: string | null; distribution_countries: string[]; needs_attention_at: string | null; needs_attention_reason: string | null; needs_attention_cleared_at: string | null; created_at: string; updated_at: string };
@@ -99,11 +99,23 @@ export interface Database {
         Insert: { film_id: number; kind: string; codec?: string | null; bit_depth?: number | null; width?: number | null; height?: number | null; fps?: number | null; bitrate_kbps?: number | null; pix_fmt?: string | null; color_primaries?: string | null; color_transfer?: string | null; color_space?: string | null; color_range?: string | null; hdr?: boolean; audio_codec?: string | null; audio_channels?: number | null; audio_sample_rate?: number | null; audio_bitrate_kbps?: number | null; container?: string | null; duration_sec?: number | null; file_size?: number | null; sha256?: string | null; url?: string | null; metadata?: Record<string, unknown> };
         Update: { kind?: string; codec?: string | null; bit_depth?: number | null; width?: number | null; height?: number | null; fps?: number | null; bitrate_kbps?: number | null; pix_fmt?: string | null; color_primaries?: string | null; color_transfer?: string | null; color_space?: string | null; color_range?: string | null; hdr?: boolean; audio_codec?: string | null; audio_channels?: number | null; audio_sample_rate?: number | null; audio_bitrate_kbps?: number | null; container?: string | null; duration_sec?: number | null; file_size?: number | null; sha256?: string | null; url?: string | null; metadata?: Record<string, unknown> };
       };
+      admin_permissions: {
+        Row: { user_id: string; permission_key: string; granted_by: string | null; granted_at: string };
+        Insert: { user_id: string; permission_key: string; granted_by?: string | null };
+        Update: { permission_key?: string; granted_by?: string | null };
+      };
+      audit_log: {
+        Row: { id: number; actor_id: string | null; action: string; entity: string; entity_id: string | null; detail: Record<string, unknown>; created_at: string };
+        Insert: { actor_id?: string | null; action: string; entity: string; entity_id?: string | null; detail?: Record<string, unknown> };
+        Update: { actor_id?: string | null; action?: string; entity?: string; entity_id?: string | null; detail?: Record<string, unknown> };
+      };
     };
     Functions: {
       search_films: { Args: { query: string }; Returns: Database['public']['Tables']['films']['Row'][] };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_creator: { Args: Record<string, never>; Returns: boolean };
+      is_super_admin: { Args: Record<string, never>; Returns: boolean };
+      has_admin_permission: { Args: { key: string }; Returns: boolean };
       claim_transcode_job: { Args: { worker: string }; Returns: Database['public']['Tables']['transcode_jobs']['Row'][] };
     };
   };
