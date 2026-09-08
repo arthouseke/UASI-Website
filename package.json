@@ -35,7 +35,8 @@
     "react-easy-crop": "^6.2.3",
     "shaka-player": "^5.2.5",
     "stripe": "^22.3.2",
-    "swiper": "^14.1.0"
+    "swiper": "^14.1.0",
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

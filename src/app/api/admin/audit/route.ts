@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 50, 1), 200);
 
   const { data: rows } = await (admin.from('audit_log') as any)
-    .select('*')
+    .select('id, actor_id, action, entity, entity_id, detail, created_at')
     .order('created_at', { ascending: false })
     .limit(limit);
 

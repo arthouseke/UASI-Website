@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getServerActor, actorCan } from '@/lib/serverAuth';
+import { z } from 'zod';
+
+const castCrewSchema = z.object({
+  film_id: z.coerce.number().int().positive(),
+  cast: z.array(z.object({
+    name: z.string().trim().min(1).max(200),
+    character_name: z.string().trim().max(200).optional().default(''),
+    billing_order: z.coerce.number().int().min(0).max(9999).optional().default(0),
+  })).max(1000).optional().default([]),
+  crew: z.array(z.object({
+    name: z.string().trim().min(1).max(200),
+    role: z.string().trim().min(1).max(200),
+  })).max(1000).optional().default([]),
+});
 
 // POST /api/films/cast-crew
 // Replaces the cast + crew for a film draft.
@@ -23,19 +37,18 @@ export async function POST(request: NextRequest) {
   }
   const userId = userData.user.id;
 
-  let body: { film_id?: number; cast?: any[]; crew?: any[] };
+  let raw: unknown;
   try {
-    body = await request.json();
+    raw = await request.json();
   } catch {
     return NextResponse.json({ error: 'bad json' }, { status: 400 });
   }
 
-  const filmId = Number(body.film_id);
-  if (!Number.isInteger(filmId) || filmId <= 0) {
-    return NextResponse.json({ error: 'film_id required' }, { status: 400 });
+  const parsed = castCrewSchema.safeParse(raw);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid request' }, { status: 400 });
   }
-  const cast = Array.isArray(body.cast) ? body.cast : [];
-  const crew = Array.isArray(body.crew) ? body.crew : [];
+  const { film_id: filmId, cast, crew } = parsed.data;
 
   // Ownership: admins may edit any film; creators only their own.
   const { data: film } = await (supabase.from('films') as any).select('creator_id').eq('id', filmId).single();
