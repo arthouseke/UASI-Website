@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { getServerActor, actorCan } from '@/lib/serverAuth';
 
 export async function POST(request: NextRequest) {
   const supabase = createServiceClient();
@@ -14,8 +15,8 @@ export async function POST(request: NextRequest) {
   }
   const userId = userData.user.id;
 
-  const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', userId).single();
-  if (profile?.is_admin !== true) {
+  const actor = await getServerActor(supabase, userId);
+  if (!actorCan(actor, 'content.films')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

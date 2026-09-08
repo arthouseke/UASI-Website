@@ -41,6 +41,8 @@ const SQL = [
   '00035_studio_settings.sql',
   '00036_admin_permissions.sql',
   '00037_audit_log_triggers.sql',
+  '00038_column_tampering_guards.sql',
+  '00039_rate_limits.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

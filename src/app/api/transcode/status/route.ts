@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { getServerActor, actorCan } from '@/lib/serverAuth';
 
 // Canonical terminal states — the single server-side source of truth (§1).
 // The UI never maintains its own list; it stops polling when is_terminal is true.
@@ -45,8 +46,8 @@ export async function GET(request: NextRequest) {
   if (filmErr || !film) {
     return NextResponse.json({ error: 'film not found' }, { status: 404 });
   }
-  const { data: profile } = await (supabase.from('profiles') as any).select('is_admin').eq('id', userId).single();
-  const isAdmin = profile?.is_admin === true;
+  const actor = await getServerActor(supabase, userId);
+  const isAdmin = actorCan(actor, 'content.films');
   if (!isAdmin && film.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

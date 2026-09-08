@@ -36,6 +36,7 @@ lint.txt
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +44,17 @@ lint.txt
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# logs & stray scratch files
+*.log
+script.js
+temp.txt
+
+# local agent/tooling + generated knowledge graph (not part of the app)
+.agents/
+.claude/
+.opencode/
+.impeccable/
+.codex/
+.VSCodeCounter/
+graphify-out/

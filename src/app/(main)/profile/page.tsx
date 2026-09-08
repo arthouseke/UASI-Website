@@ -177,6 +177,7 @@ export default function ProfilePage() {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') { alert('Only image files are allowed.'); return; }
     if (file.size > 2 * 1024 * 1024) { alert('File too large. Max 2MB.'); return; }
     setAvatarFile(file);
     const reader = new FileReader();

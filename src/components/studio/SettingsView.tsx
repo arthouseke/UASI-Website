@@ -97,6 +97,8 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setAvatarBusy(false); return; }
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') { setAvatarBusy(false); setError('Only image files are allowed.'); return; }
+    if (file.size > 10 * 1024 * 1024) { setAvatarBusy(false); setError('Image too large. Max 10MB.'); return; }
     const ext = file.name.split('.').pop() || 'png';
     const filePath = `${user.id}/${Date.now()}.${ext}`;
     const { error: upErr } = await supabase.storage.from('avatars').upload(filePath, file, { upsert: true });

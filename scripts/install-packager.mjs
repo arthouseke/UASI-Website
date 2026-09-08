@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// Skip on Vercel — Shaka Packager is only needed by the transcode worker, not
+// the web app; downloading it during the Vercel build is a needless failure point.
+if (process.env.VERCEL) {
+  console.log('[install-packager] Skipping on Vercel (worker-only binary).');
+  process.exit(0);
+}
 import { createWriteStream, mkdirSync, chmodSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';

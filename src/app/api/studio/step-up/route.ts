@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
+import { checkRateLimit, recordFailure, clearRateLimit } from '@/lib/rateLimit';
 
 const COOKIE_NAME = 'ah_studio_step_up';
 const COOKIE_MAX_AGE = 60 * 60 * 6; // 6h; "first entry per session" window
@@ -36,6 +37,16 @@ export async function POST(request: Request) {
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   const expected = process.env.STUDIO_STEP_UP_PIN ?? '';
 
+  const rlKey = `step_up_studio:${user.id}`;
+  const rl = await checkRateLimit(rlKey, { max: 5, windowMs: 10 * 60 * 1000, lockMs: 15 * 60 * 1000 });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many attempts. Try again in ${Math.ceil((rl.retryAfterSec || 60) / 60)} min.` },
+      { status: 429 }
+    );
+  }
+
+  let ok = false;
   if (isProd) {
     if (!expected) {
       return NextResponse.json(
@@ -45,16 +56,18 @@ export async function POST(request: Request) {
     }
     const a = Buffer.from(code);
     const b = Buffer.from(expected);
-    const ok = a.length === b.length && timingSafeEqual(a, b);
-    if (!ok) {
-      return NextResponse.json({ error: 'Invalid access code' }, { status: 401 });
-    }
+    ok = a.length === b.length && timingSafeEqual(a, b);
   } else {
     // Development: screen still renders, but accepts a set dummy code.
-    if (code !== '000000') {
-      return NextResponse.json({ error: 'Invalid access code' }, { status: 401 });
-    }
+    ok = code === '000000';
   }
+
+  if (!ok) {
+    await recordFailure(rlKey, 10 * 60 * 1000);
+    return NextResponse.json({ error: 'Invalid access code' }, { status: 401 });
+  }
+
+  await clearRateLimit(rlKey);
 
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE_NAME, '1', {

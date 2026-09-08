@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStudioCaller } from '@/lib/studio-server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { encryptSecret, decryptSecret } from '@/lib/crypto';
 
 // GET /api/studio/settings — read the creator's profile + payout + notifications
 // PUT  /api/studio/settings — update profile/payout fields (account security is
@@ -38,8 +39,8 @@ export async function GET(request: NextRequest) {
       mpesa_phone: profile?.mpesa_phone || '',
       bank_name: profile?.bank_name || '',
       bank_account_name: profile?.bank_account_name || '',
-      bank_account_number: profile?.bank_account_number || '',
-      kra_pin: profile?.kra_pin || '',
+      bank_account_number: decryptSecret(profile?.bank_account_number),
+      kra_pin: decryptSecret(profile?.kra_pin),
     },
     notifications,
     account_security: {
@@ -73,8 +74,8 @@ export async function PUT(request: NextRequest) {
   if (typeof body.mpesa_phone === 'string') patch.mpesa_phone = body.mpesa_phone.replace(/[^\d+]/g, '').slice(0, 20);
   if (typeof body.bank_name === 'string') patch.bank_name = body.bank_name.slice(0, 120);
   if (typeof body.bank_account_name === 'string') patch.bank_account_name = body.bank_account_name.slice(0, 120);
-  if (typeof body.bank_account_number === 'string') patch.bank_account_number = body.bank_account_number.replace(/[^\d-]/g, '').slice(0, 30);
-  if (typeof body.kra_pin === 'string') patch.kra_pin = body.kra_pin.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 20);
+  if (typeof body.bank_account_number === 'string') patch.bank_account_number = encryptSecret(body.bank_account_number.replace(/[^\d-]/g, '').slice(0, 30));
+  if (typeof body.kra_pin === 'string') patch.kra_pin = encryptSecret(body.kra_pin.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 20));
 
   if (Array.isArray(body.notifications)) {
     const { data: cur } = await (supabase.from('profiles') as any).select('notification_prefs').eq('id', caller.userId).maybeSingle();

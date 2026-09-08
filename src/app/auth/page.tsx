@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowLeft, ChevronRight, Mail } from 'lucide-react';
 import { getAllFilms } from '@/lib/films';
 import Wordmark from '@/components/Wordmark';
 import { palette } from '@/lib/tokens';
+import Turnstile, { type TurnstileHandle } from '@/components/Turnstile';
 
 type Stage = 'choose' | 'name' | 'credentials' | 'login' | 'success';
 type Mode = 'login' | 'signup';
@@ -17,6 +18,8 @@ const FALLBACK_POSTERS = [
   '/assets/images/portraits/Gladiator.webp',
   '/assets/images/portraits/Fantstic Mr. Fox.webp',
 ];
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
 
 export default function AuthPage() {
   const router = useRouter();
@@ -31,6 +34,8 @@ export default function AuthPage() {
   const [posters, setPosters] = useState<string[]>(FALLBACK_POSTERS);
   const [backdropReady, setBackdropReady] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const turnstileRef = useRef<TurnstileHandle | null>(null);
 
   // Load real film portraits for the blurred backdrop.
   useEffect(() => {
@@ -50,20 +55,31 @@ export default function AuthPage() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    turnstileRef.current?.reset();
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (mode === 'login') {
       if (!email || !password) { setError('Add your email and password — both are required.'); return; }
+      if (TURNSTILE_SITE_KEY && !turnstileToken) { setError('Please complete the security check before continuing.'); return; }
       setLoading(true);
       try {
         const { createClient } = await import('@/lib/supabase/client');
         const supabase = createClient();
-        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+        const { error: err } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+          options: TURNSTILE_SITE_KEY ? { captchaToken: turnstileToken } : undefined,
+        });
         if (err) throw err;
         router.push('/dashboard');
       } catch (err: any) {
         setError(err.message || 'Something went wrong. Please try again.');
+        resetTurnstile();
       } finally {
         setLoading(false);
       }
@@ -74,6 +90,7 @@ export default function AuthPage() {
     if (stage === 'credentials') {
       if (!email || !password) { setError('Add your email and password — both are required.'); return; }
       if (password.length < 6) { setError('Password is too short — use at least 6 characters.'); return; }
+      if (TURNSTILE_SITE_KEY && !turnstileToken) { setError('Please complete the security check before continuing.'); return; }
       setLoading(true);
       try {
         const { createClient } = await import('@/lib/supabase/client');
@@ -81,20 +98,24 @@ export default function AuthPage() {
         const { error: err } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name.trim() } },
+          options: {
+            data: { display_name: name.trim() },
+            ...(TURNSTILE_SITE_KEY ? { captchaToken: turnstileToken } : {}),
+          },
         });
         if (err) throw err;
         setStage('success');
       } catch (err: any) {
         setError(err.message || 'Something went wrong. Please try again.');
+        resetTurnstile();
       } finally {
         setLoading(false);
       }
     }
   };
 
-  const pickMode = (m: Mode) => { setMode(m); setError(''); };
-  const goTo = (s: Stage) => { setStage(s); setError(''); };
+  const pickMode = (m: Mode) => { setMode(m); setError(''); setTurnstileToken(''); };
+  const goTo = (s: Stage) => { setStage(s); setError(''); setTurnstileToken(''); };
   const back = () => { if (stage === 'credentials') goTo('name'); else if (stage === 'name') goTo('choose'); else if (stage === 'login') goTo('choose'); };
 
   const islandPad = isMobile ? '32px 22px' : '56px 48px';
@@ -220,6 +241,11 @@ export default function AuthPage() {
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  {TURNSTILE_SITE_KEY && (
+                    <div style={{ marginTop: 16 }}>
+                      <Turnstile ref={turnstileRef} siteKey={TURNSTILE_SITE_KEY} onToken={setTurnstileToken} onExpire={() => setTurnstileToken('')} />
+                    </div>
+                  )}
                   {error && <div style={{ marginTop: 14, fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>{error}</div>}
                   <button type="submit" disabled={loading}
                     style={{ marginTop: 20, width: '100%', padding: '14px', background: loading ? 'rgba(232,54,47,0.6)' : '#E8362F', border: '1.5px solid #E8362F', borderRadius: 2, color: '#050505', fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
@@ -246,6 +272,11 @@ export default function AuthPage() {
                       Forgot password?
                     </button>
                   </div>
+                  {TURNSTILE_SITE_KEY && (
+                    <div style={{ marginTop: 16 }}>
+                      <Turnstile ref={turnstileRef} siteKey={TURNSTILE_SITE_KEY} onToken={setTurnstileToken} onExpire={() => setTurnstileToken('')} />
+                    </div>
+                  )}
                   {error && <div style={{ marginTop: 14, fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>{error}</div>}
                   <button type="submit" disabled={loading}
                     style={{ marginTop: 20, width: '100%', padding: '14px', background: loading ? 'rgba(232,54,47,0.6)' : '#E8362F', border: '1.5px solid #E8362F', borderRadius: 2, color: '#050505', fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer' }}>

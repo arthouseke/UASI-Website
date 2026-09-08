@@ -973,13 +973,18 @@ export function CreatorsTab() {
 
   useEffect(() => { load(); }, []);
 
-  const handleDecision = async (id: number, userId: string, decision: 'approved' | 'rejected') => {
+  const handleDecision = async (id: number, decision: 'approved' | 'rejected') => {
     setProcessing(id);
-    const supabase = await supabasePromise;
-    await (supabase.from('creator_applications') as any)
-      .update({ status: decision, reviewed_at: new Date().toISOString() }).eq('id', id);
-    if (decision === 'approved') {
-      await (supabase.from('profiles') as any).update({ role: 'creator', is_creator: true }).eq('id', userId);
+    const res = await fetch('/api/admin/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicationId: id, decision }),
+    });
+    if (!res.ok) {
+      try {
+        const err = await res.json();
+        console.error('application decision failed:', err?.error || res.status);
+      } catch { /* noop */ }
     }
     setProcessing(null);
     load();
@@ -1021,10 +1026,10 @@ export function CreatorsTab() {
                     <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{app.email} · {new Date(app.created_at).toLocaleDateString()}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={() => handleDecision(app.id, app.user_id, 'approved')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#E8362F', borderRadius: 2 }}>
+                    <button onClick={() => handleDecision(app.id, 'approved')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#E8362F', borderRadius: 2 }}>
                       <Check size={12} /> Approve
                     </button>
-                    <button onClick={() => handleDecision(app.id, app.user_id, 'rejected')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#e05555', borderRadius: 2 }}>
+                    <button onClick={() => handleDecision(app.id, 'rejected')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#e05555', borderRadius: 2 }}>
                       <X size={12} /> Reject
                     </button>
                   </div>

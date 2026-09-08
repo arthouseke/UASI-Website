@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 
-const TMDB_KEY = 'REDACTED';
+const TMDB_KEY = process.env.TMDB_API_KEY;
+if (!TMDB_KEY) throw new Error('TMDB_API_KEY env var is required (set it in .env.local)');
 
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const TIMEOUT_MS = 15000;

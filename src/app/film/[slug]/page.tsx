@@ -4,6 +4,17 @@ import { getFilmMetaById } from '@/lib/films-server';
 import { toAbsolute } from '@/lib/site';
 import FilmDetailClient from './client-page';
 
+/** Serialize JSON-LD for safe embedding in a <script> tag — escapes the
+ *  characters that would let user content break out of the tag. */
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
@@ -63,7 +74,7 @@ export default async function FilmDetailPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <FilmDetailClient />
     </>

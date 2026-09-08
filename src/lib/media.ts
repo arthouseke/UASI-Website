@@ -36,6 +36,21 @@ export interface FilmMediaPatch {
 
 export const MAX_FRAMES = 10;
 
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // 25MB
+
+/** Reject non-image / SVG uploads before they reach the public film-images
+ *  bucket (SVG/HTML in a public bucket is a stored-XSS vector). */
+export function validateImageFile(file: File): string | null {
+  const ok = file.type === 'image/png'
+    || file.type === 'image/jpeg'
+    || file.type === 'image/webp'
+    || file.type === 'image/gif'
+    || file.type === 'image/avif';
+  if (!ok) return 'Only PNG, JPG, WEBP, GIF or AVIF images are allowed.';
+  if (file.size > MAX_IMAGE_BYTES) return 'Image must be under 25MB.';
+  return null;
+}
+
 export function newExtraId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -55,6 +70,9 @@ export async function uploadFilmImage(file: File, folder: string, name?: string)
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { url: '', error: 'You must be logged in' };
+
+    const imgErr = validateImageFile(file);
+    if (imgErr) return { url: '', error: imgErr };
 
     const ext = (file.name.split('.').pop() || 'png').toLowerCase();
     const base = name || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

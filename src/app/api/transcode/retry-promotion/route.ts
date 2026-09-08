@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { getServerActor, actorCan } from '@/lib/serverAuth';
 
 // POST { job_id }
 // Retry a promotion-only failure. The CMAF output already sits at its permanent
@@ -41,9 +42,8 @@ export async function POST(request: NextRequest) {
   // Ownership: admins may retry any job; creators only their own film's job.
   const { data: film } = await (supabase.from('films') as any)
     .select('creator_id').eq('id', job.film_id).single();
-  const { data: profile } = await (supabase.from('profiles') as any)
-    .select('is_admin').eq('id', userId).single();
-  if (profile?.is_admin !== true && film?.creator_id !== userId) {
+  const actor = await getServerActor(supabase, userId);
+  if (!actorCan(actor, 'content.films') && film?.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

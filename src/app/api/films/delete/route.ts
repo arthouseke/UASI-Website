@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { createServiceClient } from '@/lib/supabase/server';
+import { getServerActor, actorCan } from '@/lib/serverAuth';
 import { createR2ServerClient, r2Bucket } from '@/lib/uploadServer';
 
 // POST { film_id: number }
@@ -43,11 +44,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Film not found' }, { status: 404 });
   }
 
-  const { data: profile } = await (supabase.from('profiles') as any)
-    .select('is_admin')
-    .eq('id', userId)
-    .single();
-  const isAdmin = profile?.is_admin === true;
+  const actor = await getServerActor(supabase, userId);
+  const isAdmin = actorCan(actor, 'content.films');
 
   if (!isAdmin && film.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

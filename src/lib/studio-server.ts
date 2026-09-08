@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { getServerActor } from '@/lib/serverAuth';
 
 /**
  * Studio server helpers — auth + shared query shapes for the creator-facing
@@ -27,11 +28,14 @@ export async function requireStudioCaller(request: NextRequest): Promise<StudioC
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
   }
   const userId = userData.user.id;
-  const { data: profile } = await (supabase.from('profiles') as any)
-    .select('is_creator, is_admin')
-    .eq('id', userId)
-    .maybeSingle();
-  const isAdmin = profile?.is_admin === true;
+  const [{ data: profile }, actor] = await Promise.all([
+    (supabase.from('profiles') as any)
+      .select('is_creator')
+      .eq('id', userId)
+      .maybeSingle(),
+    getServerActor(supabase, userId),
+  ]);
+  const isAdmin = actor.superAdmin || actor.permissions.length > 0;
   const isCreator = profile?.is_creator === true;
   if (!isAdmin && !isCreator) {
     return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } });

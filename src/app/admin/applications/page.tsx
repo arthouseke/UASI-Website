@@ -25,23 +25,15 @@ export default function ApplicationsPage() {
 
   const handleDecision = async (id: number, decision: 'approved' | 'rejected') => {
     setProcessing(id);
-    const { createClient } = await import('@/lib/supabase/client');
-    const supabase = createClient();
-    const app = applications.find(a => a.id === id);
-    if (!app) return;
-
-    await (supabase.from('creator_applications') as any)
-      .update({ status: decision, reviewed_at: new Date().toISOString() })
-      .eq('id', id);
-
-    if (decision === 'approved') {
-      await (supabase.from('profiles') as any)
-        .update({ role: 'creator', is_creator: true })
-        .eq('id', app.user_id);
+    const res = await fetch('/api/admin/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicationId: id, decision }),
+    });
+    if (res.ok) {
+      setApplications(prev => prev.map(a => a.id === id ? { ...a, status: decision } : a));
+      if (selectedApp?.id === id) setSelectedApp({ ...selectedApp, status: decision });
     }
-
-    setApplications(prev => prev.map(a => a.id === id ? { ...a, status: decision } : a));
-    if (selectedApp?.id === id) setSelectedApp({ ...selectedApp, status: decision });
     setProcessing(null);
   };
 
