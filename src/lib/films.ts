@@ -417,11 +417,16 @@ export interface EditorialSection {
   id: number;
   key: string;
   title: string;
+  eyebrow: string;
+  source: 'curated' | 'algorithm';
   section_type: 'row' | 'themes' | 'director';
   meta: {
     name?: string;
     bio?: string;
     portrait_url?: string;
+    role?: string;
+    location?: string;
+    person_id?: number;
     stats?: string[];
     themes?: EditorialTheme[];
     [k: string]: unknown;
@@ -430,6 +435,7 @@ export interface EditorialSection {
   enabled: boolean;
   sort_order: number;
   films: Film[];
+  person?: { name: string; photo_url: string | null; bio: string };
 }
 
 let cachedSections: EditorialSection[] | null = null;
@@ -445,17 +451,35 @@ export async function getEditorialSections(): Promise<EditorialSection[]> {
     if (data && data.length > 0) {
       const allFilms = await getAllFilms();
       const filmMap = new Map(allFilms.map(f => [f.id, f]));
-      cachedSections = data.map(row => ({
-        id: row.id,
-        key: row.key,
-        title: row.title,
-        section_type: (row.section_type === 'themes' || row.section_type === 'director' ? row.section_type : 'row'),
-        meta: row.meta || {},
-        film_ids: row.film_ids || [],
-        enabled: row.enabled,
-        sort_order: row.sort_order,
-        films: ((row.film_ids || []) as number[]).map(id => filmMap.get(id)).filter((f): f is Film => !!f),
-      }));
+      const personIds = [...new Set(data
+        .filter((r: any) => r.section_type === 'director')
+        .map((r: any) => Number(r.meta?.person_id))
+        .filter((n: number) => Number.isFinite(n) && n > 0))];
+      const peopleMap = new Map<number, { name: string; photo_url: string | null; bio: string }>();
+      if (personIds.length > 0) {
+        const { data: peopleRows } = await (supabase.from('people') as any)
+          .select('id, name, photo_url, bio')
+          .in('id', personIds) as { data: any[] | null };
+        if (peopleRows) for (const p of peopleRows) peopleMap.set(p.id, p);
+      }
+      cachedSections = data.map(row => {
+        const meta = row.meta || {};
+        const personId = Number(meta.person_id);
+        return {
+          id: row.id,
+          key: row.key,
+          title: row.title,
+          eyebrow: row.eyebrow || '',
+          source: row.source === 'algorithm' ? 'algorithm' : 'curated',
+          section_type: (row.section_type === 'themes' || row.section_type === 'director' ? row.section_type : 'row'),
+          meta,
+          film_ids: row.film_ids || [],
+          enabled: row.enabled,
+          sort_order: row.sort_order,
+          films: ((row.film_ids || []) as number[]).map(id => filmMap.get(id)).filter((f): f is Film => !!f),
+          person: personId && peopleMap.has(personId) ? peopleMap.get(personId) : undefined,
+        };
+      });
       return cachedSections;
     }
   } catch {}

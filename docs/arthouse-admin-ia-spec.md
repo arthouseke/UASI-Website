@@ -28,11 +28,32 @@ boundaries.
 **`content.hero_landing`**
 - Controls the Subscriber homepage hero — the featured-film rotation
   (poster, editorial pull-quote, Watch Now / Read Essay actions).
+- **Full slide CRUD, not edit-in-place on a fixed set:** add, remove, and
+  reorder slides. Currently 3 live slides; a 4th (Continue Watching) is
+  pending watch-history tracking and will be system-generated, not
+  curator-authored — the other 3+ remain manually editable here.
 
 **`content.homepage_sections`**
 - Controls which curated rows appear on the Subscriber homepage
-  (Continue Watching, Filmmaker Highlight, Collection Sneak Peek) and
-  their order.
+  (currently: hero, From the Vault, Filmmaker Highlight) and their order.
+- **Becomes a real row-builder, not just reorder/toggle on a fixed set:**
+  a curator can create a new row from scratch — title/eyebrow copy,
+  placement, and one required choice:
+  - **Curated** — curator manually selects and orders what's in the row.
+  - **Algorithm-driven** — content selected by some automated logic.
+- **Hard rule, not optional styling:** any algorithm-driven row must be
+  visibly labeled as such in its eyebrow/heading — never dressed up in
+  curatorial voice pretending a human picked it. Same transparency
+  principle already running through Standards, Needs Attention, and the
+  proration mechanic, applied here: the "why" is never hidden, even when
+  the why is "an algorithm decided this." This is a deliberate,
+  considered exception to the platform's general anti-algorithmic
+  stance — the exception is the labeling requirement, not a quiet
+  reversal of it.
+- **Explicitly not decided yet:** which specific algorithms are actually
+  offered (e.g. "Because You Watched," "Popular This Week"). That's a
+  separate decision from the capability existing — don't assume any
+  specific algorithm type is settled just because the toggle exists.
 
 **`content.collections`**
 - CRUD for curated collections (e.g. French New Wave, Neon-Noir) — poster
@@ -53,11 +74,11 @@ boundaries.
 
 ## Trust & Standards
 
-**`trust.standards`**
-- The published, versioned submission criteria — still doesn't exist as
-  actual written content (open item, decisions log), but this is where it
-  will live once written, with version history rather than a single
-  overwritable document.
+**`trust.standards`** — placeholder, deferred
+
+- Purpose: published, versioned submission criteria. Doesn't exist as
+  actual written content yet (open item, decisions log). Not designed
+  further in this pass.
 
 **`trust.submissions`**
 - The approval queue. Each entry corresponds to a film with
@@ -70,10 +91,11 @@ boundaries.
   from the Studio Films spec — that reason is authored here, not
   invented by the UI).
 
-**`trust.trust_safety`**
-- Post-publish moderation: abuse reports, takedown requests, copyright
-  claims. Distinct from Submissions, which is a one-time bar at upload —
-  this handles a film after it's already live.
+**`trust.trust_safety`** — placeholder, deferred
+
+- Purpose: post-publish moderation — abuse reports, takedown requests,
+  copyright claims. Distinct from Submissions, which is a one-time bar at
+  upload. Not designed further in this pass.
 
 ## People
 
@@ -81,20 +103,23 @@ boundaries.
 - Creator directory and profiles. Aggregate earnings visibility for
   support purposes; account status management.
 
-**`people.users`**
-- Subscriber account lookups for support — password resets, subscription
-  status, refund lookups.
+**`people.users`** — placeholder, deferred
+
+- Purpose: subscriber account lookups for support — password resets,
+  subscription status, refund lookups. Not designed further in this
+  pass.
 
 ## Money
 
-**`money.payouts`** — placeholder, sketch only, full design deferred
+**`money.payouts`** — implemented (build, `scripts/settle-payouts.mts`)
 
-- Purpose: where the month-end authoritative payout batch
-  (`arthouse-studio-full-spec.md` §9) becomes visible to a human — per-creator totals,
-  whether the pool covered obligations in full, and if the coverage
-  mechanic fired, the exact percentage and why.
-- Not designed further in this pass — intentionally left light until the
-  rest of Admin's shape is settled.
+- Where the month-end authoritative payout batch
+  (`arthouse-studio-full-spec.md` §9) becomes visible to a human — config
+  readout (rate / pool / trigger), the latest settled period's per-creator
+  totals, whether the pool covered obligations in full, and — if the
+  coverage mechanic fired — the exact percentage and why, in plain language.
+- Empty state points at `scripts/settle-payouts.mts` when no period is
+  settled yet.
 
 ## Team & Access — `super_admin`-exclusive, not a `permission_key`
 
@@ -103,6 +128,15 @@ boundaries.
   it's inherent to the `super_admin` flag. Its own nav slot, not nested
   under People — People is creator/subscriber support, not platform staff
   management.
+
+## Deferred — placeholder only, not designed this pass
+
+- `trust.standards`
+- `trust.trust_safety`
+- `people.users`
+
+Everything else above (Overview, all five Content items, Submissions,
+Creators, Team & Access, Money/Payouts) is settled at spec level.
 
 ## Cross-references
 

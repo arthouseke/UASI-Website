@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Play, ChevronRight, ArrowRight } from 'lucide-react';
-import { useWindowWidth, useBreakpoint } from '@/lib/data';
-import { getAllFilms, getCollections } from '@/lib/films';
+import { Play, ArrowRight } from 'lucide-react';
+import { useBreakpoint } from '@/lib/data';
+import { getAllFilms, getCollections, getEditorialSections } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
-import type { AppCollection } from '@/lib/films';
+import type { AppCollection, EditorialSection } from '@/lib/films';
 import { createClient } from '@/lib/supabase/client';
 import Wordmark from '@/components/Wordmark';
-import CollectionCoverflow from '@/components/CollectionCoverflow';
 
 function SectionHeader({ label }: { label: string }) {
   return (
@@ -21,7 +20,28 @@ function SectionHeader({ label }: { label: string }) {
   );
 }
 
-interface SourceItem { id: number; url: string; title: string; year: string; genre: string; tagline: string; }
+function fmtRemaining(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return rem ? `${h}h ${rem}m` : `${h}h`;
+  }
+  return `${m}m`;
+}
+
+function SealMark() {
+  return (
+    <span
+      title="Met the standard"
+      style={{ position: 'absolute', top: 8, right: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', border: '1px dashed rgba(237,230,214,0.65)', color: '#EDE6D6', fontFamily: "'IBM Plex Mono', monospace", fontSize: 8, fontWeight: 600, transform: 'rotate(-8deg)', background: 'rgba(5,5,5,0.6)' }}
+    >
+      OK
+    </span>
+  );
+}
+
+interface SourceItem { id: number; url: string; title: string; year: string; genre: string; tagline: string; runtime?: number; }
 interface HistoryItem { film_id: number; progress: number; watched_at: string }
 interface HeroConfigRow {
   active?: boolean;
@@ -50,6 +70,7 @@ interface HeroSlide {
   tags: string[];
   isContinue?: boolean;
   progress?: number;
+  runtime?: number;
 }
 
 export default function DashboardPage() {
@@ -60,7 +81,6 @@ export default function DashboardPage() {
   const [films, setFilms] = useState<Film[]>([]);
   const [loading, setLoading] = useState(true);
   const [configSlides, setConfigSlides] = useState<HeroConfigRow[] | null>(null);
-  const [spotlightArticle, setSpotlightArticle] = useState<any | null>(null);
   const [dbCollections, setDbCollections] = useState<AppCollection[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [reducedMotion, setReducedMotion] = useState(() =>
@@ -69,6 +89,7 @@ export default function DashboardPage() {
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [sections, setSections] = useState<EditorialSection[]>([]);
 
   useEffect(() => {
     getAllFilms().then(all => {
@@ -84,30 +105,18 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const supabase = createClient();
-        const { data } = await (supabase.from('hero_config') as any).select('*').order('slide_index').limit(6);
-        setConfigSlides(data && data.length > 0 ? data : null);
-      } catch {
-        setConfigSlides(null);
-      }
-    })();
+    getEditorialSections().then(setSections).catch(() => {});
   }, []);
 
   useEffect(() => {
     (async () => {
       try {
         const supabase = createClient();
-        const { data } = await (supabase.from('articles') as any)
-          .select('id, title, body, author, issue, read_time')
-          .eq('type', 'Filmmaker Spotlight')
-          .eq('published', true)
-          .eq('featured', true)
-          .order('created_at', { ascending: false })
-          .limit(1);
-        if (data && data.length > 0) setSpotlightArticle(data[0]);
-      } catch {}
+        const { data } = await (supabase.from('hero_config') as any).select('*').order('slide_index');
+        setConfigSlides(data && data.length > 0 ? data : null);
+      } catch {
+        setConfigSlides(null);
+      }
     })();
   }, []);
 
@@ -123,7 +132,7 @@ export default function DashboardPage() {
   }, []);
 
   const sourceItems = useMemo((): SourceItem[] =>
-    films.map(f => ({ id: f.id, url: f.portrait, title: f.title, year: f.year, genre: f.genres[0] || '', tagline: f.tagline || '' })),
+    films.map(f => ({ id: f.id, url: f.portrait, title: f.title, year: f.year, genre: f.genres[0] || '', tagline: f.tagline || '', runtime: f.runtime })),
   [films]);
 
   const HERO_SLIDES = useMemo<HeroSlide[]>(() => {
@@ -159,8 +168,7 @@ export default function DashboardPage() {
   }, [history, sourceItems]);
 
   const heroSlides = useMemo(() => {
-    const curated = HERO_SLIDES.slice(0, 3);
-    if (continueFilms.length === 0) return curated;
+    if (continueFilms.length === 0) return HERO_SLIDES;
     const c = continueFilms[0];
     const continueSlide: HeroSlide = {
       id: c.film.id,
@@ -174,14 +182,15 @@ export default function DashboardPage() {
       tags: [],
       isContinue: true,
       progress: c.progress,
+      runtime: c.film.runtime,
     };
-    const rest = curated.filter(s => s.id !== c.film.id);
-    return [continueSlide, ...rest].slice(0, 4);
+    const rest = HERO_SLIDES.filter(s => s.id !== c.film.id);
+    return [continueSlide, ...rest];
   }, [HERO_SLIDES, continueFilms]);
 
   useEffect(() => {
     if (reducedMotion || heroPaused || heroSlides.length <= 1) return;
-    const id = setInterval(() => setHeroIdx(i => (i + 1) % heroSlides.length), 6500);
+    const id = setInterval(() => setHeroIdx(i => (i + 1) % heroSlides.length), 10000);
     return () => clearInterval(id);
   }, [reducedMotion, heroPaused, heroSlides.length]);
 
@@ -224,7 +233,6 @@ export default function DashboardPage() {
           {heroSlides.map((s) => (
             <div key={s.id} className="hero-fade" style={{ position: 'absolute', inset: 0, opacity: s.id === active.id ? 1 : 0 }}>
               <img src={s.image} alt={s.title}
-                className="hero-push"
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.45) saturate(0.85)' }} />
             </div>
           ))}
@@ -238,7 +246,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div key={heroIdxClamped} style={{ position: 'absolute', bottom: isMobile ? 84 : isTablet ? 96 : 104, left: pad, maxWidth: 560, zIndex: 5, animation: 'fade-up 0.6s ease' }}>
+          <div style={{ position: 'absolute', bottom: isMobile ? 84 : isTablet ? 96 : 104, left: pad, maxWidth: 560, zIndex: 5 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.22em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 10 }}>
               {active.isContinue ? 'Continue Watching' : active.label}
             </div>
@@ -250,7 +258,7 @@ export default function DashboardPage() {
             </div>
             {active.isContinue ? (
               <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, letterSpacing: '0.1em', color: '#2D5FE8', marginBottom: 16 }}>
-                CONTINUE FROM {Math.round(active.progress || 0)}%
+                {active.runtime ? `${fmtRemaining(active.runtime * (1 - (active.progress || 0) / 100))} left` : `CONTINUE FROM ${Math.round(active.progress || 0)}%`}
               </div>
             ) : active.note_mode === 'tagline' ? (
               active.tagline && (
@@ -305,7 +313,7 @@ export default function DashboardPage() {
                 </div>
                 <div style={{ marginTop: 8 }}>
                   <div style={{ fontSize: 11, fontWeight: 600, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{film.title}</div>
-                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9, letterSpacing: '0.08em', color: '#2D5FE8', marginTop: 3 }}>{Math.round(progress)}%</div>
+                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9, letterSpacing: '0.08em', color: '#2D5FE8', marginTop: 3 }}>{film.runtime ? `${fmtRemaining(film.runtime * (1 - progress / 100))} left` : `${Math.round(progress)}%`}</div>
                 </div>
               </div>
             ))}
@@ -313,42 +321,95 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {/* Filmmaker Highlight + interview player */}
-      {spotlightArticle && (
-        <section style={{ padding: isMobile ? '0 24px 64px' : isTablet ? '0 44px 72px' : '0 64px 80px' }}>
-          <SectionHeader label="Filmmaker Highlight" />
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 24 : 48, alignItems: 'stretch' }}>
-            <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#050505', border: '1px solid #E8362F', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-              <Play size={44} color="rgba(232,54,47,0.35)" />
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, letterSpacing: '0.16em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase' }}>Interview coming soon</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <div style={{ fontSize: 9, letterSpacing: '0.18em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', fontWeight: 600, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 12 }}>
-                {spotlightArticle.issue ? `Issue ${spotlightArticle.issue}` : 'Filmmaker Portrait'}
+      {/* Curated editorial rows (editorial_sections, sort_order) — Filmmaker Highlight (director) + curated/algorithm rows */}
+      {sections.map((s) => {
+        if (s.section_type === 'director') {
+          const featuredFilms = (s.films || []).slice(0, 2);
+          return (
+            <section key={s.key} style={{ padding: isMobile ? '0 24px 64px' : isTablet ? '0 44px 72px' : '0 64px 80px' }}>
+              <SectionHeader label={s.source === 'algorithm' ? `${s.eyebrow || s.title || 'Filmmaker Highlight'} · Algorithm` : (s.eyebrow || s.title || 'Filmmaker Highlight')} />
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 24 : 48, alignItems: 'stretch' }}>
+                {(s.person?.photo_url || s.meta.portrait_url) && (
+                  <div style={{ position: 'relative', width: '100%', maxWidth: 420, aspectRatio: '3/4', background: '#050505', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <img src={s.person?.photo_url || s.meta.portrait_url} alt={s.person?.name || s.meta.name || 'Filmmaker'} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.9) saturate(0.9)' }} />
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: '#EDE6D6', margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
+                  {(s.meta.role || s.meta.location) && (
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
+                      {s.meta.role && <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)', letterSpacing: '0.06em' }}>{s.meta.role}</span>}
+                      {s.meta.role && s.meta.location && <span style={{ width: 1, height: 12, background: '#E8362F' }} />}
+                      {s.meta.location && <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)', letterSpacing: '0.06em' }}>{s.meta.location}</span>}
+                    </div>
+                  )}
+                  {(s.person?.bio || s.meta.bio) && (
+                    <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 22px', maxWidth: 520 }}>{s.person?.bio || s.meta.bio}</p>
+                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: featuredFilms.length ? 28 : 0 }}>
+                    <button onClick={() => router.push(`/search?q=${encodeURIComponent(s.meta.name || s.title)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', padding: '10px 22px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: '#9BA0AC', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = '#2D5FE8'; e.currentTarget.style.color = '#EDE6D6'; }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; e.currentTarget.style.color = '#9BA0AC'; }}>
+                      View full profile <ArrowRight size={11} />
+                    </button>
+                  </div>
+                  {featuredFilms.length > 0 && (
+                    <div style={{ display: 'flex', gap: 14 }}>
+                      {featuredFilms.map(f => (
+                        <div key={f.id} role="link" tabIndex={0} onClick={() => watch(f.id)} onKeyDown={(e) => e.key === 'Enter' && watch(f.id)} style={{ width: 120, cursor: 'pointer', flexShrink: 0 }}>
+                          <div style={{ position: 'relative', width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
+                            <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            {f.arthouse && <SealMark />}
+                          </div>
+                          <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{f.title}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-              <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: '#EDE6D6', margin: '0 0 14px', lineHeight: 1.05, letterSpacing: '-0.02em', maxWidth: 560 }}>{spotlightArticle.title}</h2>
-              <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 22px', maxWidth: 520 }}>
-                {(spotlightArticle.body || []).join(' ')?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()?.slice(0, 260) || ''}&hellip;
-              </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <button onClick={() => router.push(`/first-draft?article=${spotlightArticle.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', padding: '10px 22px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: '#9BA0AC', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#2D5FE8'; e.currentTarget.style.color = '#EDE6D6'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; e.currentTarget.style.color = '#9BA0AC'; }}>
-                  Read the Portrait <ChevronRight size={11} />
-                </button>
-                <span style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, color: 'rgba(237,230,214,0.4)' }}>By {spotlightArticle.author}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+            </section>
+          );
+        }
 
-      {/* From the Vault — inverted-perspective coverflow of the featured collections */}
+        const rowFilms = s.section_type === 'themes'
+          ? (s.meta.themes || []).flatMap(t => t.film_ids || []).map((id: number) => films.find(f => f.id === id)).filter(Boolean) as Film[]
+          : (s.films || []);
+        if (rowFilms.length === 0) return null;
+        return (
+          <section key={s.key} style={{ padding: isMobile ? '0 24px 60px' : isTablet ? '0 44px 68px' : '0 64px 72px' }}>
+            <SectionHeader label={s.source === 'algorithm' ? `${s.eyebrow || s.title} · Algorithm` : (s.eyebrow || s.title)} />
+            <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
+              {rowFilms.map(f => (
+                <div key={f.id} role="link" tabIndex={0} onClick={() => watch(f.id)} onKeyDown={(e) => e.key === 'Enter' && watch(f.id)} style={{ flexShrink: 0, width: isMobile ? 140 : 160, cursor: 'pointer' }}>
+                  <div style={{ position: 'relative', width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.06)' }}>
+                    <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    {f.arthouse && <SealMark />}
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{f.title}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+
+      {/* From the Vault — static 300×400 collection poster cards (no hover, no seal) */}
       {vaultSlides.length > 0 && (
         <section style={{ padding: isMobile ? '0 24px 84px' : isTablet ? '0 44px 92px' : '0 64px 100px' }}>
           <SectionHeader label="From the Vault" />
-          <CollectionCoverflow slides={vaultSlides} />
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 40 }}>
+          <div style={{ display: 'flex', gap: 18, overflowX: 'auto', paddingBottom: 24, scrollbarWidth: 'none' }}>
+            {vaultSlides.map(col => (
+              <div key={col.id} role="link" tabIndex={0} onClick={() => router.push(`/browse?collection=${encodeURIComponent(col.slug)}`)} onKeyDown={(e) => e.key === 'Enter' && router.push(`/browse?collection=${encodeURIComponent(col.slug)}`)} style={{ flexShrink: 0, width: isMobile ? 240 : 300, height: isMobile ? 340 : 400, position: 'relative', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.06)', cursor: 'pointer' }}>
+                <img src={col.src} alt={col.alt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.6) saturate(0.9)' }} />
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 50%, #050505 100%)' }} />
+                <div style={{ position: 'absolute', bottom: 16, left: 16, right: 16 }}>
+                  <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 16, color: '#EDE6D6', lineHeight: 1.15 }}>{col.title}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
             <button onClick={() => router.push('/browse')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 'none', padding: '8px 0', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', cursor: 'pointer' }}
               onMouseEnter={e => { e.currentTarget.style.color = '#2D5FE8'; }}
               onMouseLeave={e => { e.currentTarget.style.color = '#9BA0AC'; }}>

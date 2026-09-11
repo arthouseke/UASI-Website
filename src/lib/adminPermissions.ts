@@ -21,7 +21,7 @@ export const ADMIN_CATEGORIES: { key: string; label: string; permissions: string
     label: 'Trust & Standards',
     permissions: ['trust.standards', 'trust.submissions', 'trust.trust_safety'],
   },
-  { key: 'people', label: 'People', permissions: ['people.creators', 'people.users'] },
+  { key: 'people', label: 'People', permissions: ['people.creators', 'people.people', 'people.users'] },
   { key: 'money', label: 'Money', permissions: ['money.payouts'] },
 ];
 
@@ -40,6 +40,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'trust.submissions': 'Submissions',
   'trust.trust_safety': 'Trust & Safety',
   'people.creators': 'Creators',
+  'people.people': 'People',
   'people.users': 'Users',
   'money.payouts': 'Payouts',
 };
@@ -75,7 +76,7 @@ export const ADMIN_NAV: { category: string; items: AdminNavItem[] }[] = [
   },
   {
     category: 'People',
-    items: [{ href: '/admin/creators', label: 'Creators', permission: 'people.creators' }],
+    items: [{ href: '/admin/creators', label: 'Creators', permission: 'people.creators' }, { href: '/admin/people', label: 'People', permission: 'people.people' }],
   },
   {
     category: 'Money',

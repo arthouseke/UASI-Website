@@ -14,6 +14,7 @@ import type { Film as FilmType } from '@/lib/allFilms';
 import FilmWizard from '@/components/wizard/FilmWizard';
 import { deleteFilm } from '@/lib/deleteFilm';
 import { Switch, Checkbox } from '@/components/ui/Selection';
+import PeoplePicker from '@/components/wizard/PeoplePicker';
 
 type AdminTab = 'hero' | 'collections' | 'homepage' | 'films' | 'creators' | 'submissions' | 'originals' | 'first-draft';
 
@@ -1339,6 +1340,8 @@ interface SectionDraft {
   id: number | null;
   key: string;
   title: string;
+  eyebrow: string;
+  source: 'curated' | 'algorithm';
   section_type: 'row' | 'themes' | 'director';
   meta: any;
   film_ids: number[];
@@ -1420,6 +1423,8 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
           id: r.id,
           key: r.key,
           title: r.title,
+          eyebrow: r.eyebrow || '',
+          source: r.source === 'algorithm' ? 'algorithm' : 'curated',
           section_type: (r.section_type === 'themes' || r.section_type === 'director' ? r.section_type : 'row'),
           meta: r.meta || {},
           film_ids: r.film_ids || [],
@@ -1437,7 +1442,7 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
     const supabase = await supabasePromise;
     try {
       for (const s of sections) {
-        const payload = { key: s.key, title: s.title, section_type: s.section_type, meta: s.meta, film_ids: s.film_ids, enabled: s.enabled, sort_order: s.sort_order };
+        const payload = { key: s.key, title: s.title, eyebrow: s.eyebrow, source: s.source, section_type: s.section_type, meta: s.meta, film_ids: s.film_ids, enabled: s.enabled, sort_order: s.sort_order };
         if (s.id) {
           const { error } = await (supabase.from('editorial_sections') as any).update(payload).eq('id', s.id);
           if (error) throw error;
@@ -1457,6 +1462,38 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
     }
   };
 
+  const addRow = () => {
+    const nextOrder = sections.reduce((m, s) => Math.max(m, s.sort_order || 0), 0) + 1;
+    setSections(prev => [...prev, {
+      id: null,
+      key: `row-${Date.now().toString(36)}`,
+      title: '',
+      eyebrow: '',
+      source: 'curated',
+      section_type: 'row',
+      meta: {},
+      film_ids: [],
+      enabled: true,
+      sort_order: nextOrder,
+    }]);
+  };
+
+  const removeSection = async (key: string) => {
+    const target = sections.find(s => s.key === key);
+    if (!target) return;
+    setSections(prev => prev.filter(s => s.key !== key));
+    if (target.id) {
+      try {
+        const supabase = await supabasePromise;
+        await (supabase.from('editorial_sections') as any).delete().eq('id', target.id);
+        clearCache();
+      } catch (err: any) {
+        console.error('Failed to delete section:', err);
+        setErrorMsg(err?.message || 'Failed to delete section.');
+      }
+    }
+  };
+
   return (
     <div style={{ padding: isMobile ? '4px' : '24px 32px 40px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
@@ -1464,6 +1501,9 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
           <div style={{ fontSize: 18, fontFamily: "'Syne', sans-serif", fontWeight: 800, color: '#EDE6D6' }}>Homepage Sections</div>
           <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.4)', fontFamily: "'Hanken Grotesk', sans-serif", marginTop: 2 }}>Editorial rails rendered on /dashboard, ordered by sort order</div>
         </div>
+        <button onClick={addRow} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px dashed rgba(237,230,214,0.3)', color: '#EDE6D6', padding: '9px 18px', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+          <Plus size={13} /> Add Row
+        </button>
         <button onClick={save} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', color: '#050505', border: 'none', padding: '9px 18px', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
           <Save size={13} /> {saving ? 'Saving…' : saved ? 'Saved' : 'Save All'}
         </button>
@@ -1478,12 +1518,29 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
           <div key={s.key} style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 2, padding: 18, marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 220 }}>
-                <div style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#E8362F', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>{s.key} · {s.section_type}</div>
+                <div style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#E8362F', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>{s.section_type === 'director' ? 'Filmmaker Spotlight' : s.section_type} · {s.source === 'algorithm' ? 'ALGORITHM' : 'CURATED'}</div>
+                <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Eyebrow (red label)</label>
+                <input value={s.eyebrow || ''} onChange={e => patch(s.key, x => ({ ...x, eyebrow: e.target.value }))} style={{ ...sectionInput, marginBottom: 10 }} placeholder="e.g. From the Vault" />
+                <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Title</label>
                 <input value={s.title} onChange={e => patch(s.key, x => ({ ...x, title: e.target.value }))} style={sectionInput} placeholder="Section title" />
+                {s.source === 'algorithm' && (
+                  <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.5, color: '#F2A93B', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+                    Algorithm rows must be visibly labeled in the eyebrow — never presented as a curator's pick.
+                  </div>
+                )}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                {s.section_type !== 'director' && (
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button onClick={() => patch(s.key, x => ({ ...x, source: 'curated' }))} style={{ padding: '5px 10px', background: s.source === 'curated' ? '#E8362F' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, cursor: 'pointer', color: s.source === 'curated' ? '#050505' : 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif" }}>Curated</button>
+                    <button onClick={() => patch(s.key, x => ({ ...x, source: 'algorithm' }))} style={{ padding: '5px 10px', background: s.source === 'algorithm' ? '#E8362F' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, cursor: 'pointer', color: s.source === 'algorithm' ? '#050505' : 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif" }}>Algorithm</button>
+                  </div>
+                )}
                 <span style={{ fontSize: 11, color: s.enabled ? '#E8362F' : 'rgba(237,230,214,0.3)', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif" }}>{s.enabled ? 'LIVE' : 'HIDDEN'}</span>
                 <Switch on={s.enabled} onChange={() => patch(s.key, x => ({ ...x, enabled: !x.enabled }))} />
+                {s.section_type !== 'director' && (
+                  <button onClick={() => removeSection(s.key)} title="Delete row" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
+                )}
               </div>
             </div>
 
@@ -1497,23 +1554,27 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
 
             {s.section_type === 'director' && (
               <>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Filmmaker (search the People library)</div>
+                  <PeoplePicker
+                    value={s.meta.name || ''}
+                    onChange={(name) => patch(s.key, x => ({ ...x, meta: { ...x.meta, name } }))}
+                    onPick={(p) => patch(s.key, x => ({ ...x, meta: { ...x.meta, person_id: p ? p.id : null, name: p ? p.name : x.meta.name } }))}
+                    placeholder="Search a filmmaker…"
+                  />
+                  <div style={{ fontSize: 10, lineHeight: 1.5, color: 'rgba(237,230,214,0.35)', fontFamily: "'Hanken Grotesk', sans-serif", marginTop: 6 }}>
+                    Bio and photo are managed in the People editor — <Link href="/admin/people" style={{ color: '#2D5FE8', textDecoration: 'none' }}>edit the person's profile here</Link>.
+                  </div>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12, marginBottom: 12 }}>
                   <div>
-                    <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Director name</div>
-                    <input value={s.meta.name || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, name: e.target.value } }))} style={sectionInput} placeholder="e.g. Christopher Nolan" />
+                    <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Role(s)</div>
+                    <input value={s.meta.role || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, role: e.target.value } }))} style={sectionInput} placeholder="e.g. Director, Writer" />
                   </div>
                   <div>
-                    <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Stats (comma separated)</div>
-                    <input value={(s.meta.stats || []).join(', ')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, stats: e.target.value.split(',').map((v: string) => v.trim()).filter(Boolean) } }))} style={sectionInput} placeholder="12 Films, 25-Year Career" />
+                    <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Location</div>
+                    <input value={s.meta.location || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, location: e.target.value } }))} style={sectionInput} placeholder="e.g. London · Los Angeles" />
                   </div>
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Portrait URL</div>
-                  <input value={s.meta.portrait_url || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, portrait_url: e.target.value } }))} style={sectionInput} placeholder="/assets/images/directors/Christopher Nolan.webp" />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 6 }}>Bio</div>
-                  <textarea value={s.meta.bio || ''} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, bio: e.target.value } }))} rows={3} style={sectionTextarea} placeholder="Short editorial bio" />
                 </div>
                 <FilmPicker label="Featured films" ids={s.film_ids} onIds={ids => patch(s.key, x => ({ ...x, film_ids: ids }))} films={films} />
               </>
@@ -1544,7 +1605,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
   useEffect(() => {
     (async () => {
       const supabase = await supabasePromise;
-      const { data } = await (supabase.from('hero_config') as any).select('*').order('slide_index').limit(3);
+      const { data } = await (supabase.from('hero_config') as any).select('*').order('slide_index');
       if (data && data.length > 0) {
         setSlides(data.map((s: any) => ({
           ...s,
@@ -1598,6 +1659,19 @@ export function HeroTab({ films }: { films: FilmType[] }) {
     }
     setSlides(prev => prev.filter((_, i) => i !== idx).map((s, i) => ({ ...s, slide_index: i })));
     setPreviewIdx(prev => Math.max(0, Math.min(prev, slides.length - 2)));
+    setDirty(true);
+    setSaveError(null);
+  };
+
+  const moveSlide = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= slides.length) return;
+    setSlides(prev => {
+      const next = [...prev];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next.map((s, i) => ({ ...s, slide_index: i }));
+    });
+    setPreviewIdx(target);
     setDirty(true);
     setSaveError(null);
   };
@@ -1846,6 +1920,8 @@ export function HeroTab({ films }: { films: FilmType[] }) {
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: previewIdx === idx ? 'rgba(45,95,232,0.15)' : '#1a1a1a', border: previewIdx === idx ? '1px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', borderRadius: 2, cursor: 'pointer', whiteSpace: 'nowrap' }}>
             <span style={{ fontSize: 12, fontWeight: previewIdx === idx ? 600 : 400 }}>Slide {idx + 1}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span onClick={e => { e.stopPropagation(); moveSlide(idx, -1); }} title="Move up" style={{ cursor: idx === 0 ? 'not-allowed' : 'pointer', opacity: idx === 0 ? 0.3 : 1, color: 'rgba(237,230,214,0.6)', display: 'inline-flex' }}><ChevronUp size={13} /></span>
+              <span onClick={e => { e.stopPropagation(); moveSlide(idx, 1); }} title="Move down" style={{ cursor: idx === slides.length - 1 ? 'not-allowed' : 'pointer', opacity: idx === slides.length - 1 ? 0.3 : 1, color: 'rgba(237,230,214,0.6)', display: 'inline-flex' }}><ChevronDown size={13} /></span>
               <span onClick={e => { e.stopPropagation(); }}><Checkbox checked={slide.active} onChange={v => updateSlide(idx, { active: v })} /></span>
               <span onClick={e => { e.stopPropagation(); removeSlide(idx); }} title="Delete slide" style={{ cursor: 'pointer', color: 'rgba(237,230,214,0.35)', display: 'inline-flex' }}><Trash2 size={12} /></span>
             </span>

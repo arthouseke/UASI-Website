@@ -15,6 +15,7 @@ import {
 } from '@/components/admin/cms';
 import OverviewView from '@/components/admin/OverviewView';
 import PayoutsView from '@/components/admin/PayoutsView';
+import PeopleView from '@/components/admin/PeopleView';
 
 // The Films page folds upload into the catalog (admin IA spec §Content/films):
 // "Upload is a primary action here, not its own permission or nav item."
@@ -50,6 +51,8 @@ export default function SectionView({ section }: { section: string }) {
       return <CollectionsTab films={films} />;
     case 'films':
       return <FilmsSection films={films} />;
+    case 'people':
+      return <PeopleView />;
     case 'first-draft':
       return <FirstDraftTab />;
     case 'submissions':

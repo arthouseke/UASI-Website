@@ -82,10 +82,10 @@ weight, or spacing — not with a new use of that color.
   - **Auth rail** — a directional slow Ken Burns on the curated poster
     still, advancing by soft cross-fade when the user changes it; the form
     panel enters on a clean rise + fade. No auto-cycle.
-  - **Dashboard hero** — a choreographed two-frame push: the outgoing and
-    incoming frames push in the same direction (incoming enters by matching
-    velocity), joined by a speed-matched soft cross-fade. Progressive rail /
-    Resume flow unchanged.
+  - **Dashboard hero** — one static frame at a time (no Ken Burns push, no
+    typewriter), advancing by a soft cross-fade with a longer ~10s hold.
+    The mono counter + clickable segments stay interaction-only; the Resume /
+    progress rail are unchanged.
 - Every auto-moment must respect `prefers-reduced-motion` (static slides, no
   auto-advance) and must pause on hover or focus. Do not copy one surface's
   moment onto another; only the three listed surfaces are permitted automatic

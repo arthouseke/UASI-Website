@@ -12,6 +12,7 @@ const ICONS: Record<string, ReactNode> = {
   '/admin/homepage': <Settings size={14} />,
   '/admin/collections': <Layout size={14} />,
   '/admin/films': <Film size={14} />,
+  '/admin/people': <Users size={14} />,
   '/admin/first-draft': <FileText size={14} />,
   '/admin/submissions': <Inbox size={14} />,
   '/admin/creators': <Users size={14} />,
