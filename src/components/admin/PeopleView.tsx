@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Search, Plus, Trash2, Save, X } from 'lucide-react';
+import { token as t, font as f } from '@/lib/tokens';
 
 interface Person {
   id: number;
@@ -10,21 +11,26 @@ interface Person {
   photo_url: string | null;
 }
 
-const card: CSSProperties = { background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 2, padding: 14 };
+const card: CSSProperties = { background: t.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 2, padding: 14 };
 const lbl: CSSProperties = { fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 4 };
-const inp: CSSProperties = { width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 12, fontFamily: "'Hanken Grotesk', sans-serif", borderRadius: 2, boxSizing: 'border-box' };
-const ghostBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', color: '#9BA0AC', padding: '9px 18px', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', borderRadius: 2 };
-const primaryBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', color: '#050505', border: 'none', padding: '9px 18px', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' };
+const inp: CSSProperties = { width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: t.text, fontSize: 12, fontFamily: f.body, borderRadius: 2, boxSizing: 'border-box' };
+const ghostBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', color: t.muted, padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer', borderRadius: 2 };
+const primaryBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' };
 
-async function fetchAllPeople(supabase: any): Promise<Person[]> {
-  const PAGE = 1000;
-  const all: Person[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data } = await supabase.from('people').select('id, name, bio, photo_url').order('name').range(from, from + PAGE - 1);
-    if (data && data.length) all.push(...data);
-    if (!data || data.length < PAGE) break;
-  }
-  return all;
+const PAGE = 50;
+
+async function fetchPeoplePage(supabase: any, qq: string, offset: number): Promise<Person[]> {
+  let b = supabase.from('people').select('id, name, bio, photo_url').order('name');
+  if (qq.trim()) b = b.ilike('name', `%${qq.trim()}%`);
+  const { data } = await b.range(offset, offset + PAGE - 1);
+  return data || [];
+}
+
+async function countPeople(supabase: any, qq: string): Promise<number> {
+  let b = supabase.from('people').select('id', { count: 'exact', head: true });
+  if (qq.trim()) b = b.ilike('name', `%${qq.trim()}%`);
+  const { count } = await b;
+  return count || 0;
 }
 
 export default function PeopleView() {
@@ -36,23 +42,45 @@ export default function PeopleView() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState<Person | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [total, setTotal] = useState(0);
+  const searchDeb = useRef<ReturnType<typeof setTimeout> | null>(null);
   const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
-  const load = async () => {
+  const refresh = async (reset: boolean, query: string) => {
     const supabase = await supabasePromise;
-    setPeople(await fetchAllPeople(supabase));
+    const offset = reset ? 0 : people.length;
+    const page = await fetchPeoplePage(supabase, query, offset);
+    setTotal(await countPeople(supabase, query));
+    setPeople(reset ? page : [...people, ...page]);
+    setHasMore(page.length === PAGE);
     setLoading(false);
+    setLoadingMore(false);
   };
 
   useEffect(() => {
     let active = true;
     (async () => {
       const supabase = await supabasePromise;
-      const all = await fetchAllPeople(supabase);
-      if (active) { setPeople(all); setLoading(false); }
+      const page = await fetchPeoplePage(supabase, '', 0);
+      if (active) {
+        setTotal(await countPeople(supabase, ''));
+        setPeople(page);
+        setHasMore(page.length === PAGE);
+        setLoading(false);
+      }
     })();
     return () => { active = false; };
   }, []);
+
+  const loadMore = () => { setLoadingMore(true); refresh(false, q); };
+
+  const onSearch = (val: string) => {
+    setQ(val);
+    if (searchDeb.current) clearTimeout(searchDeb.current);
+    searchDeb.current = setTimeout(() => refresh(true, val), 250);
+  };
 
   const startNew = () => { setDraft({ name: '', photo_url: '', bio: '' }); setEditing('new'); setError(''); };
   const startEdit = (p: Person) => { setDraft({ name: p.name, photo_url: p.photo_url || '', bio: p.bio || '' }); setEditing(p); setError(''); };
@@ -71,7 +99,7 @@ export default function PeopleView() {
         const { error: e } = await (supabase.from('people') as any).update(payload).eq('id', editing.id);
         if (e) throw e;
       }
-      setEditing(null); setSaving(false); load();
+      setEditing(null); setSaving(false); refresh(true, '');
     } catch (err: any) {
       setError(String(err?.code) === '23505' ? 'That name already exists.' : (err?.message || 'Failed to save.'));
       setSaving(false);
@@ -82,17 +110,15 @@ export default function PeopleView() {
     if (!confirming) return;
     const supabase = await supabasePromise;
     await (supabase.from('people') as any).delete().eq('id', confirming.id);
-    setConfirming(null); load();
+    setConfirming(null); refresh(true, '');
   };
-
-  const filtered = q.trim() ? people.filter(p => p.name.toLowerCase().includes(q.trim().toLowerCase())) : people;
 
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Content</div>
-          <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, margin: 0 }}>People</h2>
+          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Content</div>
+          <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 24, margin: 0 }}>People</h2>
           <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)', marginTop: 4 }}>Cast &amp; crew — name, photo and bio live here once, then flow to film credits and the Filmmaker Highlight.</div>
         </div>
         <button onClick={startNew} style={primaryBtn}><Plus size={13} /> Add person</button>
@@ -101,15 +127,15 @@ export default function PeopleView() {
       <div style={{ marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: 1, maxWidth: 420 }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'rgba(237,230,214,0.35)' }} />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search people…" style={{ ...inp, paddingLeft: 32 }} />
+          <input value={q} onChange={e => onSearch(e.target.value)} placeholder="Search people…" style={{ ...inp, paddingLeft: 32 }} />
         </div>
-        <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: 'rgba(237,230,214,0.35)' }}>{filtered.length} person{filtered.length === 1 ? '' : 's'}</span>
+        <span style={{ fontFamily: f.mono, fontSize: 11, color: 'rgba(237,230,214,0.35)' }}>{total} person{total === 1 ? '' : 's'}</span>
       </div>
       {loading ? (
         <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)' }}>Loading…</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {filtered.map(p => (
+          {people.map(p => (
             <div key={p.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14 }}>
               {p.photo_url ? (
                 <img src={p.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 2, objectFit: 'cover', flexShrink: 0 }} />
@@ -117,14 +143,19 @@ export default function PeopleView() {
                 <span style={{ width: 44, height: 44, borderRadius: 2, background: 'rgba(155,160,172,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'rgba(237,230,214,0.5)', flexShrink: 0 }}>{p.name.slice(0, 2).toUpperCase()}</span>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#EDE6D6' }}>{p.name}</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)', lineHeight: 1.5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.bio || 'No bio yet'}</div>
               </div>
-              <button onClick={() => startEdit(p)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, padding: '6px 12px', cursor: 'pointer', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif" }}>Edit</button>
-              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
+              <button onClick={() => startEdit(p)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, padding: '6px 12px', cursor: 'pointer', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontFamily: f.body }}>Edit</button>
+              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
             </div>
           ))}
-          {filtered.length === 0 && <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.25)', textAlign: 'center', padding: 40 }}>No people match.</div>}
+          {people.length === 0 && <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.25)', textAlign: 'center', padding: 40 }}>No people match.</div>}
+          {hasMore && (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <button onClick={loadMore} disabled={loadingMore} style={ghostBtn}>{loadingMore ? 'Loading…' : 'Load more'}</button>
+            </div>
+          )}
         </div>
       )}
 

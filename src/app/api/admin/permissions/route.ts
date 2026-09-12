@@ -137,5 +137,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === 'invite_admin') {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'A valid email is required' }, { status: 400 });
+    }
+    let targetId: string | null = null;
+    let created = false;
+    try {
+      const { data: usersData } = await admin.auth.admin.listUsers({ perPage: 1000 });
+      const found = (usersData?.users || []).find((u: any) => (u.email || '').toLowerCase() === email);
+      targetId = found?.id || null;
+    } catch {}
+    if (!targetId) {
+      const { data: inv, error: invErr } = await admin.auth.admin.inviteUserByEmail(email, { data: { role: 'admin' } });
+      if (invErr || !inv?.user) {
+        return NextResponse.json({ error: invErr?.message || 'Invite failed' }, { status: 400 });
+      }
+      targetId = inv.user.id;
+      created = true;
+    }
+    await (admin.from('profiles') as any).update({ super_admin: true }).eq('id', targetId);
+    await (admin.from('audit_log') as any).insert({
+      actor_id: user.id,
+      action: created ? 'invite_admin' : 'grant_super_admin',
+      entity: 'profile',
+      entity_id: targetId,
+    });
+    return NextResponse.json({ ok: true, created });
+  }
+
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
 }

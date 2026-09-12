@@ -9,12 +9,13 @@ import type { Film } from '@/lib/allFilms';
 import type { AppCollection, EditorialSection } from '@/lib/films';
 import { createClient } from '@/lib/supabase/client';
 import Wordmark from '@/components/Wordmark';
+import { palette as p, token as t, alpha, font } from '@/lib/tokens';
 
 function SectionHeader({ label }: { label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 28 }}>
-      <div style={{ width: 4, height: 28, background: '#E8362F', flexShrink: 0 }} />
-      <span style={{ fontSize: 13, letterSpacing: '0.18em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif" }}>{label}</span>
+      <div style={{ width: 4, height: 28, background: t.accent, flexShrink: 0 }} />
+      <span style={{ fontSize: 13, letterSpacing: '0.18em', color: t.accent, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body }}>{label}</span>
       <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, rgba(155,160,172,0.3), transparent)' }} />
     </div>
   );
@@ -34,7 +35,7 @@ function SealMark() {
   return (
     <span
       title="Met the standard"
-      style={{ position: 'absolute', top: 8, right: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', border: '1px dashed rgba(237,230,214,0.65)', color: '#EDE6D6', fontFamily: "'IBM Plex Mono', monospace", fontSize: 8, fontWeight: 600, transform: 'rotate(-8deg)', background: 'rgba(5,5,5,0.6)' }}
+      style={{ position: 'absolute', top: 8, right: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', border: '1px dashed rgba(237,230,214,0.65)', color: t.text, fontFamily: font.mono, fontSize: 8, fontWeight: 600, transform: 'rotate(-8deg)', background: 'rgba(5,5,5,0.6)' }}
     >
       OK
     </span>
@@ -214,8 +215,8 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <main style={{ background: '#050505', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ color: 'rgba(237,230,214,0.2)', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.1em' }}>Loading&hellip;</div>
+      <main style={{ background: t.bg, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ color: 'rgba(237,230,214,0.2)', fontFamily: font.body, fontSize: 12, letterSpacing: '0.1em' }}>Loading&hellip;</div>
       </main>
     );
   }
@@ -223,11 +224,11 @@ export default function DashboardPage() {
   const active = heroSlides[heroIdxClamped];
 
   return (
-    <main style={{ background: '#050505', minHeight: '100vh' }}>
+    <main style={{ background: t.bg, minHeight: '100vh' }}>
       {/* Auto-cycling hero — slide 1 = continue watching, then admin-curated picks.
           The single client-approved auto-motion surface: gated by prefers-reduced-motion + paused on hover/focus. */}
       {active && (
-        <section style={{ position: 'relative', height: isMobile ? '100dvh' : '100vh', minHeight: 560, overflow: 'hidden', background: '#050505' }}
+        <section style={{ position: 'relative', height: isMobile ? '100dvh' : '100vh', minHeight: 560, overflow: 'hidden', background: t.bg }}
           onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}
           onFocusCapture={() => setHeroPaused(true)} onBlurCapture={() => setHeroPaused(false)}>
           {heroSlides.map((s) => (
@@ -241,43 +242,43 @@ export default function DashboardPage() {
 
           {/* Progress rail for the continue-watching slide */}
           {active.isContinue && (
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 4, background: 'rgba(255,255,255,0.12)', zIndex: 8 }}>
-              <div style={{ height: '100%', background: '#2D5FE8', width: `${Math.min(active.progress || 0, 100)}%`, transition: 'width 0.5s ease' }} />
+            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 4, background: alpha(p.newsprint, 0.12), zIndex: 8 }}>
+              <div style={{ height: '100%', background: t.apparatus, transform: `scaleX(${Math.min(active.progress || 0, 100) / 100})`, transformOrigin: 'left', transition: 'transform 0.5s ease' }} />
             </div>
           )}
 
           <div style={{ position: 'absolute', bottom: isMobile ? 84 : isTablet ? 96 : 104, left: pad, maxWidth: 560, zIndex: 5 }}>
-            <div style={{ fontSize: 10, letterSpacing: '0.22em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 10 }}>
+            <div style={{ fontSize: 10, letterSpacing: '0.22em', color: t.accent, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body, marginBottom: 10 }}>
               {active.isContinue ? 'Continue Watching' : active.label}
             </div>
-            <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 36 : isTablet ? 48 : 56, lineHeight: 0.92, letterSpacing: '-0.03em', color: '#EDE6D6', margin: '0 0 12px' }}>{active.title}</h1>
+            <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 36 : isTablet ? 48 : 56, lineHeight: 0.92, letterSpacing: '-0.03em', color: t.text, margin: '0 0 12px' }}>{active.title}</h1>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20 }}>
               <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', letterSpacing: '0.06em' }}>{active.year}</span>
-              <div style={{ width: 16, height: 1, background: '#E8362F' }} />
+              <div style={{ width: 16, height: 1, background: t.accent }} />
               <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', letterSpacing: '0.06em' }}>{active.genre}</span>
             </div>
             {active.isContinue ? (
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, letterSpacing: '0.1em', color: '#2D5FE8', marginBottom: 16 }}>
+              <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: t.apparatus, marginBottom: 16 }}>
                 {active.runtime ? `${fmtRemaining(active.runtime * (1 - (active.progress || 0) / 100))} left` : `CONTINUE FROM ${Math.round(active.progress || 0)}%`}
               </div>
             ) : active.note_mode === 'tagline' ? (
               active.tagline && (
-                <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: 'rgba(237,230,214,0.6)', margin: '0 0 16px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.tagline}&rdquo;</p>
+                <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: 'rgba(237,230,214,0.6)', margin: '0 0 16px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.tagline}&rdquo;</p>
               )
             ) : (
               active.note && (
                 <>
-                  <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: 'rgba(237,230,214,0.6)', margin: '0 0 8px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.note}&rdquo;</p>
-                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.3)', fontFamily: "'Hanken Grotesk', sans-serif", marginBottom: 16 }}>— {active.curator}</div>
+                  <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: 'rgba(237,230,214,0.6)', margin: '0 0 8px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.note}&rdquo;</p>
+                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.3)', fontFamily: font.body, marginBottom: 16 }}>— {active.curator}</div>
                 </>
               )
             )}
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button onClick={() => watch(active.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', border: '1px solid #E8362F', padding: '10px 24px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#050505', textTransform: 'uppercase', cursor: 'pointer', clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' }}>
+              <button onClick={() => watch(active.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, border: '1px solid #E8362F', padding: '10px 24px', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: t.bg, textTransform: 'uppercase', cursor: 'pointer', clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' }}>
                 <Play size={11} fill="#050505" color="#050505" /> {active.isContinue ? 'Resume' : 'Watch Now'}
               </button>
               {!active.isContinue && active.note_mode === 'essay' && active.essay_article_id && (
-                <button onClick={() => router.push(`/first-draft?article=${active.essay_article_id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(237,230,214,0.5)', padding: '10px 24px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#EDE6D6', textTransform: 'uppercase', cursor: 'pointer', clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' }}>
+                <button onClick={() => router.push(`/first-draft?article=${active.essay_article_id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(237,230,214,0.5)', padding: '10px 24px', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: t.text, textTransform: 'uppercase', cursor: 'pointer', clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' }}>
                   Read Essay
                 </button>
               )}
@@ -285,13 +286,13 @@ export default function DashboardPage() {
           </div>
 
           {/* Mono counter + clickable segments (interaction only) */}
-          <div style={{ position: 'absolute', bottom: 24, left: pad, zIndex: 10, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.5)' }}>
+          <div style={{ position: 'absolute', bottom: 24, left: pad, zIndex: 10, fontFamily: font.mono, fontSize: 11, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.5)' }}>
             {String(heroIdxClamped + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
           </div>
           <div style={{ position: 'absolute', bottom: 28, right: pad, zIndex: 10, display: 'flex', gap: 6 }}>
             {heroSlides.map((s, i) => (
               <button key={s.id} onClick={() => setHeroIdx(i)} aria-label={`Slide ${i + 1}: ${s.title}`}
-                style={{ width: i === heroIdxClamped ? 28 : 14, height: 3, background: i === heroIdxClamped ? '#E8362F' : 'rgba(237,230,214,0.2)', border: 'none', cursor: 'pointer', transition: 'all 0.3s ease' }} />
+                style={{ width: i === heroIdxClamped ? 28 : 14, height: 3, background: i === heroIdxClamped ? t.accent : 'rgba(237,230,214,0.2)', border: 'none', cursor: 'pointer', transition: 'all 0.3s ease' }} />
             ))}
           </div>
         </section>
@@ -307,13 +308,13 @@ export default function DashboardPage() {
                 onMouseEnter={() => setHoveredIdx(film.id)} onMouseLeave={() => setHoveredIdx(null)}>
                 <div style={{ position: 'relative', width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredIdx === film.id ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', transition: 'border 0.2s' }}>
                   <img src={film.url} alt={film.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: 'rgba(255,255,255,0.12)' }}>
-                    <div style={{ height: '100%', background: '#2D5FE8', width: `${Math.min(progress, 100)}%` }} />
+                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: alpha(p.newsprint, 0.12) }}>
+                    <div style={{ height: '100%', background: t.apparatus, width: `${Math.min(progress, 100)}%` }} />
                   </div>
                 </div>
                 <div style={{ marginTop: 8 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{film.title}</div>
-                  <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9, letterSpacing: '0.08em', color: '#2D5FE8', marginTop: 3 }}>{film.runtime ? `${fmtRemaining(film.runtime * (1 - progress / 100))} left` : `${Math.round(progress)}%`}</div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: t.muted, fontFamily: font.body, lineHeight: 1.3 }}>{film.title}</div>
+                  <div style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.08em', color: t.apparatus, marginTop: 3 }}>{film.runtime ? `${fmtRemaining(film.runtime * (1 - progress / 100))} left` : `${Math.round(progress)}%`}</div>
                 </div>
               </div>
             ))}
@@ -330,26 +331,26 @@ export default function DashboardPage() {
               <SectionHeader label={s.source === 'algorithm' ? `${s.eyebrow || s.title || 'Filmmaker Highlight'} · Algorithm` : (s.eyebrow || s.title || 'Filmmaker Highlight')} />
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 24 : 48, alignItems: 'stretch' }}>
                 {(s.person?.photo_url || s.meta.portrait_url) && (
-                  <div style={{ position: 'relative', width: '100%', maxWidth: 420, aspectRatio: '3/4', background: '#050505', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div style={{ position: 'relative', width: '100%', maxWidth: 420, aspectRatio: '3/4', background: t.bg, border: '1px solid rgba(255,255,255,0.08)' }}>
                     <img src={s.person?.photo_url || s.meta.portrait_url} alt={s.person?.name || s.meta.name || 'Filmmaker'} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.9) saturate(0.9)' }} />
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: '#EDE6D6', margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
+                  <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: t.text, margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
                   {(s.meta.role || s.meta.location) && (
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
                       {s.meta.role && <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)', letterSpacing: '0.06em' }}>{s.meta.role}</span>}
-                      {s.meta.role && s.meta.location && <span style={{ width: 1, height: 12, background: '#E8362F' }} />}
+                      {s.meta.role && s.meta.location && <span style={{ width: 1, height: 12, background: t.accent }} />}
                       {s.meta.location && <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)', letterSpacing: '0.06em' }}>{s.meta.location}</span>}
                     </div>
                   )}
                   {(s.person?.bio || s.meta.bio) && (
-                    <p style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 22px', maxWidth: 520 }}>{s.person?.bio || s.meta.bio}</p>
+                    <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: 'rgba(237,230,214,0.55)', margin: '0 0 22px', maxWidth: 520 }}>{s.person?.bio || s.meta.bio}</p>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: featuredFilms.length ? 28 : 0 }}>
-                    <button onClick={() => router.push(`/search?q=${encodeURIComponent(s.meta.name || s.title)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', padding: '10px 22px', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: '#9BA0AC', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
-                      onMouseEnter={e => { e.currentTarget.style.borderColor = '#2D5FE8'; e.currentTarget.style.color = '#EDE6D6'; }}
-                      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; e.currentTarget.style.color = '#9BA0AC'; }}>
+                    <button onClick={() => router.push(`/search?q=${encodeURIComponent(s.meta.name || s.title)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', padding: '10px 22px', fontFamily: font.body, fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = t.apparatus; e.currentTarget.style.color = t.text; }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; e.currentTarget.style.color = t.muted; }}>
                       View full profile <ArrowRight size={11} />
                     </button>
                   </div>
@@ -361,7 +362,7 @@ export default function DashboardPage() {
                             <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             {f.arthouse && <SealMark />}
                           </div>
-                          <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{f.title}</div>
+                          <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, color: t.muted, fontFamily: font.body, lineHeight: 1.3 }}>{f.title}</div>
                         </div>
                       ))}
                     </div>
@@ -386,7 +387,7 @@ export default function DashboardPage() {
                     <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     {f.arthouse && <SealMark />}
                   </div>
-                  <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3 }}>{f.title}</div>
+                  <div style={{ marginTop: 8, fontSize: 11, fontWeight: 600, color: t.muted, fontFamily: font.body, lineHeight: 1.3 }}>{f.title}</div>
                 </div>
               ))}
             </div>
@@ -404,15 +405,17 @@ export default function DashboardPage() {
                 <img src={col.src} alt={col.alt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.6) saturate(0.9)' }} />
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 50%, #050505 100%)' }} />
                 <div style={{ position: 'absolute', bottom: 16, left: 16, right: 16 }}>
-                  <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 16, color: '#EDE6D6', lineHeight: 1.15 }}>{col.title}</div>
+                  <div style={{ fontFamily: font.display, fontWeight: 700, fontSize: 16, color: t.text, lineHeight: 1.15 }}>{col.title}</div>
                 </div>
               </div>
             ))}
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
-            <button onClick={() => router.push('/browse')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 'none', padding: '8px 0', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: '0.1em', color: '#9BA0AC', textTransform: 'uppercase', cursor: 'pointer' }}
-              onMouseEnter={e => { e.currentTarget.style.color = '#2D5FE8'; }}
-              onMouseLeave={e => { e.currentTarget.style.color = '#9BA0AC'; }}>
+            <button onClick={() => router.push('/browse')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 'none', padding: '8px 0', fontFamily: font.body, fontWeight: 600, fontSize: 10, letterSpacing: '0.1em', color: t.muted, textTransform: 'uppercase', cursor: 'pointer' }}
+              onMouseEnter={e => { e.currentTarget.style.color = t.apparatus; }}
+              onMouseLeave={e => { e.currentTarget.style.color = t.muted; }}
+              onFocus={(e) => { e.currentTarget.style.color = t.apparatus; }}
+              onBlur={(e) => { e.currentTarget.style.color = t.muted; }}>
               Browse the full library <ArrowRight size={11} />
             </button>
           </div>
@@ -421,10 +424,10 @@ export default function DashboardPage() {
 
       <footer style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: isMobile ? '24px 24px' : isTablet ? '28px 44px' : '32px 64px', display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 0, justifyContent: 'space-between' }}>
         <Wordmark size={16} style={{ opacity: 0.4 }} />
-        <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300, fontSize: 11, color: 'rgba(237,230,214,0.15)', letterSpacing: '0.06em' }}>Inspire. Entertain. Provoke.</div>
+        <div style={{ fontFamily: font.body, fontWeight: 300, fontSize: 11, color: 'rgba(237,230,214,0.15)', letterSpacing: '0.06em' }}>Inspire. Entertain. Provoke.</div>
         <div style={{ display: 'flex', gap: isMobile ? 16 : 24, flexWrap: 'wrap' }}>
           {['About', 'Press', 'Careers', 'Privacy', 'Terms'].map(item => (
-            <a key={item} href="#" style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 400, fontSize: 10, letterSpacing: '0.06em', color: 'rgba(237,230,214,0.25)', textDecoration: 'none' }}>{item}</a>
+            <a key={item} href="#" style={{ fontFamily: font.body, fontWeight: 400, fontSize: 10, letterSpacing: '0.06em', color: 'rgba(237,230,214,0.25)', textDecoration: 'none' }}>{item}</a>
           ))}
         </div>
       </footer>

@@ -43,6 +43,9 @@ export default function TeamPage() {
   const [addBusy, setAddBusy] = useState<string | null>(null);
   const [activity, setActivity] = useState<AuditEvent[]>([]);
   const [activityLoading, setActivityLoading] = useState(true);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteMsg, setInviteMsg] = useState('');
 
   const load = async () => {
     try {
@@ -142,6 +145,30 @@ export default function TeamPage() {
     }
   };
 
+  const inviteAdmin = async () => {
+    setError('');
+    setInviteMsg('');
+    const email = inviteEmail.trim().toLowerCase();
+    if (!email) { setError('Enter an email to invite'); return; }
+    setInviteBusy(true);
+    try {
+      const res = await fetch('/api/admin/permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'invite_admin', email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Invite failed');
+      setInviteMsg(data.created ? `Invited ${email} as an admin` : `${email} already had an account — promoted to admin`);
+      setInviteEmail('');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Invite failed');
+    } finally {
+      setInviteBusy(false);
+    }
+  };
+
   const loadActivity = async () => {
     setActivityLoading(true);
     try {
@@ -209,6 +236,27 @@ export default function TeamPage() {
             </div>
           )}
           {searching && <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.35)', marginTop: 10 }}>Searching…</div>}
+        </div>
+
+        <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 2, padding: '16px 20px', marginBottom: 24 }}>
+          <div style={{ fontSize: 9, letterSpacing: '0.16em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Invite an admin by email</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && inviteAdmin()}
+              placeholder="admin@example.com"
+              aria-label="Email to invite as an admin"
+              style={{ flex: 1, padding: '10px 12px', background: '#050505', color: '#EDE6D6', border: '1px solid rgba(155,160,172,0.3)', fontSize: 13, outline: 'none', fontFamily: "'Hanken Grotesk', sans-serif" }}
+            />
+            <button onClick={inviteAdmin} disabled={inviteBusy} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 16px', background: '#E8362F', border: '1px solid #E8362F', color: '#050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer' }}>
+              <UserPlus size={14} /> {inviteBusy ? '…' : 'Invite'}
+            </button>
+          </div>
+          <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.35)', marginTop: 8 }}>
+            Creates an account + admin access for someone new; promotes an existing user to super admin.
+          </div>
+          {inviteMsg && <div style={{ marginTop: 10, fontSize: 12, color: '#2D5FE8' }}>{inviteMsg}</div>}
         </div>
 
         {error && (
