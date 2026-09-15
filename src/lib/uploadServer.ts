@@ -105,7 +105,7 @@ export async function requireUploadCaller(request: NextRequest): Promise<UploadC
 
   const ext = sanitizeExt(String(body.filename || ''));
   if (!ext) {
-    return { error: new Response(JSON.stringify({ error: 'Unsupported container. Accepted: MP4, MOV, M4V.' }), { status: 400, headers: { 'Content-Type': 'application/json' } }) };
+    return { error: new Response(JSON.stringify({ error: 'Unsupported container. Accepted: MKV, MOV, MP4.' }), { status: 400, headers: { 'Content-Type': 'application/json' } }) };
   }
   const size = Number(body.size);
   if (!Number.isFinite(size) || size <= 0 || size > MAX_VIDEO_BYTES) {

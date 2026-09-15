@@ -31,5 +31,5 @@ export async function GET(request: NextRequest) {
     if (!error) return supabaseResponse;
   }
 
-  return NextResponse.redirect(new URL('/auth?error=confirm_error', request.url));
+  return NextResponse.redirect(new URL('/login?error=confirm_error', request.url));
 }

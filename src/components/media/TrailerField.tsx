@@ -91,6 +91,6 @@ function seg(active: boolean): React.CSSProperties {
     color: active ? '#EDE6D6' : 'rgba(237,230,214,0.7)',
     padding: '7px 12px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif",
     fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
-    cursor: 'pointer', borderRadius: 2,
+    cursor: 'pointer', borderRadius: 8,
   };
 }

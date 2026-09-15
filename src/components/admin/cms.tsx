@@ -123,7 +123,7 @@ export default function AdminPage() {
       const { createClient } = await import('@/lib/supabase/client');
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push('/auth'); return; }
+      if (!user) { router.push('/login'); return; }
       const { data: profile } = await (supabase.from('profiles') as any).select('super_admin').eq('id', user.id).single();
       const { data: perms } = await (supabase.from('admin_permissions') as any).select('permission_key').eq('user_id', user.id);
       const isSuper = profile?.super_admin === true;
@@ -259,7 +259,7 @@ function PlaceholderTab({ title, desc }: { title: string; desc: string }) {
     <div>
       <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 6 }}>{title}</h2>
       <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)', marginBottom: 24 }}>{desc}</p>
-      <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 2 }}>
+      <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 8 }}>
         <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)' }}>Coming soon</div>
       </div>
     </div>
@@ -332,7 +332,7 @@ function AdminNotifications() {
   if (loading || notifications.length === 0) return null;
 
   return (
-    <section style={{ marginBottom: 24, border: '1px solid rgba(45,95,232,0.34)', background: 'rgba(45,95,232,0.08)', borderRadius: 2, overflow: 'hidden' }}>
+    <section style={{ marginBottom: 24, border: '1px solid rgba(45,95,232,0.34)', background: 'rgba(45,95,232,0.08)', borderRadius: 8, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: '1px solid rgba(45,95,232,0.24)' }}>
         <Inbox size={14} color="#2D5FE8" />
         <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', color: token.text, textTransform: 'uppercase' }}>Admin Notifications</div>
@@ -346,11 +346,11 @@ function AdminNotifications() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
               {notification.type === 'manual_review' && notification.film_id && (
-                <button onClick={() => approveDowngrade(notification)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', background: token.gold, border: 'none', cursor: 'pointer', color: token.bg, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+                <button onClick={() => approveDowngrade(notification)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', background: token.gold, border: 'none', cursor: 'pointer', color: token.bg, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
                   <Check size={12} /> Approve downgrade
                 </button>
               )}
-              <button onClick={() => dismiss(notification.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: 'transparent', border: '1px solid rgba(155,160,172,0.38)', color: token.muted, cursor: 'pointer', fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', borderRadius: 2 }}>
+              <button onClick={() => dismiss(notification.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: 'transparent', border: '1px solid rgba(155,160,172,0.38)', color: token.muted, cursor: 'pointer', fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', borderRadius: 8 }}>
                 <X size={12} /> {notification.type === 'manual_review' ? 'Wait for storage' : 'Dismiss'}
               </button>
             </div>
@@ -428,13 +428,13 @@ function RichTextEditor({ value, onChange, placeholder }: { value: string[]; onC
 
   const btn = (icon: React.ReactNode, onClick: () => void, title: string, active = false) => (
     <button key={title} type="button" onMouseDown={e => e.preventDefault()} onClick={onClick} title={title}
-      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, background: active ? 'rgba(45,95,232,0.55)' : 'transparent', border: 'none', cursor: 'pointer', color: active ? token.text : token.muted, borderRadius: 2 }}>
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, background: active ? 'rgba(45,95,232,0.55)' : 'transparent', border: 'none', cursor: 'pointer', color: active ? token.text : token.muted, borderRadius: 8 }}>
       {icon}
     </button>
   );
 
   return (
-    <div style={{ border: '1px solid rgba(155,160,172,0.3)', borderRadius: 2, overflow: 'hidden', position: 'relative' }}>
+    <div style={{ border: '1px solid rgba(155,160,172,0.3)', borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '6px 8px', background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)', flexWrap: 'wrap' }}>
         {btn(<Bold size={13} />, () => run(() => editor.chain().focus().toggleBold().run()), 'Bold', editor.isActive('bold'))}
         {btn(<Italic size={13} />, () => run(() => editor.chain().focus().toggleItalic().run()), 'Italic', editor.isActive('italic'))}
@@ -504,19 +504,19 @@ function HeroImageUpload({ value, onChange }: { value: string; onChange: (url: s
     <div>
       <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />
       {value ? (
-        <div style={{ position: 'relative', borderRadius: 2, overflow: 'hidden', border: '1px solid rgba(155,160,172,0.3)' }}>
+        <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(155,160,172,0.3)' }}>
           <img src={value} alt="" style={{ width: '100%', maxHeight: 160, objectFit: 'cover', display: 'block' }} />
           <div style={{ position: 'absolute', bottom: 8, right: 8, display: 'flex', gap: 6 }}>
-            <button type="button" onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(17,17,17,0.85)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 2 }}>
+            <button type="button" onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(17,17,17,0.85)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 8 }}>
               <UploadIcon size={11} /> Replace
             </button>
-            <button type="button" onClick={() => onChange('')} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(224,85,85,0.85)', border: 'none', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 2 }}>
+            <button type="button" onClick={() => onChange('')} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(224,85,85,0.85)', border: 'none', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 8 }}>
               <Trash2 size={11} /> Remove
             </button>
           </div>
         </div>
       ) : (
-        <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${error ? 'rgba(224,85,85,0.5)' : 'rgba(155,160,172,0.3)'}`, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', borderRadius: 2 }}>
+        <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${error ? 'rgba(224,85,85,0.5)' : 'rgba(155,160,172,0.3)'}`, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', borderRadius: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12, color: error ? '#f0a5a5' : 'rgba(237,230,214,0.5)', marginBottom: 4 }}>
             <ImageIcon size={14} /> {uploading ? 'Uploading...' : 'Upload hero image'}
           </div>
@@ -558,19 +558,19 @@ function CollectionCoverUpload({ value, onChange }: { value: string; onChange: (
     <div>
       <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />
       {value ? (
-        <div style={{ position: 'relative', borderRadius: 2, overflow: 'hidden', border: '1px solid rgba(155,160,172,0.3)', aspectRatio: '2 / 3', maxWidth: 200, background: token.bg }}>
+        <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(155,160,172,0.3)', aspectRatio: '2 / 3', maxWidth: 200, background: token.bg }}>
           <img src={value} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           <div style={{ position: 'absolute', bottom: 8, right: 8, display: 'flex', gap: 6 }}>
-            <button type="button" onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(17,17,17,0.85)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 2 }}>
+            <button type="button" onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(17,17,17,0.85)', border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 8 }}>
               <UploadIcon size={11} /> Replace
             </button>
-            <button type="button" onClick={() => onChange('')} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(224,85,85,0.85)', border: 'none', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 2 }}>
+            <button type="button" onClick={() => onChange('')} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 10px', background: 'rgba(224,85,85,0.85)', border: 'none', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 600, fontFamily: font.body, borderRadius: 8 }}>
               <Trash2 size={11} /> Remove
             </button>
           </div>
         </div>
       ) : (
-        <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${error ? 'rgba(224,85,85,0.5)' : 'rgba(155,160,172,0.3)'}`, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', borderRadius: 2 }}>
+        <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${error ? 'rgba(224,85,85,0.5)' : 'rgba(155,160,172,0.3)'}`, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', borderRadius: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12, color: error ? '#f0a5a5' : 'rgba(237,230,214,0.5)', marginBottom: 4 }}>
             <ImageIcon size={14} /> {uploading ? 'Uploading...' : 'Upload collection cover'}
           </div>
@@ -675,11 +675,11 @@ export function FirstDraftTab() {
           <div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Title</label>
-              <input value={editing.title} onChange={e => setEditing({ ...editing, title: e.target.value })} style={{ width: '100%', padding: '10px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 16, fontWeight: 700, fontFamily: font.display,  borderRadius: 2 }} />
+              <input value={editing.title} onChange={e => setEditing({ ...editing, title: e.target.value })} style={{ width: '100%', padding: '10px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 16, fontWeight: 700, fontFamily: font.display,  borderRadius: 8 }} />
             </div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Subtitle</label>
-              <input value={editing.subtitle || ''} onChange={e => setEditing({ ...editing, subtitle: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 2 }} />
+              <input value={editing.subtitle || ''} onChange={e => setEditing({ ...editing, subtitle: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 8 }} />
             </div>
             <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
@@ -692,17 +692,17 @@ export function FirstDraftTab() {
           <div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Type</label>
-              <select value={editing.type} onChange={e => setEditing({ ...editing, type: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }}>
+              <select value={editing.type} onChange={e => setEditing({ ...editing, type: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }}>
                 {ARTICLE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Author</label>
-              <input value={editing.author || ''} onChange={e => setEditing({ ...editing, author: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }} />
+              <input value={editing.author || ''} onChange={e => setEditing({ ...editing, author: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }} />
             </div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Issue #</label>
-              <input type="number" value={editing.issue || 1} onChange={e => setEditing({ ...editing, issue: parseInt(e.target.value) || 1 })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }} />
+              <input type="number" value={editing.issue || 1} onChange={e => setEditing({ ...editing, issue: parseInt(e.target.value) || 1 })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }} />
             </div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Hero Image</label>
@@ -719,10 +719,10 @@ export function FirstDraftTab() {
               <Checkbox checked={editing.published || false} onChange={v => setEditing({ ...editing, published: v })} /> Published
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button onClick={save} disabled={!editing.title.trim() || saving} style={{ flex: 1, padding: '10px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+              <button onClick={save} disabled={!editing.title.trim() || saving} style={{ flex: 1, padding: '10px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
                 {saving ? 'Saving...' : 'Save Article'}
               </button>
-              <button onClick={() => setEditing(null)} style={{ padding: '10px 18px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(237,230,214,0.5)', fontSize: 11, fontFamily: font.body, borderRadius: 2 }}>Cancel</button>
+              <button onClick={() => setEditing(null)} style={{ padding: '10px 18px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(237,230,214,0.5)', fontSize: 11, fontFamily: font.body, borderRadius: 8 }}>Cancel</button>
             </div>
           </div>
         </div>
@@ -738,7 +738,7 @@ export function FirstDraftTab() {
         <div style={{ maxWidth: 600 }}>
           <div style={{ marginBottom: 16 }}>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Title</label>
-            <input value={editingIssue.title} onChange={e => setEditingIssue({ ...editingIssue, title: e.target.value })} style={{ width: '100%', padding: '10px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 16, fontWeight: 700, fontFamily: font.display,  borderRadius: 2 }} />
+            <input value={editingIssue.title} onChange={e => setEditingIssue({ ...editingIssue, title: e.target.value })} style={{ width: '100%', padding: '10px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 16, fontWeight: 700, fontFamily: font.display,  borderRadius: 8 }} />
           </div>
           <div style={{ marginBottom: 16 }}>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Body</label>
@@ -749,10 +749,10 @@ export function FirstDraftTab() {
             <HeroImageUpload value={editingIssue.hero_image || ''} onChange={url => setEditingIssue({ ...editingIssue, hero_image: url })} />
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
-            <button onClick={saveIssue} disabled={!editingIssue.title.trim() || issueSaving} style={{ padding: '10px 24px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+            <button onClick={saveIssue} disabled={!editingIssue.title.trim() || issueSaving} style={{ padding: '10px 24px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
               {issueSaving ? 'Saving...' : 'Save Issue'}
             </button>
-            <button onClick={() => setEditingIssue(null)} style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(237,230,214,0.5)', fontSize: 11, fontFamily: font.body, borderRadius: 2 }}>Cancel</button>
+            <button onClick={() => setEditingIssue(null)} style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(237,230,214,0.5)', fontSize: 11, fontFamily: font.body, borderRadius: 8 }}>Cancel</button>
           </div>
         </div>
       </div>
@@ -767,13 +767,13 @@ export function FirstDraftTab() {
           <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)', margin: 0 }}>{articles.length} articles · {issues.length} issues · {subscribers.length} subscribers</p>
         </div>
         <button onClick={() => setEditing(NEW_ARTICLE)}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
           <Plus size={14} /> New Article
         </button>
       </div>
 
       {errorMsg && (
-        <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(224,85,85,0.12)', border: '1px solid rgba(224,85,85,0.4)', color: '#f0a5a5', fontSize: 12, borderRadius: 2 }}>{errorMsg}</div>
+        <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(224,85,85,0.12)', border: '1px solid rgba(224,85,85,0.4)', color: '#f0a5a5', fontSize: 12, borderRadius: 8 }}>{errorMsg}</div>
       )}
 
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(155,160,172,0.3)', marginBottom: 24 }}>
@@ -785,23 +785,23 @@ export function FirstDraftTab() {
         <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)' }}>Loading...</div>
       ) : section === 'articles' ? (
         articles.length === 0 ? (
-          <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 2 }}>
+          <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 8 }}>
             <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)', marginBottom: 12 }}>No articles yet</div>
             <button onClick={() => setEditing(NEW_ARTICLE)}
-              style={{ padding: '8px 18px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+              style={{ padding: '8px 18px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
               Write your first article
             </button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {articles.map(article => (
-              <div key={article.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, cursor: 'pointer' }}
+              <div key={article.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, cursor: 'pointer' }}
                 onClick={() => setEditing(article)}>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{article.title}</div>
                   <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{article.type} · Issue {article.issue} · {article.author}</div>
                 </div>
-                <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', fontFamily: font.mono, background: article.published ? 'rgba(45,95,232,0.15)' : 'rgba(237,230,214,0.08)', color: article.published ? token.apparatus : 'rgba(237,230,214,0.4)', borderRadius: 2 }}>{article.published ? 'Published' : 'Draft'}</span>
+                <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', fontFamily: font.mono, background: article.published ? 'rgba(45,95,232,0.15)' : 'rgba(237,230,214,0.08)', color: article.published ? token.apparatus : 'rgba(237,230,214,0.4)', borderRadius: 8 }}>{article.published ? 'Published' : 'Draft'}</span>
                 {article.featured && <Star size={13} color="#E8362F" />}
                 <span onClick={e => { e.stopPropagation(); if (confirm('Delete this article?')) deleteArticle(article.id); }} style={{ cursor: 'pointer', color: 'rgba(155,160,172,0.5)' }}><Trash2 size={13} /></span>
               </div>
@@ -813,13 +813,13 @@ export function FirstDraftTab() {
           <div>
             <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Subscribers</div>
             {subscribers.length === 0 ? (
-              <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '40px', textAlign: 'center', borderRadius: 2 }}>
+              <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '40px', textAlign: 'center', borderRadius: 8 }}>
                 <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.2)' }}>No subscribers yet</div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {subscribers.map(sub => (
-                  <div key={sub.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                  <div key={sub.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                     <Mail size={12} color="rgba(155,160,172,0.45)" />
                     <span style={{ fontSize: 12, flex: 1 }}>{sub.email}</span>
                     <span style={{ fontSize: 9, color: 'rgba(237,230,214,0.3)' }}>{new Date(sub.subscribed_at).toLocaleDateString()}</span>
@@ -836,21 +836,21 @@ export function FirstDraftTab() {
               </button>
             </div>
             {issues.length === 0 ? (
-              <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '40px', textAlign: 'center', borderRadius: 2 }}>
+              <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '40px', textAlign: 'center', borderRadius: 8 }}>
                 <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.2)', marginBottom: 8 }}>No issues yet</div>
-                <button onClick={() => setEditingIssue(NEW_ISSUE)} style={{ padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+                <button onClick={() => setEditingIssue(NEW_ISSUE)} style={{ padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
                   Create your first issue
                 </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {issues.map(issue => (
-                  <div key={issue.id} onClick={() => setEditingIssue(issue)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, cursor: 'pointer' }}>
+                  <div key={issue.id} onClick={() => setEditingIssue(issue)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, cursor: 'pointer' }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 12, fontWeight: 600 }}>{issue.title}</div>
                       <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{new Date(issue.created_at).toLocaleDateString()} · {issue.sent_at ? 'Sent' : 'Draft'}</div>
                     </div>
-                    {issue.sent_at ? <Send size={12} color="#E8362F" /> : <span style={{ fontSize: 9, padding: '2px 6px', background: 'rgba(237,230,214,0.08)', color: 'rgba(237,230,214,0.4)', borderRadius: 2 }}>Draft</span>}
+                    {issue.sent_at ? <Send size={12} color="#E8362F" /> : <span style={{ fontSize: 9, padding: '2px 6px', background: 'rgba(237,230,214,0.08)', color: 'rgba(237,230,214,0.4)', borderRadius: 8 }}>Draft</span>}
                   </div>
                 ))}
               </div>
@@ -912,13 +912,13 @@ export function FilmsTab({ onUpload }: { onUpload?: () => void } = {}) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {onUpload && (
-            <button onClick={onUpload} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2, flexShrink: 0 }}>
+            <button onClick={onUpload} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8, flexShrink: 0 }}>
               <UploadIcon size={14} /> Upload film
             </button>
           )}
           <div style={{ position: 'relative', width: 280 }}>
             <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: token.muted }} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search films..." style={{ width: '100%', padding: '9px 12px 9px 34px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search films..." style={{ width: '100%', padding: '9px 12px 9px 34px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }} />
           </div>
         </div>
       </div>
@@ -928,8 +928,8 @@ export function FilmsTab({ onUpload }: { onUpload?: () => void } = {}) {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {filtered.map(film => (
-            <div key={film.id} onClick={() => setEditing(film)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, cursor: 'pointer' }}>
-              <div style={{ width: 36, height: 36, overflow: 'hidden', borderRadius: 2, flexShrink: 0 }}>
+            <div key={film.id} onClick={() => setEditing(film)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, cursor: 'pointer' }}>
+              <div style={{ width: 36, height: 36, overflow: 'hidden', borderRadius: 8, flexShrink: 0 }}>
                 <img src={film.portrait} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div style={{ flex: 1 }}>
@@ -937,8 +937,8 @@ export function FilmsTab({ onUpload }: { onUpload?: () => void } = {}) {
                 <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{film.year} · {film.director} · {film.genres?.[0] || ''}</div>
               </div>
               {film.arthouse && <Star size={12} color="#E8362F" />}
-              <span style={{ fontSize: 9, padding: '2px 8px', background: 'rgba(255,255,255,0.06)', color: 'rgba(237,230,214,0.4)', borderRadius: 2 }}>{film.status || 'draft'}</span>
-              <button onClick={e => handleDelete(e, film.id, film.title)} title={`Delete ${film.title}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(232,54,47,0.34)', color: token.accent, cursor: 'pointer', borderRadius: 2 }}>
+              <span style={{ fontSize: 9, padding: '2px 8px', background: 'rgba(255,255,255,0.06)', color: 'rgba(237,230,214,0.4)', borderRadius: 8 }}>{film.status || 'draft'}</span>
+              <button onClick={e => handleDelete(e, film.id, film.title)} title={`Delete ${film.title}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(232,54,47,0.34)', color: token.accent, cursor: 'pointer', borderRadius: 8 }}>
                 <Trash2 size={13} />
               </button>
             </div>
@@ -1015,23 +1015,23 @@ export function CreatorsTab() {
 
       {tab === 'pending' ? (
         pending.length === 0 ? (
-          <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 2 }}>
+          <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 8 }}>
             <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)' }}>No pending applications</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {pending.map(app => (
-              <div key={app.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+              <div key={app.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>{app.name || 'Unknown'}</div>
                     <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{app.email} · {new Date(app.created_at).toLocaleDateString()}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={() => handleDecision(app.id, 'approved')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.accent, borderRadius: 2 }}>
+                    <button onClick={() => handleDecision(app.id, 'approved')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.accent, borderRadius: 8 }}>
                       <Check size={12} /> Approve
                     </button>
-                    <button onClick={() => handleDecision(app.id, 'rejected')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#e05555', borderRadius: 2 }}>
+                    <button onClick={() => handleDecision(app.id, 'rejected')} disabled={processing === app.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#e05555', borderRadius: 8 }}>
                       <X size={12} /> Reject
                     </button>
                   </div>
@@ -1049,10 +1049,10 @@ export function CreatorsTab() {
               <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 8, fontWeight: 600 }}>Reviewed Applications</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {reviewed.slice(0, 20).map(app => (
-                  <div key={app.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                  <div key={app.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                     <span style={{ flex: 1, fontSize: 12 }}>{app.name || 'Unknown'}</span>
                     <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{app.email}</span>
-                    <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', background: app.status === 'approved' ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.08)', color: app.status === 'approved' ? token.accent : '#e05555', borderRadius: 2 }}>{app.status}</span>
+                    <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', background: app.status === 'approved' ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.08)', color: app.status === 'approved' ? token.accent : '#e05555', borderRadius: 8 }}>{app.status}</span>
                   </div>
                 ))}
               </div>
@@ -1062,10 +1062,10 @@ export function CreatorsTab() {
             <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 8, fontWeight: 600 }}>Active Creators ({profiles.length})</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {profiles.map(p => (
-                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                   <span style={{ flex: 1, fontSize: 12 }}>{p.display_name || 'Unknown'}</span>
                   <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{p.email}</span>
-                  <span style={{ padding: '2px 8px', fontSize: 9, background: 'rgba(155,160,172,0.15)', color: token.muted, borderRadius: 2 }}>Creator</span>
+                  <span style={{ padding: '2px 8px', fontSize: 9, background: 'rgba(155,160,172,0.15)', color: token.muted, borderRadius: 8 }}>Creator</span>
                 </div>
               ))}
               {profiles.length === 0 && <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.2)', textAlign: 'center', padding: 20 }}>No creators yet</div>}
@@ -1194,7 +1194,7 @@ export function SubmissionsTab() {
 
       {tab === 'pending' ? (
         pending.length === 0 ? (
-          <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 2 }}>
+          <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 8 }}>
             <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)' }}>No pending submissions</div>
           </div>
         ) : (
@@ -1202,10 +1202,10 @@ export function SubmissionsTab() {
             {pending.map(row => {
               const hasMedia = !!(row.films?.video_url);
               return (
-                <div key={row.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                <div key={row.id} style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div style={{ width: 36, height: 36, overflow: 'hidden', borderRadius: 2, flexShrink: 0 }}>
+                      <div style={{ width: 36, height: 36, overflow: 'hidden', borderRadius: 8, flexShrink: 0 }}>
                         <img src={row.films?.poster_url || '/assets/images/portraits/placeholder.webp'} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
                       <div>
@@ -1214,26 +1214,26 @@ export function SubmissionsTab() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', background: hasMedia ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.08)', color: hasMedia ? token.accent : '#e05555', borderRadius: 2 }}>{hasMedia ? 'Media ready' : 'No media'}</span>
-                      <button onClick={() => setReviewing(row)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.text, borderRadius: 2 }}>
+                      <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', background: hasMedia ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.08)', color: hasMedia ? token.accent : '#e05555', borderRadius: 8 }}>{hasMedia ? 'Media ready' : 'No media'}</span>
+                      <button onClick={() => setReviewing(row)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.text, borderRadius: 8 }}>
                         <Eye size={12} /> Review
                       </button>
-                      <button onClick={() => approve(row.id, row.film_id)} disabled={processing === row.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.accent, borderRadius: 2 }}>
+                      <button onClick={() => approve(row.id, row.film_id)} disabled={processing === row.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.accent, borderRadius: 8 }}>
                         <Check size={12} /> Approve
                       </button>
-                      <button onClick={() => { setRejecting(rejecting === row.id ? null : row.id); setRejectForm({ reason: '', notes: '', requiredChanges: '' }); }} disabled={processing === row.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#e05555', borderRadius: 2 }}>
+                      <button onClick={() => { setRejecting(rejecting === row.id ? null : row.id); setRejectForm({ reason: '', notes: '', requiredChanges: '' }); }} disabled={processing === row.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: '#e05555', borderRadius: 8 }}>
                         <X size={12} /> Reject
                       </button>
                     </div>
                   </div>
                   {rejecting === row.id && (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10, padding: 12, background: 'rgba(224,85,85,0.04)', border: '1px solid rgba(224,85,85,0.15)', borderRadius: 2 }}>
-                      <input value={rejectForm.reason} onChange={e => setRejectForm({ ...rejectForm, reason: e.target.value })} placeholder="Rejection reason" style={{ gridColumn: '1 / -1', padding: '8px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 11, fontFamily: font.body,  borderRadius: 2 }} />
-                      <textarea value={rejectForm.notes} onChange={e => setRejectForm({ ...rejectForm, notes: e.target.value })} placeholder="Notes to the creator" rows={3} style={{ gridColumn: '1 / -1', padding: '8px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 11, fontFamily: font.body,  borderRadius: 2, resize: 'vertical' }} />
-                      <input value={rejectForm.requiredChanges} onChange={e => setRejectForm({ ...rejectForm, requiredChanges: e.target.value })} placeholder="Required changes (comma-separated)" style={{ gridColumn: '1 / -1', padding: '8px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 11, fontFamily: font.body,  borderRadius: 2 }} />
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10, padding: 12, background: 'rgba(224,85,85,0.04)', border: '1px solid rgba(224,85,85,0.15)', borderRadius: 8 }}>
+                      <input value={rejectForm.reason} onChange={e => setRejectForm({ ...rejectForm, reason: e.target.value })} placeholder="Rejection reason" style={{ gridColumn: '1 / -1', padding: '8px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 11, fontFamily: font.body,  borderRadius: 8 }} />
+                      <textarea value={rejectForm.notes} onChange={e => setRejectForm({ ...rejectForm, notes: e.target.value })} placeholder="Notes to the creator" rows={3} style={{ gridColumn: '1 / -1', padding: '8px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 11, fontFamily: font.body,  borderRadius: 8, resize: 'vertical' }} />
+                      <input value={rejectForm.requiredChanges} onChange={e => setRejectForm({ ...rejectForm, requiredChanges: e.target.value })} placeholder="Required changes (comma-separated)" style={{ gridColumn: '1 / -1', padding: '8px 10px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 11, fontFamily: font.body,  borderRadius: 8 }} />
                       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                        <button onClick={() => setRejecting(null)} style={{ padding: '6px 14px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.6)', borderRadius: 2 }}>Cancel</button>
-                        <button onClick={() => submitReject(row.id, row.film_id)} disabled={processing === row.id} style={{ padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.bg, borderRadius: 2 }}>Reject Film</button>
+                        <button onClick={() => setRejecting(null)} style={{ padding: '6px 14px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: 'rgba(237,230,214,0.6)', borderRadius: 8 }}>Cancel</button>
+                        <button onClick={() => submitReject(row.id, row.film_id)} disabled={processing === row.id} style={{ padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.bg, borderRadius: 8 }}>Reject Film</button>
                       </div>
                     </div>
                   )}
@@ -1245,19 +1245,19 @@ export function SubmissionsTab() {
       ) : (
         <div>
           {reviewed.length === 0 ? (
-            <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 2 }}>
+            <div style={{ border: '1px dashed rgba(155,160,172,0.3)', padding: '60px 40px', textAlign: 'center', borderRadius: 8 }}>
               <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)' }}>No reviewed submissions yet</div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {reviewed.map(row => (
-                <div key={row.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                <div key={row.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                   <span style={{ flex: 1, fontSize: 12 }}>{row.films?.title || `Film #${row.film_id}`}</span>
                   <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.3)' }}>{row.submitter?.display_name || 'Unknown'} · {row.reviewed_at ? new Date(row.reviewed_at).toLocaleDateString() : ''}</span>
-                  <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', background: row.status === 'approved' ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.08)', color: row.status === 'approved' ? token.accent : '#e05555', borderRadius: 2 }}>{row.status}</span>
-                  <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', background: 'rgba(255,255,255,0.06)', color: 'rgba(237,230,214,0.4)', borderRadius: 2 }}>{row.films?.status || '—'}</span>
+                  <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', background: row.status === 'approved' ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.08)', color: row.status === 'approved' ? token.accent : '#e05555', borderRadius: 8 }}>{row.status}</span>
+                  <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', background: 'rgba(255,255,255,0.06)', color: 'rgba(237,230,214,0.4)', borderRadius: 8 }}>{row.films?.status || '—'}</span>
                   {row.status === 'approved' && row.films?.status === 'approved' && (
-                    <button onClick={() => publish(row.id, row.film_id)} disabled={processing === row.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.bg, borderRadius: 2 }}>
+                    <button onClick={() => publish(row.id, row.film_id)} disabled={processing === row.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.bg, borderRadius: 8 }}>
                       <Check size={12} /> Publish
                     </button>
                   )}
@@ -1286,9 +1286,9 @@ export function UploadFilmTab({ films }: { films: FilmType[] }) {
           <div style={{ fontSize: 11, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>Previously Published</div>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
             {originals.map(film => (
-              <div key={film.id} style={{ background: token.surface, border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, padding: '16px' }}>
+              <div key={film.id} style={{ background: token.surface, border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: '16px' }}>
                 <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-                  <div style={{ width: 48, height: 64, overflow: 'hidden', borderRadius: 2, flexShrink: 0 }}>
+                  <div style={{ width: 48, height: 64, overflow: 'hidden', borderRadius: 8, flexShrink: 0 }}>
                     <img src={film.portrait} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
                   <div style={{ flex: 1 }}>
@@ -1315,13 +1315,13 @@ function FilmSearchInput({ films, value, onChange, placeholder }: { films: FilmT
 
   return (
     <div style={{ position: 'relative' }}>
-      <div onClick={() => setOpen(!open)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', borderRadius: 2, fontSize: 13, color: selected ? token.text : 'rgba(237,230,214,0.3)' }}>
+      <div onClick={() => setOpen(!open)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', cursor: 'pointer', borderRadius: 8, fontSize: 13, color: selected ? token.text : 'rgba(237,230,214,0.3)' }}>
         {selected ? <><Film size={13} color="#E8362F" /> {selected.title} <span style={{ color: token.muted, fontSize: 11 }}>({selected.year})</span></> : <span>{placeholder || 'Select film...'}</span>}
       </div>
       {open && (
-        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, marginTop: 4, background: token.surface, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, maxHeight: 280, overflow: 'auto' }}>
+        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, marginTop: 4, background: token.surface, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, maxHeight: 280, overflow: 'auto' }}>
           <div style={{ padding: '8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search..." style={{ width: '100%', padding: '6px 10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }} />
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search..." style={{ width: '100%', padding: '6px 10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }} />
           </div>
           {filtered.map(f => (
             <div key={f.id} onClick={() => { onChange(f.id); setOpen(false); setQ(''); }} style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', gap: 8, background: f.id === value ? 'rgba(45,95,232,0.12)' : 'transparent', color: f.id === value ? token.text : 'rgba(237,230,214,0.7)' }}>
@@ -1350,9 +1350,9 @@ interface SectionDraft {
   sort_order: number;
 }
 
-const sectionInput: React.CSSProperties = { width: '100%', maxWidth: 480, padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 2, boxSizing: 'border-box' };
+const sectionInput: React.CSSProperties = { width: '100%', maxWidth: 480, padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 8, boxSizing: 'border-box' };
 const sectionTextarea: React.CSSProperties = { ...sectionInput, resize: 'vertical', lineHeight: 1.5, maxWidth: 480 };
-const miniInput: React.CSSProperties = { flex: 1, padding: '7px 10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 };
+const miniInput: React.CSSProperties = { flex: 1, padding: '7px 10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 };
 
 function FilmPicker({ label, ids, onIds, films }: { label: string; ids: number[]; onIds: (ids: number[]) => void; films: FilmType[] }) {
   return (
@@ -1362,7 +1362,7 @@ function FilmPicker({ label, ids, onIds, films }: { label: string; ids: number[]
         {ids.map(id => {
           const f = films.find(x => x.id === id);
           return (
-            <span key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.35)', padding: '4px 8px', fontSize: 11, color: token.text, fontFamily: font.body, borderRadius: 2 }}>
+            <span key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(155,160,172,0.15)', border: '1px solid rgba(155,160,172,0.35)', padding: '4px 8px', fontSize: 11, color: token.text, fontFamily: font.body, borderRadius: 8 }}>
               {f?.title || `Film #${id}`}
               <button onClick={() => onIds(ids.filter(x => x !== id))} title="Remove" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(237,230,214,0.4)', padding: 0, display: 'inline-flex' }}><X size={11} /></button>
             </span>
@@ -1384,10 +1384,10 @@ function ThemesEditor({ section, onChange, films }: { section: SectionDraft; onC
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.45)', fontFamily: font.body }}>Themes (tabs)</span>
-        <button onClick={() => setThemes([...themes, { title: '', description: '', film_ids: [] }])} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: '1px dashed rgba(255,255,255,0.2)', color: 'rgba(237,230,214,0.6)', padding: '5px 10px', fontSize: 11, cursor: 'pointer', fontFamily: font.body, borderRadius: 2 }}><Plus size={11} /> Add theme</button>
+        <button onClick={() => setThemes([...themes, { title: '', description: '', film_ids: [] }])} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: '1px dashed rgba(255,255,255,0.2)', color: 'rgba(237,230,214,0.6)', padding: '5px 10px', fontSize: 11, cursor: 'pointer', fontFamily: font.body, borderRadius: 8 }}><Plus size={11} /> Add theme</button>
       </div>
       {themes.map((t: any, i: number) => (
-        <div key={i} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, padding: 12, marginBottom: 10 }}>
+        <div key={i} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: 12, marginBottom: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <input value={t.title || ''} onChange={e => setThemes(themes.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} placeholder="Theme title" style={miniInput} />
             <button onClick={() => setThemes(themes.filter((_, j) => j !== i))} title="Remove theme" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(237,230,214,0.4)', display: 'inline-flex' }}><Trash2 size={13} /></button>
@@ -1502,10 +1502,10 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
           <div style={{ fontSize: 18, fontFamily: font.display, fontWeight: 800, color: token.text }}>Homepage Sections</div>
           <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.4)', fontFamily: font.body, marginTop: 2 }}>Editorial rails rendered on /dashboard, ordered by sort order</div>
         </div>
-        <button onClick={addRow} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px dashed rgba(237,230,214,0.3)', color: token.text, padding: '9px 18px', fontFamily: font.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        <button onClick={addRow} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px dashed rgba(237,230,214,0.3)', color: token.text, padding: '9px 18px', fontFamily: font.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 8, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
           <Plus size={13} /> Add Row
         </button>
-        <button onClick={save} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: token.accent, color: token.bg, border: 'none', padding: '9px 18px', fontFamily: font.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        <button onClick={save} disabled={saving || loading} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: token.accent, color: token.bg, border: 'none', padding: '9px 18px', fontFamily: font.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 8, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
           <Save size={13} /> {saving ? 'Saving…' : saved ? 'Saved' : 'Save All'}
         </button>
       </div>
@@ -1516,7 +1516,7 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
         </div>
       ) : (
         sections.map(s => (
-          <div key={s.key} style={{ background: token.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 2, padding: 18, marginBottom: 16 }}>
+          <div key={s.key} style={{ background: token.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, padding: 18, marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 220 }}>
                 <div style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: token.accent, fontWeight: 700, fontFamily: font.body, marginBottom: 6 }}>{s.section_type === 'director' ? 'Filmmaker Spotlight' : s.section_type} · {s.source === 'algorithm' ? 'ALGORITHM' : 'CURATED'}</div>
@@ -1533,14 +1533,14 @@ export function HomepageTab({ films }: { films: FilmType[] }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 {s.section_type !== 'director' && (
                   <div style={{ display: 'flex', gap: 4 }}>
-                    <button onClick={() => patch(s.key, x => ({ ...x, source: 'curated' }))} style={{ padding: '5px 10px', background: s.source === 'curated' ? token.accent : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, cursor: 'pointer', color: s.source === 'curated' ? token.bg : 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 700, fontFamily: font.body }}>Curated</button>
-                    <button onClick={() => patch(s.key, x => ({ ...x, source: 'algorithm' }))} style={{ padding: '5px 10px', background: s.source === 'algorithm' ? token.accent : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 2, cursor: 'pointer', color: s.source === 'algorithm' ? token.bg : 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 700, fontFamily: font.body }}>Algorithm</button>
+                    <button onClick={() => patch(s.key, x => ({ ...x, source: 'curated' }))} style={{ padding: '5px 10px', background: s.source === 'curated' ? token.accent : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, cursor: 'pointer', color: s.source === 'curated' ? token.bg : 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 700, fontFamily: font.body }}>Curated</button>
+                    <button onClick={() => patch(s.key, x => ({ ...x, source: 'algorithm' }))} style={{ padding: '5px 10px', background: s.source === 'algorithm' ? token.accent : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, cursor: 'pointer', color: s.source === 'algorithm' ? token.bg : 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 700, fontFamily: font.body }}>Algorithm</button>
                   </div>
                 )}
                 <span style={{ fontSize: 11, color: s.enabled ? token.accent : 'rgba(237,230,214,0.3)', fontWeight: 700, fontFamily: font.body }}>{s.enabled ? 'LIVE' : 'HIDDEN'}</span>
                 <Switch on={s.enabled} onChange={() => patch(s.key, x => ({ ...x, enabled: !x.enabled }))} />
                 {s.section_type !== 'director' && (
-                  <button onClick={() => removeSection(s.key)} title="Delete row" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
+                  <button onClick={() => removeSection(s.key)} title="Delete row" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 8, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
                 )}
               </div>
             </div>
@@ -1718,7 +1718,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
     const selectedFilm = films.find(f => f.id === slide.film_id);
     const companionFilms = slide.companion_film_ids.map(id => films.find(f => f.id === id)).filter(Boolean) as FilmType[];
     return (
-      <div style={{ background: token.surface, border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, padding: '20px' }}>
+      <div style={{ background: token.surface, border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ width: 24, height: 24, borderRadius: '50%', background: 'rgba(155,160,172,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: token.accent }}>{idx + 1}</span>
@@ -1732,11 +1732,11 @@ export function HeroTab({ films }: { films: FilmType[] }) {
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <div>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Label</label>
-            <input value={slide.label} onChange={e => updateSlide(idx, { label: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 2 }} />
+            <input value={slide.label} onChange={e => updateSlide(idx, { label: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 8 }} />
           </div>
           <div>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Subtitle (optional)</label>
-            <input value={slide.subtitle || ''} onChange={e => updateSlide(idx, { subtitle: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 2 }} />
+            <input value={slide.subtitle || ''} onChange={e => updateSlide(idx, { subtitle: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 8 }} />
           </div>
         </div>
 
@@ -1746,8 +1746,8 @@ export function HeroTab({ films }: { films: FilmType[] }) {
             <FilmSearchInput films={films} value={slide.film_id} onChange={id => updateSlide(idx, { film_id: id })} />
           </div>
           {selectedFilm && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, padding: '8px 12px', background: 'rgba(155,160,172,0.06)', borderRadius: 2 }}>
-              <div style={{ width: 36, height: 36, overflow: 'hidden', borderRadius: 2, flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, padding: '8px 12px', background: 'rgba(155,160,172,0.06)', borderRadius: 8 }}>
+              <div style={{ width: 36, height: 36, overflow: 'hidden', borderRadius: 8, flexShrink: 0 }}>
                 <img src={selectedFilm.portrait} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div>
@@ -1760,7 +1760,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
 
         <div style={{ marginBottom: 16 }}>
           <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Note type</label>
-          <select value={slide.note_mode} onChange={e => updateSlide(idx, { note_mode: e.target.value as HeroSlide['note_mode'] })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }}>
+          <select value={slide.note_mode} onChange={e => updateSlide(idx, { note_mode: e.target.value as HeroSlide['note_mode'] })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }}>
             <option value="curator">Curator&rsquo;s note</option>
             <option value="essay">Essay excerpt</option>
             <option value="tagline">Tagline</option>
@@ -1768,7 +1768,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
         </div>
 
         {slide.note_mode === 'tagline' ? (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(155,160,172,0.06)', borderRadius: 2, fontSize: 12, color: 'rgba(237,230,214,0.5)', lineHeight: 1.5 }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(155,160,172,0.06)', borderRadius: 8, fontSize: 12, color: 'rgba(237,230,214,0.5)', lineHeight: 1.5 }}>
             {selectedFilm?.tagline ? <>Uses the film&rsquo;s tagline: <span style={{ fontStyle: 'italic', color: 'rgba(237,230,214,0.75)' }}>&ldquo;{selectedFilm.tagline}&rdquo;</span></> : 'Tagline mode shows the selected film\u2019s own tagline. Pick a film to preview it.'}
           </div>
         ) : (
@@ -1777,17 +1777,17 @@ export function HeroTab({ films }: { films: FilmType[] }) {
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>
                 {slide.note_mode === 'essay' ? 'Essay excerpt' : 'Curator note'}
               </label>
-              <textarea rows={3} value={slide.curator_note || ''} onChange={e => updateSlide(idx, { curator_note: e.target.value })} placeholder={slide.note_mode === 'essay' ? 'Paste the essay excerpt here...' : "Write a curator note for this week's selection..."} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2, resize: 'vertical' }} />
+              <textarea rows={3} value={slide.curator_note || ''} onChange={e => updateSlide(idx, { curator_note: e.target.value })} placeholder={slide.note_mode === 'essay' ? 'Paste the essay excerpt here...' : "Write a curator note for this week's selection..."} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8, resize: 'vertical' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
                 <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Byline</label>
-                <input value={slide.note_author || ''} onChange={e => updateSlide(idx, { note_author: e.target.value })} placeholder="Arthouse Editorial" style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }} />
+                <input value={slide.note_author || ''} onChange={e => updateSlide(idx, { note_author: e.target.value })} placeholder="Arthouse Editorial" style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }} />
               </div>
               {slide.note_mode === 'essay' && (
                 <div>
                   <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Read essay</label>
-                  <select value={slide.essay_article_id || ''} onChange={e => updateSlide(idx, { essay_article_id: e.target.value ? parseInt(e.target.value, 10) : null })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }}>
+                  <select value={slide.essay_article_id || ''} onChange={e => updateSlide(idx, { essay_article_id: e.target.value ? parseInt(e.target.value, 10) : null })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }}>
                     <option value="">Select article...</option>
                     {articles.map(a => (
                       <option key={a.id} value={a.id}>{a.type ? `${a.type} — ` : ''}{a.title}</option>
@@ -1803,7 +1803,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
           <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Companion Films (shown alongside this week's pick)</label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
             {companionFilms.map(f => (
-              <span key={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'rgba(155,160,172,0.12)', borderRadius: 2, fontSize: 11, color: token.muted }}>
+              <span key={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'rgba(155,160,172,0.12)', borderRadius: 8, fontSize: 11, color: token.muted }}>
                 {f.title}
                 <span onClick={e => { e.stopPropagation(); updateSlide(idx, { companion_film_ids: slide.companion_film_ids.filter(id => id !== f.id) }); }} style={{ cursor: 'pointer', color: '#e05555' }}><X size={11} /></span>
               </span>
@@ -1818,14 +1818,14 @@ export function HeroTab({ films }: { films: FilmType[] }) {
           <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Tags</label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
             {slide.tags.map((tag, ti) => (
-              <span key={ti} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'rgba(255,255,255,0.06)', borderRadius: 2, fontSize: 11, color: token.muted }}>
+              <span key={ti} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'rgba(255,255,255,0.06)', borderRadius: 8, fontSize: 11, color: token.muted }}>
                 {tag}
                 <span onClick={e => { e.stopPropagation(); updateSlide(idx, { tags: slide.tags.filter((_, i) => i !== ti) }); }} style={{ cursor: 'pointer', color: '#e05555' }}><X size={11} /></span>
               </span>
             ))}
           </div>
           <div onClick={e => e.stopPropagation()}>
-            <input placeholder="Type a tag and press Enter" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const val = (e.target as HTMLInputElement).value.trim(); if (val) { updateSlide(idx, { tags: [...slide.tags, val] }); (e.target as HTMLInputElement).value = ''; } } }} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }} />
+            <input placeholder="Type a tag and press Enter" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const val = (e.target as HTMLInputElement).value.trim(); if (val) { updateSlide(idx, { tags: [...slide.tags, val] }); (e.target as HTMLInputElement).value = ''; } } }} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }} />
           </div>
         </div>
       </div>
@@ -1902,14 +1902,14 @@ export function HeroTab({ films }: { films: FilmType[] }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {saved && <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: token.accent, fontWeight: 600 }}><Check size={13} /> Saved</span>}
-          <button onClick={saveAll} disabled={!dirty || saving} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: dirty && !saving ? token.accent : 'rgba(255,255,255,0.06)', border: 'none', cursor: dirty && !saving ? 'pointer' : 'not-allowed', color: dirty && !saving ? token.text : 'rgba(237,230,214,0.2)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+          <button onClick={saveAll} disabled={!dirty || saving} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: dirty && !saving ? token.accent : 'rgba(255,255,255,0.06)', border: 'none', cursor: dirty && !saving ? 'pointer' : 'not-allowed', color: dirty && !saving ? token.text : 'rgba(237,230,214,0.2)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
             <Save size={13} /> {saving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>
 
       {saveError && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 20, padding: '12px 16px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.3)', borderRadius: 2, fontSize: 12, color: '#f0a5a5', lineHeight: 1.5 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 20, padding: '12px 16px', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.3)', borderRadius: 8, fontSize: 12, color: '#f0a5a5', lineHeight: 1.5 }}>
           <X size={13} style={{ marginTop: 2, cursor: 'pointer' }} onClick={() => setSaveError(null)} />
           <span>Failed to save: {saveError}. Your changes have not been saved — fix the issue and try again.</span>
         </div>
@@ -1918,7 +1918,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, overflowX: 'auto', paddingBottom: 4 }}>
         {slides.map((slide, idx) => (
           <div key={idx} onClick={() => setPreviewIdx(idx)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: previewIdx === idx ? 'rgba(45,95,232,0.15)' : token.surface, border: previewIdx === idx ? '1px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', borderRadius: 2, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: previewIdx === idx ? 'rgba(45,95,232,0.15)' : token.surface, border: previewIdx === idx ? '1px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap' }}>
             <span style={{ fontSize: 12, fontWeight: previewIdx === idx ? 600 : 400 }}>Slide {idx + 1}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <span onClick={e => { e.stopPropagation(); moveSlide(idx, -1); }} title="Move up" style={{ cursor: idx === 0 ? 'not-allowed' : 'pointer', opacity: idx === 0 ? 0.3 : 1, color: 'rgba(237,230,214,0.6)', display: 'inline-flex' }}><ChevronUp size={13} /></span>
@@ -1928,7 +1928,7 @@ export function HeroTab({ films }: { films: FilmType[] }) {
             </span>
           </div>
         ))}
-        <button onClick={addSlide} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'transparent', border: '1px dashed rgba(255,255,255,0.15)', borderRadius: 2, cursor: 'pointer', color: token.accent, fontSize: 12, fontFamily: font.body, whiteSpace: 'nowrap' }}>
+        <button onClick={addSlide} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'transparent', border: '1px dashed rgba(255,255,255,0.15)', borderRadius: 8, cursor: 'pointer', color: token.accent, fontSize: 12, fontFamily: font.body, whiteSpace: 'nowrap' }}>
           <Plus size={12} /> Add Slide
         </button>
       </div>
@@ -1963,14 +1963,14 @@ export function HeroTab({ films }: { films: FilmType[] }) {
               <div style={{ fontSize: 11, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.5)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>Tagline</div>
               <textarea value={tagline} onChange={e => { setTagline(e.target.value); setDirty(true); setSaveError(null); }}
                 placeholder="A home for the films nobody else is showing..."
-                style={{ width: '100%', minHeight: 90, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, padding: 12, fontSize: 13, fontFamily: font.body, resize: 'vertical', borderRadius: 2,  }} />
+                style={{ width: '100%', minHeight: 90, background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, padding: 12, fontSize: 13, fontFamily: font.body, resize: 'vertical', borderRadius: 8,  }} />
             </div>
           </div>
 
-          <div style={{ border: '1px solid rgba(155,160,172,0.3)', background: token.bg, borderRadius: 2, overflow: 'hidden', alignSelf: 'start' }}>
+          <div style={{ border: '1px solid rgba(155,160,172,0.3)', background: token.bg, borderRadius: 8, overflow: 'hidden', alignSelf: 'start' }}>
             <div style={{ padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: 9, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', fontWeight: 600 }}>Live Preview</div>
             <div style={{ padding: 16 }}>
-              <div style={{ position: 'relative', height: 320, overflow: 'hidden', borderRadius: 2 }}>
+              <div style={{ position: 'relative', height: 320, overflow: 'hidden', borderRadius: 8 }}>
                 {landingFilm ? (
                   <img src={landingFilm.hero || landingFilm.portrait || ''} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.5)' }} />
                 ) : (
@@ -2143,12 +2143,12 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
       <div>
         <div style={{ marginBottom: 20 }}>
           <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Name</label>
-          <input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 2 }} />
+          <input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 13, fontFamily: font.body,  borderRadius: 8 }} />
         </div>
 
         <div style={{ marginBottom: 16 }}>
           <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Description</label>
-          <textarea rows={3} value={editing.description} onChange={e => setEditing({ ...editing, description: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2, resize: 'vertical' }} />
+          <textarea rows={3} value={editing.description} onChange={e => setEditing({ ...editing, description: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8, resize: 'vertical' }} />
         </div>
 
         <div style={{ marginBottom: 16 }}>
@@ -2159,7 +2159,7 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 20 }}>
           <div>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Sort order</label>
-            <select value={editing.sort_mode} onChange={e => setEditing({ ...editing, sort_mode: e.target.value as SortMode })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 2 }}>
+            <select value={editing.sort_mode} onChange={e => setEditing({ ...editing, sort_mode: e.target.value as SortMode })} style={{ width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: token.text, fontSize: 12, fontFamily: font.body,  borderRadius: 8 }}>
               {SORT_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </div>
@@ -2185,12 +2185,12 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
                 onDragOver={e => { if (manual && dragIdx !== null) e.preventDefault(); }}
                 onDrop={e => { e.preventDefault(); if (manual && dragIdx !== null && dragIdx !== fi) { moveFilm(dragIdx, fi); setDragIdx(null); } }}
                 onDragEnd={() => setDragIdx(null)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, opacity: dragIdx === fi ? 0.5 : 1, transition: 'opacity 0.15s' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, opacity: dragIdx === fi ? 0.5 : 1, transition: 'opacity 0.15s' }}>
                 {editing.sort_mode === 'ranked' && (
                   <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'rgba(155,160,172,0.15)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: token.accent, flexShrink: 0 }}>{fi + 1}</span>
                 )}
                 {manual && <GripVertical size={12} color="#9BA0AC" style={{ cursor: 'grab' }} />}
-                <div style={{ width: 28, height: 28, overflow: 'hidden', borderRadius: 2, flexShrink: 0 }}>
+                <div style={{ width: 28, height: 28, overflow: 'hidden', borderRadius: 8, flexShrink: 0 }}>
                   <img src={f.portrait} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <span style={{ fontSize: 12, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title}</span>
@@ -2205,21 +2205,21 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
               </div>
             ))}
             {orderedFilms.length === 0 && (
-              <div style={{ padding: '16px', textAlign: 'center', fontSize: 11, color: 'rgba(237,230,214,0.25)', border: '1px dashed rgba(155,160,172,0.3)', borderRadius: 2 }}>No films yet — add some below</div>
+              <div style={{ padding: '16px', textAlign: 'center', fontSize: 11, color: 'rgba(237,230,214,0.25)', border: '1px dashed rgba(155,160,172,0.3)', borderRadius: 8 }}>No films yet — add some below</div>
             )}
           </div>
           <FilmSearchInput films={films.filter(f => !selectedFilmIds.includes(f.id))} value={null} onChange={id => { if (id) setSelectedFilmIds(prev => [...prev, id]); }} placeholder="Add film to collection..." />
         </div>
 
         {errorMsg && (
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(224,85,85,0.12)', border: '1px solid rgba(224,85,85,0.4)', color: '#f0a5a5', fontSize: 12, borderRadius: 2 }}>{errorMsg}</div>
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(224,85,85,0.12)', border: '1px solid rgba(224,85,85,0.4)', color: '#f0a5a5', fontSize: 12, borderRadius: 8 }}>{errorMsg}</div>
         )}
 
         <div style={{ display: 'flex', gap: 12 }}>
-          <button onClick={saveCollection} disabled={!editing.name.trim() || saving} style={{ padding: '10px 24px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+          <button onClick={saveCollection} disabled={!editing.name.trim() || saving} style={{ padding: '10px 24px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
             {saving ? 'Saving...' : 'Save Collection'}
           </button>
-          <button onClick={() => setEditing(null)} style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(237,230,214,0.5)', fontSize: 11, fontFamily: font.body, borderRadius: 2 }}>Cancel</button>
+          <button onClick={() => setEditing(null)} style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', color: 'rgba(237,230,214,0.5)', fontSize: 11, fontFamily: font.body, borderRadius: 8 }}>Cancel</button>
           {saved && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: token.muted, fontFamily: font.body }}><Check size={12} /> Saved</span>}
         </div>
       </div>
@@ -2228,7 +2228,7 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
     const previewPanel = (
       <div>
         <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Live Preview</div>
-        <div style={{ maxWidth: 300, margin: '0 auto', border: '1px solid rgba(155,160,172,0.3)', background: token.bg, borderRadius: 2, overflow: 'hidden' }}>
+        <div style={{ maxWidth: 300, margin: '0 auto', border: '1px solid rgba(155,160,172,0.3)', background: token.bg, borderRadius: 8, overflow: 'hidden' }}>
           <div style={{ position: 'relative', aspectRatio: '2 / 3', overflow: 'hidden', background: token.surface }}>
             {previewCover ? (
               <img src={previewCover} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -2244,8 +2244,8 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
             )}
             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.25) 45%, transparent 65%)' }} />
             <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 6 }}>
-              {editing.is_featured && <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(45,95,232,0.85)', color: token.text, borderRadius: 2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Featured</span>}
-              <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(0,0,0,0.55)', color: 'rgba(237,230,214,0.7)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{SORT_BADGE[editing.sort_mode]}</span>
+              {editing.is_featured && <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(45,95,232,0.85)', color: token.text, borderRadius: 8, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Featured</span>}
+              <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(0,0,0,0.55)', color: 'rgba(237,230,214,0.7)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{SORT_BADGE[editing.sort_mode]}</span>
             </div>
             <div style={{ position: 'absolute', left: 14, right: 14, bottom: 14 }}>
               <div style={{ fontSize: 15, fontWeight: 700, fontFamily: font.display, color: token.text, marginBottom: 4 }}>{editing.name || 'Untitled Collection'}</div>
@@ -2286,13 +2286,13 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
           <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Collections</h2>
           <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)', margin: 0 }}>Curated film collections shown on the dashboard</p>
         </div>
-        <button onClick={() => startEdit(null)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+        <button onClick={() => startEdit(null)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
           <Plus size={14} /> New Collection
         </button>
       </div>
 
       {errorMsg && (
-        <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(224,85,85,0.12)', border: '1px solid rgba(224,85,85,0.4)', color: '#f0a5a5', fontSize: 12, borderRadius: 2 }}>{errorMsg}</div>
+        <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(224,85,85,0.12)', border: '1px solid rgba(224,85,85,0.4)', color: '#f0a5a5', fontSize: 12, borderRadius: 8 }}>{errorMsg}</div>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
@@ -2301,7 +2301,7 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
           const coverImg = col.cover_url || firstFilm?.portrait || '';
           return (
             <div key={col.id} onClick={() => startEdit(col)}
-              style={{ position: 'relative', borderRadius: 2, overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.06)', aspectRatio: '2 / 3', background: token.surface, transition: 'border 0.2s, transform 0.2s' }}
+              style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.06)', aspectRatio: '2 / 3', background: token.surface, transition: 'border 0.2s, transform 0.2s' }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(45,95,232,0.5)'; e.currentTarget.style.transform = 'translateY(-3px)'; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; e.currentTarget.style.transform = 'translateY(0)'; }}>
               {coverImg ? (
@@ -2313,8 +2313,8 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
               )}
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.3) 45%, transparent 65%)' }} />
               <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 6 }}>
-                {col.is_featured && <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(45,95,232,0.85)', color: token.text, borderRadius: 2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Featured</span>}
-                <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(0,0,0,0.55)', color: 'rgba(237,230,214,0.7)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 2, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{SORT_BADGE[col.sort_mode]}</span>
+                {col.is_featured && <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(45,95,232,0.85)', color: token.text, borderRadius: 8, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Featured</span>}
+                <span style={{ fontSize: 9, padding: '3px 8px', background: 'rgba(0,0,0,0.55)', color: 'rgba(237,230,214,0.7)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{SORT_BADGE[col.sort_mode]}</span>
               </div>
               <div style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
                 <div style={{ fontSize: 15, fontWeight: 700, fontFamily: font.display, color: token.text, marginBottom: 3 }}>{col.name}</div>
@@ -2328,9 +2328,9 @@ export function CollectionsTab({ films }: { films: FilmType[] }) {
           );
         })}
         {collections.length === 0 && (
-          <div style={{ gridColumn: '1 / -1', border: '1px dashed rgba(155,160,172,0.3)', padding: '40px', textAlign: 'center', borderRadius: 2 }}>
+          <div style={{ gridColumn: '1 / -1', border: '1px dashed rgba(155,160,172,0.3)', padding: '40px', textAlign: 'center', borderRadius: 8 }}>
             <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.2)', marginBottom: 12 }}>No collections yet</div>
-            <button onClick={() => startEdit(null)} style={{ padding: '8px 18px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 2 }}>
+            <button onClick={() => startEdit(null)} style={{ padding: '8px 18px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: 8 }}>
               Create your first collection
             </button>
           </div>

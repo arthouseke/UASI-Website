@@ -15,22 +15,27 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 50, 1), 200);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rows } = await (admin.from('audit_log') as any)
     .select('id, actor_id, action, entity, entity_id, detail, created_at')
     .order('created_at', { ascending: false })
     .limit(limit);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const actorIds = [...new Set((rows || []).map((r: any) => r.actor_id).filter(Boolean))];
   const names = new Map<string, string>();
   if (actorIds.length) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: profs } = await (admin.from('profiles') as any)
       .select('id, display_name')
       .in('id', actorIds);
     for (const p of (profs || [])) names.set(p.id, p.display_name);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const events = (rows || []).map((r: any) => ({
     ...r,
+    detail: typeof r.detail === 'string' || typeof r.detail === 'number' ? String(r.detail) : null,
     actor: r.actor_id ? names.get(r.actor_id) || r.actor_id.slice(0, 8) : 'system',
   }));
 

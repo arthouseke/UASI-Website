@@ -101,9 +101,13 @@ Deliberately not an algorithmic feed and not a Netflix/Prime/Disney+ clone.
   and advances use cross-fade, cinematic pushes use scale (Ken Burns / dolly);
   **no blue "AF" corner brackets on cards, no dim/blur-to-sharp card reveal**
   (cards are flat, full-contrast at rest);
-  each surface owns its own motion language (landing hero, auth rail, and the
-  dashboard's speed-matched two-frame push are the only auto-moments, gated by
-  `prefers-reduced-motion`); accessibility is a hard requirement (4.5:1 contrast, every hover
+  **hybrid motion, auto-motion favored** — cinematic/ambient surfaces carry one
+  authored auto-moment, utility chrome stays at rest with a 300–500ms burst;
+  canonical auto-moments: the **public landing aurora** (which may carry the
+  aurora's spectral ambient stops — the landing's sole palette exception), the
+  home hero, the auth rail, and the dashboard's speed-matched two-frame push;
+  every auto-moment is gated by `prefers-reduced-motion` and pauses on
+  hover/focus; accessibility is a hard requirement (4.5:1 contrast, every hover
   state has an identical `:focus-visible` and touch equivalent). Wordmark is
   "ARTHOUSE" in Syne uppercase tight tracking; seal is an irregular oval with
   dashed inner ring, rotated, Newsprint/Void only, marking approved content.

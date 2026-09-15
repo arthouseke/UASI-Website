@@ -35,7 +35,7 @@ function Field({ label, children, note }: { label: string; children: React.React
 }
 const inputStyle: React.CSSProperties = {
   width: '100%', background: alpha(token.muted, 0.06), border: `1px solid ${alpha(token.muted, 0.3)}`,
-  borderRadius: 2, color: token.text, fontFamily: font.body, fontSize: 13, padding: '10px 12px', outline: 'none', boxSizing: 'border-box',
+  borderRadius: 8, color: token.text, fontFamily: font.body, fontSize: 13, padding: '10px 12px', outline: 'none', boxSizing: 'border-box',
 };
 function Input({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} style={inputStyle} />;

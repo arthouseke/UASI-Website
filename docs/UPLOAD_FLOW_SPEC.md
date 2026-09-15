@@ -29,10 +29,11 @@ flow is shared between admin and creator surfaces via a single staged wizard
 | **Transcode worker** | headless `scripts/worker.mjs` poller | — | Claims jobs, runs the 6-stage pipeline, flips the film live on success. |
 | **Viewer** | `/watch/:id` (`VideoPlayer` + Shaka) | — | Consumes `films.video_url` through the `/api/media` proxy. |
 
-The wizard is a 10-tab flow: **Source → Details → Visuals → Metadata → Cast →
-Crew → Genres → Distribution → Extras → Preview**. Tabs unlock as soon as a
-film draft exists; the Preview tab additionally unlocks only once the encode
-has promoted (`videoReady === true`).
+The wizard is a **6-step flow**: **Source → Details** (film facts + genres &
+keywords) **→ Media** (posters, frames, trailer, extras) **→ Cast & Crew →
+Distribution → Preview**. Steps unlock as soon as a film draft exists; the
+Preview step additionally unlocks only once the encode has promoted
+(`videoReady === true`).
 
 ---
 
@@ -46,10 +47,10 @@ use the multipart API — small files get a single part, large files get many.
 
 | Constraint | Value |
 |---|---|
-| Allowed extensions | `mp4`, `m4v`, `mov` (ISO-BMFF / MP4 / MOV family) |
+| Allowed extensions | `mkv`, `mov`, `mp4` (Matroska / QuickTime / ISO-BMFF family) |
 | Max size | `20GB` (`MAX_VIDEO_BYTES`) |
-| Header sniff | Client sniffs `ftyp` (MP4) / EBML (WebM) magic; non-video headers rejected before upload |
-| `VIDEO_ACCEPT` | `video/mp4,video/m4v,video/quicktime,.mp4,.m4v,.mov` (file input `accept`) |
+| Header sniff | Client sniffs `ftyp` (MP4/MOV) / EBML (MKV) magic; non-video headers rejected before upload |
+| `VIDEO_ACCEPT` | `video/mp4,video/quicktime,video/x-matroska,.mp4,.mov,.mkv` (file input `accept`) |
 
 ### 2.2 Steps (`src/components/wizard/useFilmDraft.ts` → `submitFilm`)
 
@@ -268,8 +269,10 @@ Auth: creator-owns / admin. Returns the latest job in a UI-ready shape:
 
 ### 5.3 Progress UI
 
-- **`ProgressStrip`** (sticky, all tabs while ingesting): upload phase maps
-  client upload % → **0–15%**, then server `total_pct` maps to **15–100%**.
+- **`ProgressStrip`** (sticky on steps 2–6 while ingesting; the Source step owns
+  the detailed encode rail + client upload bar instead — progress never
+  renders twice): upload phase maps client upload % → **0–15%**, then server
+  `total_pct` maps to **15–100%**.
   Rendered verbatim from the API — the client never derives worker %.
 - **`EncodeProcessList`**: one row per concurrent process (Standard/HQ/Audio)
   with live `NN%` (Riso while running, Newsprint "Completed", Smoke "Waiting",
@@ -290,7 +293,7 @@ Auth: creator-owns / admin. Returns the latest job in a UI-ready shape:
 
 ## 6. Finalize / Review State Machine
 
-`useFilmDraft.finalize()` runs on the last tab's **Publish / Submit** button.
+`useFilmDraft.finalize()` runs on the last step's **Publish / Submit** button.
 
 | Gate (new upload) | Value |
 |---|---|
@@ -394,7 +397,7 @@ Edit mode requires only a non-empty title (`readyToFinish`).
       `/api/transcode/{enqueue,status,retry-promotion}`,
       `/api/media` (+ `[...rest]`) registered.
 
-**Pipeline (`scripts/_e2e-pipeline.mjs --file <short.mp4>`)**
+**Pipeline (`scripts/_e2e-pipeline.mjs --file <short.mp4|.mkv|.mov>`)**
 - [ ] Film row created → source uploaded to `sources/<fid>/source.mp4` →
       job enqueued → `probing → queued_for_encode → encoding → packaging
       → promoting → promoted`.

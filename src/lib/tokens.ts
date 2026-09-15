@@ -66,7 +66,7 @@ export const font = {
 } as const;
 
 export const space = { sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { sharp: 2, pill: 999 } as const;
+export const radius = { sharp: 2, sm: 6, md: 8, lg: 12, xl: 16, pill: 999 } as const;
 
 /**
  * Responsive breakpoints (mobile-first).

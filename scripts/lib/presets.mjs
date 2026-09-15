@@ -54,6 +54,13 @@ export const PRESETS = {
         bitrate_mbps: 65,
         bit_depth: 10,
       },
+      '4k_vp9': {
+        codec: 'vp9',
+        crf: 26,
+        cpu_used: 2,
+        bitrate_mbps: 40,
+        bit_depth: 10,
+      },
     },
     audio: {
       primary: { codec: 'aac', bitrate_kbps: 256, channels: 2 },

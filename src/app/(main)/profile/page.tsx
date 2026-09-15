@@ -602,7 +602,7 @@ export default function ProfilePage() {
             <div style={{
               marginTop: 24, padding: '16px', background: 'rgba(155,160,172,0.03)',
               border: '1px solid rgba(155,160,172,0.1)',
-              borderRadius: 2,
+              borderRadius: 8,
             }}>
               {subscription && subscription.status === 'active' ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -623,7 +623,7 @@ export default function ProfilePage() {
                   </div>
                   <button onClick={async () => {
                     const { data: { user } } = await supabase.auth.getUser();
-                    if (!user) { router.push('/auth'); return; }
+                    if (!user) { router.push('/login'); return; }
                     setSubscribing(true);
                     try {
                       const res = await fetch('/api/stripe/checkout', {

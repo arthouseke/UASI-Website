@@ -25,7 +25,7 @@ export const dropzone: React.CSSProperties = {
   border: `2px dashed rgba(155,160,172,0.35)`, cursor: 'pointer', overflow: 'hidden',
   position: 'relative', background: 'rgba(255,255,255,0.02)',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
-  textAlign: 'center', borderRadius: 2,
+  textAlign: 'center', borderRadius: 8,
 };
 
 export const ghostBtn: React.CSSProperties = {
@@ -39,7 +39,7 @@ export const smallBtn: React.CSSProperties = {
   background: 'rgba(155,160,172,0.06)', border: `1px solid ${BORDER}`,
   color: 'rgba(237,230,214,0.7)', padding: '6px 10px', fontSize: 9,
   fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, letterSpacing: '0.08em',
-  textTransform: 'uppercase', cursor: 'pointer', borderRadius: 2,
+  textTransform: 'uppercase', cursor: 'pointer', borderRadius: 8,
 };
 
 export const accentBtn: React.CSSProperties = {
@@ -47,7 +47,7 @@ export const accentBtn: React.CSSProperties = {
   background: ACCENT, border: `1px solid ${ACCENT}`, color: TEXT,
   padding: '7px 12px', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif",
   fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
-  cursor: 'pointer', borderRadius: 2,
+  cursor: 'pointer', borderRadius: 8,
 };
 
 export function formatBytes(bytes: number): string {

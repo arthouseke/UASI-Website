@@ -26,7 +26,7 @@ export function DistributionCard({ selected, onSelect, children }: { selected: b
         textAlign: 'left', padding: '16px 18px', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif",
         background: selected ? 'rgba(45,95,232,0.12)' : 'rgba(255,255,255,0.02)',
         border: `1px solid ${selected ? ACCENT : 'rgba(155,160,172,0.3)'}`,
-        borderRadius: 2, color: '#EDE6D6', display: 'flex', flexDirection: 'column', gap: 8,
+        borderRadius: 8, color: '#EDE6D6', display: 'flex', flexDirection: 'column', gap: 8,
       }}
     >
       <div style={{ fontWeight: 700, fontSize: 14 }}>{children}</div>
@@ -66,7 +66,7 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
       </div>
 
       {dist.model === 'premiere' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 16, padding: '16px', background: 'rgba(155,160,172,0.08)', border: `1px solid ${ACCENT}`, borderRadius: 2 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 16, padding: '16px', background: 'rgba(155,160,172,0.08)', border: `1px solid ${ACCENT}`, borderRadius: 8 }}>
           <Field label="Premiere window (rental) starts">
             <input type="datetime-local" value={dist.premiereDate} onChange={(e) => set({ premiereDate: e.target.value })} style={inp} />
           </Field>

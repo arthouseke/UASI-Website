@@ -131,7 +131,7 @@ export default function FilmDetailClient() {
         <div style={{ position: 'absolute', left: isMobile ? 16 : 24, right: isMobile ? 16 : 24, top: 16, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Wordmark size={18} />
           <button onClick={() => router.back()}
-            style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(155,160,172,0.3)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.7)', padding: '8px 14px', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Hanken Grotesk', sans-serif" }}
+            style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(155,160,172,0.3)', borderRadius: 8, cursor: 'pointer', color: 'rgba(237,230,214,0.7)', padding: '8px 14px', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Hanken Grotesk', sans-serif" }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(237,230,214,0.2)'; e.currentTarget.style.color = '#EDE6D6'; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; e.currentTarget.style.color = 'rgba(237,230,214,0.7)'; }}>
             <ArrowLeft size={13} /> Back
@@ -156,15 +156,15 @@ export default function FilmDetailClient() {
           </div>
           <p style={{ fontSize: 14, color: 'rgba(237,230,214,0.7)', lineHeight: 1.6, margin: '0 0 20px', maxWidth: 520, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 300 }}>{film.synopsis}</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={() => router.push(`/watch/${film.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 28px', background: '#E8362F', border: '1px solid #E8362F', borderRadius: 2, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#EDE6D6', textTransform: 'uppercase', cursor: 'pointer' }}
+            <button onClick={() => router.push(`/watch/${film.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 28px', background: '#E8362F', border: '1px solid #E8362F', borderRadius: 8, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#EDE6D6', textTransform: 'uppercase', cursor: 'pointer' }}
               onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; }}
               onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}>
               <Play size={14} fill="#EDE6D6" color="#EDE6D6" /> Watch Now
             </button>
-            <button onClick={() => film.trailerUrl && openPlayer(film.trailerUrl, `${film.title} — Official Trailer`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 2, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.7)', textTransform: 'uppercase', cursor: film.trailerUrl ? 'pointer' : 'default' }}>
+            <button onClick={() => film.trailerUrl && openPlayer(film.trailerUrl, `${film.title} — Official Trailer`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 8, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.7)', textTransform: 'uppercase', cursor: film.trailerUrl ? 'pointer' : 'default' }}>
               <Film size={13} /> Trailer
             </button>
-            <button onClick={toggleWatchlist} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', background: added ? 'rgba(45,95,232,0.15)' : 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: added ? '1px solid rgba(45,95,232,0.4)' : '1px solid rgba(255,255,255,0.15)', borderRadius: 2, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: added ? '#2D5FE8' : 'rgba(237,230,214,0.7)', textTransform: 'uppercase', cursor: 'pointer' }}>
+            <button onClick={toggleWatchlist} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', background: added ? 'rgba(45,95,232,0.15)' : 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)', border: added ? '1px solid rgba(45,95,232,0.4)' : '1px solid rgba(255,255,255,0.15)', borderRadius: 8, fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: added ? '#2D5FE8' : 'rgba(237,230,214,0.7)', textTransform: 'uppercase', cursor: 'pointer' }}>
               {added ? <Check size={13} /> : <Plus size={13} />} {added ? 'In My List' : 'Watchlist'}
             </button>
           </div>
@@ -234,7 +234,7 @@ export default function FilmDetailClient() {
 
             {trailerUrl && (
               <button onClick={() => openPlayer(trailerUrl, `${film.title} — Official Trailer`)}
-                style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 560, marginBottom: 24, padding: 0, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(155,160,172,0.3)', borderRadius: 2, cursor: 'pointer', textAlign: 'left', transition: 'border-color 0.2s' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', maxWidth: 560, marginBottom: 24, padding: 0, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(155,160,172,0.3)', borderRadius: 8, cursor: 'pointer', textAlign: 'left', transition: 'border-color 0.2s' }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(45,95,232,0.6)'; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}>
                 <div style={{ width: 100, height: 56, background: 'linear-gradient(135deg, #E8362F, #8a0021)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>

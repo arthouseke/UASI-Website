@@ -22,6 +22,10 @@ export interface CrewRow {
   role: string;
 }
 
+export interface TrackName { key: string; lang: string; kind: string; label: string }
+export interface NameOverride { lang: string; label: string }
+export interface SidecarSubtitle { lang: string; label: string; url: string }
+
 export interface DistributionState {
   model: 'free' | 'subscription' | 'rental' | 'premiere';
   premiereDate: string;
@@ -99,6 +103,12 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   const [cast, setCast] = useState<CastRow[]>([]);
   const [crew, setCrew] = useState<CrewRow[]>([]);
   const [noFormalCast, setNoFormalCastState] = useState(false);
+  // Editorial track labels + added sidecar subtitles (the upload wizard's
+  // Tracks & Subtitles editor). Persisted to films.metadata.tracks so the
+  // watch page can overlay friendlier names without re-encoding.
+  const [trackAudio, setTrackAudio] = useState<TrackName[]>([]);
+  const [sidecarSubs, setSidecarSubs] = useState<SidecarSubtitle[]>([]);
+  const [embeddedLabels, setEmbeddedLabels] = useState<NameOverride[]>([]);
 
   const [posters, setPosters] = useState<PosterFieldsValue>({});
   const [frames, setFrames] = useState<string[]>([]);
@@ -125,6 +135,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   const [loadingEdit, setLoadingEdit] = useState(isEdit);
   const [editError, setEditError] = useState('');
   const seedSlug = useRef<string | null>(null);
+  const tracksTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [seedStatus, setSeedStatus] = useState<string | null>(null);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -293,6 +304,18 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
         : 0);
       setExtras(Array.isArray(f.extras) ? f.extras : []);
       setTrailerUrl(f.trailer_url || '');
+      setTrailerUrl(f.trailer_url || '');
+      const meta = (f.metadata && typeof f.metadata === 'object') ? (f.metadata as Record<string, unknown>) : {};
+      const tracksRec = (meta.tracks && typeof meta.tracks === 'object') ? (meta.tracks as Record<string, unknown>) : {};
+      setTrackAudio(Array.isArray(tracksRec.audio) ? (tracksRec.audio as { key?: string; lang?: string; kind?: string; label?: string }[]).filter(function (e) { return !!e.lang; }).map(function (e, i) { return { key: e.key || ('a-t' + (i + 1) + '-' + (e.kind || '2')), lang: e.lang || 'zxx', kind: e.kind || '2', label: e.label || '' }; }) : []);
+      const seededSubs = Array.isArray(tracksRec.subtitles)
+        ? (tracksRec.subtitles as unknown as { lang?: string; label?: string; url?: string }[]).filter(function (s) { return !!s.url; }).map(function (s) { return { lang: s.lang || '', label: s.label || 'Subtitles', url: s.url || '' }; })
+        : (Array.isArray(meta.subtitles) ? (meta.subtitles as unknown as { lang?: string; label?: string; url?: string }[]).filter(function (s) { return !!s.url; }).map(function (s) { return { lang: s.lang || '', label: s.label || 'Subtitles', url: s.url || '' }; }) : []);
+      setSidecarSubs(seededSubs);
+      const seededEmb = Array.isArray(tracksRec.subtitles)
+        ? (tracksRec.subtitles as unknown as { lang?: string; label?: string; url?: string }[]).filter(function (s) { return !s.url; }).map(function (s) { return { lang: s.lang || '', label: s.label || 'Subtitles' }; })
+        : [];
+      setEmbeddedLabels(seededEmb);
       if (f.slug) seedSlug.current = String(f.slug);
       if (f.status) setSeedStatus(String(f.status));
       if (f.video_url || f.movie_file_url || f.source_url) setVideoReady(true);
@@ -507,6 +530,9 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setPublished(false);
     seedSlug.current = null;
     setSeedStatus(null);
+    setTrackAudio([]);
+    setSidecarSubs([]);
+    setEmbeddedLabels([]);
     firstTitle.current = true;
   }, []);
 
@@ -559,6 +585,54 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   }, [filmId, details, isEdit, seedSlug]);
 
   // Per-tab essential-field readiness (UX spec §4). Director is a hard gate.
+  // Track metadata persistence: overwrites films.metadata.tracks (labels +
+  // sidecar subtitles) and keeps metadata.subtitles in sync for the player.
+  const persistTracksMeta = useCallback(function (audio: TrackName[], subs: SidecarSubtitle[], emb: NameOverride[]) {
+    if (!filmId) return;
+    if (tracksTimer.current) clearTimeout(tracksTimer.current);
+    tracksTimer.current = setTimeout(async function () {
+      const supabase = (await import('@/lib/supabase/client')).createClient();
+      const { data: cur } = await (supabase.from('films') as any).select('metadata').eq('id', filmId).single();
+      const meta = (cur?.metadata && typeof cur.metadata === 'object') ? { ...cur.metadata } : {};
+      const subEntries = [
+        ...emb.map(function (e) { return { lang: e.lang, label: e.label, url: null, source: 'embedded' }; }),
+        ...subs.map(function (s) { return { lang: s.lang, label: s.label, url: s.url, source: 'sidecar' }; }),
+      ];
+      meta.tracks = { audio, subtitles: subEntries };
+      meta.subtitles = subs;
+      await (supabase.from('films') as any).update({ metadata: meta }).eq('id', filmId);
+    }, 600);
+  }, [filmId]);
+
+  const setEmbeddedSubLabel = useCallback(function (lang: string, label: string) {
+    const next = [...embeddedLabels.filter(function (p) { return p.lang !== lang; }), { lang, label }];
+    setEmbeddedLabels(next);
+    persistTracksMeta(trackAudio, sidecarSubs, next);
+  }, [embeddedLabels, trackAudio, sidecarSubs, persistTracksMeta]);
+
+  const setAudioTrackLabel = useCallback(function (key: string, lang: string, kind: string, label: string) {
+    const next = [...trackAudio.filter(function (p) { return p.key !== key; }), { key, lang, kind, label }];
+    setTrackAudio(next);
+    persistTracksMeta(next, sidecarSubs, embeddedLabels);
+  }, [trackAudio, sidecarSubs, embeddedLabels, persistTracksMeta]);
+
+  const addSubtitle = useCallback(function (s: SidecarSubtitle) {
+    const next = [...sidecarSubs, s];
+    setSidecarSubs(next);
+    persistTracksMeta(trackAudio, next, embeddedLabels);
+  }, [sidecarSubs, trackAudio, embeddedLabels, persistTracksMeta]);
+
+  const updateSubtitle = useCallback(function (i: number, patch: Partial<SidecarSubtitle>) {
+    const next = sidecarSubs.map(function (s, idx) { return idx === i ? { ...s, ...patch } : s; });
+    setSidecarSubs(next);
+    persistTracksMeta(trackAudio, next, embeddedLabels);
+  }, [sidecarSubs, trackAudio, embeddedLabels, persistTracksMeta]);
+
+  const removeSubtitle = useCallback(function (i: number) {
+    const next = sidecarSubs.filter(function (_, idx) { return idx !== i; });
+    setSidecarSubs(next);
+    persistTracksMeta(trackAudio, next, embeddedLabels);
+  }, [sidecarSubs, trackAudio, embeddedLabels, persistTracksMeta]);
   const directorPresent = crew.some(c => c.name.trim() && c.role.trim().toLowerCase() === 'director');
   const readiness = {
     source: isEdit ? true : videoReady,
@@ -590,6 +664,9 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     videoFile, videoReady, uploading, uploadPct, filmId, error, busy, published,
     saving, savedAt,
     setError, setVideoReady,
+    trackAudio, setAudioTrackLabel,
+    sidecarSubs, addSubtitle, updateSubtitle, removeSubtitle,
+    embeddedLabels, setEmbeddedSubLabel,
     submitFilm, finalize, reset, cancelUpload, saveNow,
   };
 }

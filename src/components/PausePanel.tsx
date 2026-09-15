@@ -42,7 +42,7 @@ export default function PausePanel({ info, visible, onDismiss }: { info: PlayerF
           position: 'absolute', bottom: 28, left: 'min(440px, 80vw)', transform: 'translateX(calc(-100% - 6%))', zIndex: 5,
           pointerEvents: 'auto', background: 'rgba(5,5,5,0.55)', border: '1px solid rgba(237,230,214,0.14)',
           cursor: 'pointer', padding: '8px 14px', display: 'inline-flex', alignItems: 'center', gap: 6,
-          borderRadius: 2, color: 'rgba(237,230,214,0.6)', fontFamily: font.body, fontSize: 10,
+          borderRadius: 8, color: 'rgba(237,230,214,0.6)', fontFamily: font.body, fontSize: 10,
           fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', transition: 'all 0.15s',
         }}
         onMouseEnter={e => { e.currentTarget.style.color = T; e.currentTarget.style.borderColor = 'rgba(237,230,214,0.25)'; }}

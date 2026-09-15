@@ -4,7 +4,7 @@
 // Promotion just points films.video_url at it.
 
 import { DeleteObjectsCommand } from '@aws-sdk/client-s3';
-import { BUCKET, PUBLIC_BASE } from './ingest-core.mjs';
+import { BUCKET, PUBLIC_BASE, getSecret } from './ingest-core.mjs';
 
 /**
  * Run Stage 5: Pointer-flip promotion + source cleanup.
@@ -65,7 +65,11 @@ export async function runStage5(supabase, r2, job, workDir) {
     console.log(`[stage5] films.dash_url  → ${dashUrl}`);
 
     // ── 4. Delete source file (unless retention is requested) ──
-    if (process.env.DELETE_SOURCE !== '0') {
+    // DELETE_SOURCE may live in the process env OR .env.local: the worker is
+    // launched as `node scripts/worker.mjs` (no --env-file), so fall back to
+    // the file-based read like getWorkDir does. Default when unset = delete.
+    const deleteSource = (process.env.DELETE_SOURCE ?? getSecret('DELETE_SOURCE')) !== '0';
+    if (deleteSource) {
       console.log(`[stage5] deleting source file...`);
 
       // Find the source key from the job

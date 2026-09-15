@@ -16,42 +16,41 @@ doesn't conflict with brand identity — it's a UX pattern, not a visual
 style. This is the one page where "don't imitate Netflix" doesn't apply,
 because this page's job isn't browsing.
 
-## Structure — one page, one toggle
+## Structure — one page, one decision
 
-A toggle at the top switches between two modes: **Watch** / **Create**.
-Toggling swaps the hero headline, supporting line, value props, and CTA.
-The shell (nav, footer) stays constant across both.
+A single, committed conversion moment: the Watch hero is the whole page; the
+creator path is one quiet link under the CTA — not an equal decision at the
+door.
 
-### Watch mode
-- Headline: short, direct value statement — not manifesto-length copy.
+> **Change from the earlier draft (2026-09-12):** the landing was previously
+> spec'd as a Watch/Create **toggle**. The product owner reconsidered — an
+> equal switch asks a stranger to decide before they've decided, and the dual
+> modes split the line into too many competing elements. This pass supersedes
+> the toggle. Decision logged in `docs/PLAN.md`.
+
+### The hero (one thing)
+- Headline: "Watch films nobody else is showing." — the direct value statement.
 - Price line: KSh 750/month.
-- CTA: Start Watching.
-- 3 value-prop lines, maximum, one sentence each:
-  - Independent and international film, curated — not algorithmic.
-  - New films weekly, standards-reviewed, not gatekept.
-  - Cancel anytime.
+- **One** primary CTA: **Start Watching**.
+- One quiet secondary link: "For filmmakers →" (to `/create`). No headline
+  swap, no toggle.
+- Background: the aurora ambient backplate (brought as-is; see DESIGN.md §6).
+- Nothing else. No feature-tour, no about block, no value-prop list, no
+  testimonials (none exist — never fabricate).
 
-### Create mode
-- Headline: **"No Permission Required."** — the manifesto's own line.
-  Already exactly the right length and voice for this; don't write a new
-  one when this already exists and is stronger than anything invented
-  for a landing page specifically.
-- CTA: Join as a Creator.
-- 3 value-prop lines, maximum:
-  - Equal pay per view — no follower minimum.
-  - No review queue blocking your upload.
-  - Real standards, transparent payouts.
+### The creator path
+- One click away as the quiet "For filmmakers" link to `/create` (the creator
+  onboarding route). Reachable without being a second, equal-weight decision.
 
 ## What's deliberately cut
 
-No feature-tour section. No long "about us" block. No testimonials
-section unless there's something concrete and real to show — an invented
-placeholder quote would be worse than no section at all. If a sentence
-doesn't help someone decide to click, it doesn't belong on this page;
-that's what The First Draft and the actual product are for.
+No feature-tour section. No long "about us" block. No value-prop list on the
+hero and no toggle — the product and The First Draft carry the proof, not the
+conversion page. If a sentence doesn't help someone decide to click, it
+doesn't belong here.
 
-## Open question
+## Note
 
-Exact toggle mechanic (tab pair, pill switch, etc.) is a visual design
-decision, not covered here — this document is structure and content
-only, per the current working mode.
+The earlier draft's "open question" (toggle mechanic — tab pair vs. pill) is
+moot: the toggle is removed (2026-09-12) in favor of the single committed
+hero.

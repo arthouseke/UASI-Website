@@ -11,11 +11,11 @@ interface Person {
   photo_url: string | null;
 }
 
-const card: CSSProperties = { background: t.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 2, padding: 14 };
+const card: CSSProperties = { background: t.surface, border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, padding: 14 };
 const lbl: CSSProperties = { fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 4 };
-const inp: CSSProperties = { width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: t.text, fontSize: 12, fontFamily: f.body, borderRadius: 2, boxSizing: 'border-box' };
-const ghostBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', color: t.muted, padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer', borderRadius: 2 };
-const primaryBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 2, letterSpacing: '0.08em', textTransform: 'uppercase' };
+const inp: CSSProperties = { width: '100%', padding: '8px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: t.text, fontSize: 12, fontFamily: f.body, borderRadius: 8, boxSizing: 'border-box' };
+const ghostBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', color: t.muted, padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer', borderRadius: 8 };
+const primaryBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: 8, letterSpacing: '0.08em', textTransform: 'uppercase' };
 
 const PAGE = 50;
 
@@ -138,16 +138,16 @@ export default function PeopleView() {
           {people.map(p => (
             <div key={p.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14 }}>
               {p.photo_url ? (
-                <img src={p.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 2, objectFit: 'cover', flexShrink: 0 }} />
+                <img src={p.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
               ) : (
-                <span style={{ width: 44, height: 44, borderRadius: 2, background: 'rgba(155,160,172,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'rgba(237,230,214,0.5)', flexShrink: 0 }}>{p.name.slice(0, 2).toUpperCase()}</span>
+                <span style={{ width: 44, height: 44, borderRadius: 8, background: 'rgba(155,160,172,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'rgba(237,230,214,0.5)', flexShrink: 0 }}>{p.name.slice(0, 2).toUpperCase()}</span>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)', lineHeight: 1.5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.bio || 'No bio yet'}</div>
               </div>
-              <button onClick={() => startEdit(p)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, padding: '6px 12px', cursor: 'pointer', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontFamily: f.body }}>Edit</button>
-              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 2, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
+              <button onClick={() => startEdit(p)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontFamily: f.body }}>Edit</button>
+              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: '1px solid rgba(155,160,172,0.25)', borderRadius: 8, cursor: 'pointer', color: 'rgba(237,230,214,0.4)' }}><Trash2 size={13} /></button>
             </div>
           ))}
           {people.length === 0 && <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.25)', textAlign: 'center', padding: 40 }}>No people match.</div>}

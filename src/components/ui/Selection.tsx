@@ -3,7 +3,7 @@ import { control, font, radius, token } from '@/lib/tokens';
 
 const hitArea: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontFamily: font.body, fontSize: 13, color: token.text };
 
-const boxBase: React.CSSProperties = { width: 18, height: 18, borderRadius: radius.sharp, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, boxSizing: 'border-box' };
+const boxBase: React.CSSProperties = { width: 18, height: 18, borderRadius: radius.md, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, boxSizing: 'border-box' };
 
 /** Checkbox — real input, custom Riso box, Blue focus. */
 export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: React.ReactNode; disabled?: boolean }) {

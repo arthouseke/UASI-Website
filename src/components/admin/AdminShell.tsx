@@ -1,10 +1,14 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Star, Settings, Layout, Film, FileText, Inbox, Users, ShieldCheck, LogOut, Menu, X, LayoutDashboard, Wallet } from 'lucide-react';
-import { ADMIN_NAV, ADMIN_CATEGORIES } from '@/lib/adminPermissions';
+import {
+  Film, FileText, Inbox, KeyRound, Layout, LayoutDashboard, LogOut,
+  Menu, PanelLeft, Settings, ShieldCheck, Star, UserRound, Users, Wallet, X,
+} from 'lucide-react';
+import { useBreakpoint } from '@/lib/data';
+import { ADMIN_NAV, ADMIN_CATEGORIES, ADMIN_NAV_FLAT } from '@/lib/adminPermissions';
 import { token as t, font as f, alpha as a, palette as p } from '@/lib/tokens';
 import Wordmark from '@/components/Wordmark';
 
@@ -21,52 +25,53 @@ const ICONS: Record<string, ReactNode> = {
   '/admin/payouts': <Wallet size={14} />,
 };
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-  return isMobile;
-}
-
-function AdminWordmark({ size }: { size: number }) {
+// The admin brand always routes back to the admin overview.
+function AdminWordmark({ size, small = false }: { size: number; small?: boolean }) {
   return (
     <div style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 6 }}>
-      <Wordmark size={size} href="/dashboard" />
-      <span style={{ fontSize: 8, letterSpacing: '0.14em', color: t.accent, textTransform: 'uppercase', fontWeight: 600 }}>Admin</span>
+      <Wordmark size={size} href="/admin/overview" />
+      {!small && <span style={{ fontSize: 8, letterSpacing: '0.14em', color: t.accent, textTransform: 'uppercase', fontWeight: 600 }}>Admin</span>}
     </div>
   );
 }
 
-export default function AdminShell({ superAdmin, permissions, children }: { superAdmin: boolean; permissions: string[]; children: ReactNode }) {
+export default function AdminShell({ superAdmin, permissions, children, email = '' }: { superAdmin: boolean; permissions: string[]; children: ReactNode; email?: string }) {
   const pathname = usePathname();
   const router = useRouter();
-  const isMobile = useIsMobile();
+  const { isMobile } = useBreakpoint();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Persisted collapse state for the desktop sidebar.
+  const [collapsed, setCollapsed] = useState(() => typeof localStorage !== 'undefined' && localStorage.getItem('ah_sidebar_collapsed') === '1');
 
   const can = (permission: string) => superAdmin || permissions.includes(permission);
   const active = (href: string) => pathname === href;
 
+  const sectionTitle = (() => {
+    const hit = ADMIN_NAV_FLAT.find((i) => active(i.href));
+    return hit?.label ?? 'Admin';
+  })();
+
   const scope = (() => {
     if (superAdmin) return 'Full access';
     const labels = new Set<string>();
-    for (const perm of permissions) {
-      for (const cat of ADMIN_CATEGORIES) if (cat.permissions.includes(perm)) labels.add(cat.label);
-    }
+    for (const perm of permissions) for (const cat of ADMIN_CATEGORIES) if (cat.permissions.includes(perm)) labels.add(cat.label);
     return labels.size ? [...labels].join(' · ') : 'No access';
   })();
 
   const itemStyle = (href: string): React.CSSProperties => ({
     display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '11px 20px',
     background: active(href) ? a(p.protest, 0.14) : 'transparent',
-    borderRadius: active(href) ? 6 : 0,
+    borderRadius: 6,
     fontFamily: f.body, fontSize: 13, fontWeight: active(href) ? 600 : 400,
     color: active(href) ? t.text : a(p.newsprint, 0.45), textAlign: 'left',
     textDecoration: 'none', boxSizing: 'border-box',
+  });
+
+  const itemStyleRail = (href: string): React.CSSProperties => ({
+    display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 40,
+    background: active(href) ? a(p.protest, 0.14) : 'transparent',
+    borderRadius: 6,
+    color: active(href) ? t.text : a(p.newsprint, 0.45), textDecoration: 'none',
   });
 
   const signOut = async () => {
@@ -74,8 +79,13 @@ export default function AdminShell({ superAdmin, permissions, children }: { supe
     await createClient().auth.signOut();
     router.push('/');
   };
+  const toggleCollapsed = () => {
+    const v = !collapsed;
+    setCollapsed(v);
+    if (typeof localStorage !== 'undefined') localStorage.setItem('ah_sidebar_collapsed', v ? '1' : '0');
+  };
 
-  const nav = (
+  const navFull = (
     <>
       {ADMIN_NAV.map((cat) => {
         const items = cat.items.filter((i) => can(i.permission));
@@ -84,9 +94,7 @@ export default function AdminShell({ superAdmin, permissions, children }: { supe
           <div key={cat.category}>
             <div style={{ padding: '14px 20px 6px', fontSize: 9, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600 }}>{cat.category}</div>
             {items.map((i) => (
-              <Link key={i.href} href={i.href} onClick={() => setMenuOpen(false)} style={itemStyle(i.href)}>
-                {ICONS[i.href]} {i.label}
-              </Link>
+              <Link key={i.href} href={i.href} onClick={() => setMenuOpen(false)} title={i.label} style={itemStyle(i.href)}>{ICONS[i.href]} {i.label}</Link>
             ))}
           </div>
         );
@@ -94,10 +102,27 @@ export default function AdminShell({ superAdmin, permissions, children }: { supe
       {superAdmin && (
         <div>
           <div style={{ padding: '14px 20px 6px', fontSize: 9, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600 }}>Access</div>
-          <Link href="/admin/team" onClick={() => setMenuOpen(false)} style={itemStyle('/admin/team')}>
-            <ShieldCheck size={14} /> Team &amp; Access
-          </Link>
+          <Link href="/admin/team" onClick={() => setMenuOpen(false)} title="Team & Access" style={itemStyle('/admin/team')}><ShieldCheck size={14} /> Team &amp; Access</Link>
         </div>
+      )}
+    </>
+  );
+
+  const navRail = (
+    <>
+      {ADMIN_NAV.map((cat) => {
+        const items = cat.items.filter((i) => can(i.permission));
+        if (items.length === 0) return null;
+        return (
+          <div key={cat.category}>
+            {items.map((i) => (
+              <Link key={i.href} href={i.href} title={i.label} style={itemStyleRail(i.href)}>{ICONS[i.href]}</Link>
+            ))}
+          </div>
+        );
+      })}
+      {superAdmin && (
+        <Link href="/admin/team" title="Team & Access" style={itemStyleRail('/admin/team')}><ShieldCheck size={14} /></Link>
       )}
     </>
   );
@@ -108,17 +133,15 @@ export default function AdminShell({ superAdmin, permissions, children }: { supe
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 60, padding: '0 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
           <AdminWordmark size={20} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button onClick={signOut} title="Sign out" aria-label="Sign out" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.5) }}>
-              <LogOut size={17} />
-            </button>
-            <button onClick={() => setMenuOpen(!menuOpen)} title="Menu" aria-label="Menu" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, background: 'transparent', border: 'none', cursor: 'pointer', color: t.text }}>
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+            <button onClick={signOut} title="Sign out" aria-label="Sign out" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.5) }}><LogOut size={17} /></button>
+            <button onClick={() => setMenuOpen(!menuOpen)} title="Menu" aria-label="Menu" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, background: 'transparent', border: 'none', cursor: 'pointer', color: t.text }}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
           </div>
         </div>
         {menuOpen && (
           <div style={{ background: t.bg, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            {nav}
+            <div style={{ padding: '12px 20px', fontSize: 11, color: a(p.newsprint, 0.75), fontFamily: f.mono }}>{email || 'Admin'}</div>
+            <Link href="/admin/account" onClick={() => setMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', color: t.text, fontSize: 13, textDecoration: 'none', fontFamily: f.body, fontWeight: 600 }}><UserRound size={14} /> Account &amp; security</Link>
+            {navFull}
           </div>
         )}
         <div style={{ padding: '16px' }}>{children}</div>
@@ -127,20 +150,43 @@ export default function AdminShell({ superAdmin, permissions, children }: { supe
   }
 
   return (
-    <div style={{ height: '100vh', overflow: 'hidden', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex' }}>
-      <div style={{ width: 220, flexShrink: 0, borderRight: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
-        <div style={{ padding: '18px 20px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <AdminWordmark size={15} />
-        </div>
-        <div style={{ flex: 1, padding: '8px 0', overflowY: 'auto' }}>{nav}</div>
-        <div style={{ padding: '12px 20px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          <div style={{ fontSize: 9, letterSpacing: '0.12em', color: a(p.newsprint, 0.3), textTransform: 'uppercase', marginBottom: 10 }}>Scope: {scope}</div>
-          <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.4), fontSize: 11, fontFamily: f.body, padding: 0 }}>
-            <LogOut size={13} /> Sign Out
-          </button>
+    <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
+      {/* Sidebar / collapsible rail */}
+      <div style={{ width: collapsed ? 64 : 220, flexShrink: 0, borderRight: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
+        {!collapsed && (
+          <div style={{ padding: '18px 20px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'left' }}>
+            <AdminWordmark size={15} />
+          </div>
+        )}
+        <div style={{ flex: 1, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
+        <div style={{ padding: collapsed ? '8px' : '12px 20px', borderTop: '1px solid rgba(255,255,255,0.06)', textAlign: collapsed ? 'center' : 'left' }}>
+          {collapsed ? (
+            <Link href="/admin/account" title="Account & security" style={itemStyleRail('/admin/account')}><KeyRound size={14} /></Link>
+          ) : (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, background: a(p.protest, 0.18), color: t.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, fontFamily: f.mono }}>{(email[0] || 'A').toUpperCase()}</span>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 11, color: a(p.newsprint, 0.85), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || 'Admin'}</div>
+                  <div style={{ fontSize: 9, letterSpacing: '0.08em', color: a(p.newsprint, 0.35), textTransform: 'uppercase' }}>{scope}</div>
+                </div>
+                <Link href="/admin/account" title="Account & security" style={{ display: 'inline-flex', color: a(p.newsprint, 0.5), textDecoration: 'none' }}><KeyRound size={13} /></Link>
+              </div>
+              <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.4), fontSize: 11, fontFamily: f.body, padding: 0 }}><LogOut size={13} /> Sign Out</button>
+            </>
+          )}
         </div>
       </div>
-      <div style={{ flex: 1, overflow: 'auto', padding: '24px', maxWidth: 1200, margin: '0 auto' }}>{children}</div>
+
+      {/* Main: top bar + content */}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
+          <button onClick={toggleCollapsed} title="Collapse / expand sidebar" aria-label="Toggle sidebar" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.6) }}><PanelLeft size={17} /></button>
+          <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{sectionTitle}</div>
+          <div style={{ flex: 1 }} />
+        </header>
+        <div style={{ flex: 1, overflow: 'auto', padding: '24px', maxWidth: 1240, margin: '0 auto' }}>{children}</div>
+      </div>
     </div>
   );
 }

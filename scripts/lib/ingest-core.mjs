@@ -124,7 +124,7 @@ export function ffmpegProgress(argsArr, { cwd, durationSec, onProgress } = {}) {
 }
 
 export function probeRaw(input) {
-  return runBin(ffprobeStatic.path, ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', input])
+  return runBin(ffprobeStatic.path, ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', '-show_chapters', input])
     .then((out) => JSON.parse(out));
 }
 

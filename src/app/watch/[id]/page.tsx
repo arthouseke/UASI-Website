@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Info } from 'lucide-react';
@@ -8,9 +8,9 @@ import { getFilmBySlug } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
 import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
+import { uuid } from '@/lib/utils';
 
 const TEXT = '#EDE6D6';
-const ACCENT = '#E8362F';
 
 function fmtRuntime(min: number | undefined): string | undefined {
   if (!min || min <= 0) return undefined;
@@ -26,13 +26,14 @@ export default function WatchPage() {
   const id = params?.id as string;
   const [film, setFilm] = useState<Film | null>(null);
   const [loading, setLoading] = useState(true);
-  const sessionId = useRef<string | null>(null);
-  if (!sessionId.current) sessionId.current = crypto.randomUUID();
+  // Secure-context-safe UUID (crypto.randomUUID() is undefined over plain HTTP
+  // to a LAN IP). Lazy useState initializer: runs once per mount, safe in render.
+  const [sessionId] = useState(function uuidOnce() { return uuid(); });
 
   // Report monotonic watched-seconds to the Studio measurement endpoint.
   // The server derives completion % server-side (never trust a client percent).
   const reportPlayback = useCallback((watchedSeconds: number, duration: { known: boolean; seconds?: number }) => {
-    const sid = sessionId.current;
+    const sid = sessionId;
     const filmId = id;
     if (!sid || !filmId) return;
     try {
@@ -50,7 +51,7 @@ export default function WatchPage() {
         keepalive: true,
       }).catch(() => { /* best-effort observation */ });
     } catch { /* ignore */ }
-  }, [id]);
+  }, [id, sessionId]);
 
   useEffect(() => {
     if (!id) return;
@@ -108,7 +109,9 @@ export default function WatchPage() {
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
         {videoSrc ? (
           <VideoPlayer src={videoSrc} poster={film.hero} fit="stage" info={playerInfo} subtitles={film.subtitles}
-            sessionId={sessionId.current ?? undefined}
+            audioLabels={film.audioTracks}
+            subtitleLabels={film.subtitleLabels}
+            sessionId={sessionId}
             onPlaybackProgress={reportPlayback}
           />
         ) : (

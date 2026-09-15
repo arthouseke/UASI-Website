@@ -38,7 +38,9 @@ const filmId = film.id;
 console.log(`created film id=${filmId}`);
 
 // 2. upload source to R2 exactly where upload/complete points source_url
-const srcKey = `sources/${filmId}/source.mp4`;
+//    (extension comes from the real file so .mkv/.mov sources are supported)
+const ext = filePath.split('.').pop().toLowerCase();
+const srcKey = `sources/${filmId}/source.${ext}`;
 await uploadFile(r2, srcKey, filePath);
 const sourceUrl = `${PUBLIC_BASE}/${srcKey}`;
 
@@ -74,11 +76,11 @@ if (final.status !== 'promoted') {
 // 5. verify wiring + ladder
 const { data: f2 } = await supabase.from('films').select('id,title,status,video_url').eq('id', filmId).single();
 console.log('film.video_url =', f2?.video_url);
-const masterUrl = `${PUBLIC_BASE}/ladder/${filmId}/master.m3u8`;
+const masterUrl = `${PUBLIC_BASE}/cmaf/${filmId}/${jobId}/master.m3u8`;
 const master = await (await fetch(masterUrl)).text();
 console.log('--- master.m3u8 ---');
 console.log(master.trim());
-const ladderKeys = await listKeys(r2, `ladder/${filmId}/`);
+const ladderKeys = await listKeys(r2, `cmaf/${filmId}/${jobId}/`);
 console.log(`ladder keys: ${ladderKeys.length}`);
 console.log(ladderKeys.slice(0, 12).join('\n'));
 console.log(`PROMOTED job=${jobId} film=${filmId}`);

@@ -5,13 +5,40 @@
 // Budget counter increments here once actual packaged bytes are known.
 
 import { spawn } from 'child_process';
-import { readdirSync, statSync, existsSync } from 'fs';
+import { readdirSync, statSync, existsSync, readFileSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { EFFECTIVE_CAP_BYTES } from './presets.mjs';
 import { incrementBudget } from './budget.mjs';
 import { BUCKET } from './ingest-core.mjs';
+
+/**
+ * Read the Stage-3 track manifests. They map encoded file → { lang, label } so
+ * every audio rendition is tagged with the correct language + display label
+ * (the player's audio switcher keys on these). Falls back to {} when absent
+ * (old jobs, or stages running before the manifests existed).
+ */
+function readTrackManifest(path) {
+  try {
+    const parsed = JSON.parse(readFileSync(path, 'utf-8'));
+    if (Array.isArray(parsed)) {
+      const byFile = {};
+      for (const entry of parsed) if (entry?.file) byFile[entry.file] = entry;
+      return byFile;
+    }
+  } catch { /* missing/invalid — treat as empty */ }
+  return {};
+}
+
+/**
+ * Packager input values are comma-split; quote anything that isn't a plain
+ * token so labels with spaces/parens survive parsing (Shaka Packager accepts
+ * double-quoted values).
+ */
+function quotePackagerValue(v) {
+  return v.includes(',') ? `"${v.replace(/"/g, "'")}"` : v;
+}
 
 /**
  * Run Stage 4: Package all rungs/tracks into CMAF with dual manifests
@@ -39,26 +66,70 @@ export async function runStage4(supabase, job, workDir, r2) {
       );
     }
 
-    // Audio tracks (video-only sources have no audio dir — package without it)
+    // Audio tracks (video-only sources have no audio dir — package without it).
+    // Every file gets its language + label from the Stage-3 audio manifest so
+    // the player can list and switch between multiple audio tracks (the 5.1
+    // downmix + discrete surround renditions share one language group).
     const audioFiles = existsSync(audioDir) ? readdirSync(audioDir).filter(f => f.endsWith('.mp4')) : [];
+    const audioManifest = readTrackManifest(join(workDir, 'audio-manifest.json'));
+    const audioLangs = [];
     for (const file of audioFiles) {
-      const name = file.replace('_aac.mp4', '');
-      inputs.push(
-        `in=${join(audioDir, file)},stream=audio,` +
-        `init_segment=${join(cmafDir, name, 'init.mp4')},` +
-        `segment_template=${join(cmafDir, name, 'seg_$Number$.m4s')}`
-      );
+      const name = file.replace(/\.mp4$/, '');
+      const info = audioManifest[file] || {};
+      const lang = info.lang || 'zxx';
+      const parts = [
+        `in=${join(audioDir, file)}`,
+        'stream=audio',
+        `language=${lang}`,
+      ];
+      if (info.label) parts.push(`hls_name=${quotePackagerValue(String(info.label))}`);
+      // Distinct HLS group per source track: enables audio switching even when
+      // two tracks share LANGUAGE= (Shaka lists one AudioTrack per group).
+      if (info.group) parts.push(`hls_group_id=${info.group}`);
+      parts.push(`init_segment=${join(cmafDir, name, 'init.mp4')}`);
+      parts.push(`segment_template=${join(cmafDir, name, 'seg_$Number$.m4s')}`);
+      inputs.push(parts.join(','));
+      if (!audioLangs.includes(lang)) audioLangs.push(lang);
     }
 
-    console.log(`[stage4] packaging ${inputs.length} tracks...`);
+    // Embedded subtitles — WebVTT extracted by Stage 3, packaged as selectable
+    // text tracks (EXT-X-MEDIA SUBTITLES in HLS, text AdaptationSet in DASH).
+    // Never burned into the picture.
+    const subsDir = join(workDir, 'subs');
+    const subFiles = existsSync(subsDir) ? readdirSync(subsDir).filter(f => f.endsWith('.vtt')) : [];
+    const subManifest = readTrackManifest(join(workDir, 'subtitle-manifest.json'));
+    const textLangs = [];
+    for (const file of subFiles) {
+      const name = file.replace(/\.vtt$/, '');
+      const info = subManifest[file] || {};
+      const lang = info.lang || 'zxx';
+      const parts = [
+        `in=${join(subsDir, file)}`,
+        'stream=text',
+        'format=webvtt',
+        `language=${lang}`,
+      ];
+      if (info.label) parts.push(`hls_name=${quotePackagerValue(String(info.label))}`);
+      // Text segments are self-initializing — Shaka Packager rejects an
+      // init_segment for segmented subtitles (must use segment_template only).
+      parts.push(`segment_template=${join(cmafDir, name, 'seg_$Number$.m4s')}`);
+      inputs.push(parts.join(','));
+      if (!textLangs.includes(lang)) textLangs.push(lang);
+    }
 
-    // Run Shaka Packager — dual HLS + DASH manifests, no standalone masters
-    await runPackager([
-      ...inputs,
-      '--segment_duration', '4',
+    console.log(`[stage4] packaging ${inputs.length} tracks (${audioFiles.length} audio, ${subFiles.length} text)...`);
+
+    // Run Shaka Packager — dual HLS + DASH manifests, no standalone masters.
+    // default_language/default_text_language mirror the source's primary
+    // stream so the player preselects the right rendition.
+    const packagerArgs = [...inputs, '--segment_duration', '4'];
+    if (audioLangs.length > 0) packagerArgs.push('--default_language', audioLangs[0]);
+    if (textLangs.length > 0) packagerArgs.push('--default_text_language', textLangs[0]);
+    packagerArgs.push(
       '--hls_master_playlist_output', join(cmafDir, 'master.m3u8'),
       '--mpd_output', join(cmafDir, 'master.mpd'),
-    ]);
+    );
+    await runPackager(packagerArgs);
 
     // Measure actual bytes
     const actualBytes = measureDir(cmafDir);

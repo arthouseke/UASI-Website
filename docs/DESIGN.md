@@ -8,6 +8,13 @@ habits or prior screens, this document wins.
 
 - No dashboard/SaaS patterns. Large imagery, generous whitespace, deliberate
   pacing.
+- Operational surfaces are the sanctioned exception: the **Admin console** and
+  Studio analytics may use dashboard grammar (KPI cards, a chart, tables) — on
+  the six-color palette, mono for figures, and the system's soft radius. The
+  Subscriber/Creator product surfaces keep the large-image, no-consoles rule.
+- Each admin owns an **admin profile** (identity, email, gate password, and a
+  personal step-up access PIN) — every change audited with the admin as the
+  actor, so per-admin attribution is real.
 - Curated framing over infinite/algorithmic-feeling grids.
 - Typography is a primary design element — large headlines, minimal
   decoration, hierarchy through size and weight.
@@ -38,6 +45,12 @@ habits or prior screens, this document wins.
 | Matatu Gold | `#F2A93B` | Rare accent | One use per screen max (award, premiere, featured seal). Always full saturation — reduce frequency, not hue |
 | Smoke | `#9BA0AC` | Borders / secondary text on Void | ~8:1 contrast on Void. Do not substitute a muted gray that falls below the Section 8 minimums |
 
+- **One ambient exception.** The public landing hero's aurora backdrop (§ 6)
+  may carry the aurora's spectral color stops beyond the six-role palette,
+  because those stops live only behind and around content — never on type,
+  chrome, buttons, or states. Every other surface and all UI roles stay
+  within the six colors above.
+
 Rule: if a color is needed somewhere outside its role, fix it with size,
 weight, or spacing — not with a new use of that color.
 
@@ -58,9 +71,13 @@ weight, or spacing — not with a new use of that color.
 
 ## 6. Motion
 
-- Default state is static. No looping or idle animation. All animation is
-  interactive unless a surface is explicitly granted one authored auto-moment
-  below.
+- **Hybrid motion — auto-motion favored.** The default is not static.
+  Cinematic and ambient surfaces are expected to carry one authored
+  auto-motion (a slow push, an ambient gradient drift, a gentle Ken Burns)
+  that makes the screen feel alive; utility chrome (buttons, lists, forms,
+  nav) stays near-static, with a 300–500ms interaction burst and nothing on
+  idle. The hybrid default always degrades to calm for anyone who asks
+  (`prefers-reduced-motion`) and any auto-motion pauses on hover/focus.
 - Interaction bursts last roughly 300–500ms, then return to static.
 - Motion budget: hero/primary elements (wordmark, featured reveals) get the
   full effect. Frequent small components (buttons in a list, cards in a
@@ -75,21 +92,30 @@ weight, or spacing — not with a new use of that color.
   frame. Cards confirm interaction with a hairline border + outline/`focus-visible`
   only. Do not reintroduce `ah-bracket-card` or any corner-bracket signature.
 - **Each surface owns its own motion language.** Motion is authored per page,
-  not copied from a shared template. The three granted auto-moments are:
-  - **Landing hero** — the living backplate: a slow Ken Burns push-in on the
-    featured film that auto-advances by soft cross-fade among the featured +
-    up to two nearby curated stills (~6.5s hold).
-  - **Auth rail** — a directional slow Ken Burns on the curated poster
-    still, advancing by soft cross-fade when the user changes it; the form
-    panel enters on a clean rise + fade. No auto-cycle.
+  not copied from a shared template. Under the hybrid default, authored
+  auto-motion is welcome wherever it serves the surface's purpose. Canonical
+  granted moments:
+  - **Public landing hero (the aurora)** — the cinematic invitation. A slow,
+    seamless ambient drift of the aurora field (the `smoothBg` gradient
+    loop), the one surface allowed to carry the aurora's spectral color
+    stops (§ 3 ambient exception). The Watch/Create content sits at full
+    rest on top, seated on a Void scrim for contrast; only the backdrop
+    moves.
+  - **Home hero** (the returning-member backplate) — a slow Ken Burns
+    push-in on the featured film that auto-advances by soft cross-fade among
+    the featured + up to two nearby curated stills (~6.5s hold).
+  - **Auth rail** — a directional slow Ken Burns on the curated poster still,
+    advancing by soft cross-fade when the user changes it; the form panel
+    enters on a clean rise + fade. No auto-cycle.
   - **Dashboard hero** — one static frame at a time (no Ken Burns push, no
     typewriter), advancing by a soft cross-fade with a longer ~10s hold.
     The mono counter + clickable segments stay interaction-only; the Resume /
     progress rail are unchanged.
-- Every auto-moment must respect `prefers-reduced-motion` (static slides, no
-  auto-advance) and must pause on hover or focus. Do not copy one surface's
-  moment onto another; only the three listed surfaces are permitted automatic
-  motion, and each keeps its own.
+- Every auto-moment must respect `prefers-reduced-motion` (field frozen,
+  slides static, no auto-advance) and must pause on hover or focus. Each
+  surface keeps its own moment; none is copied onto another. Utility chrome —
+  buttons, lists, forms, nav — stays at rest with a 300–500ms interaction
+  burst only.
 
 ## 7. Imagery
 
@@ -111,8 +137,12 @@ weight, or spacing — not with a new use of that color.
 
 **Cards**
 
-- Flat. No heavy shadows. No app-icon-style rounded corners — subtle
-  radius only if used at all.
+- Flat. No heavy shadows. Corners are deliberately soft on the system's
+  rounded scale (`radius` in `src/lib/tokens.ts`): cards, panels, controls,
+  inputs and buttons use `md` (8px); `lg`/`xl` are reserved for large
+  containers, `pill` for tiny status tags, circles for people/status.
+  Hardness is reserved for full-bleed structural chrome — header, nav,
+  full-width sections.
 - Full contrast at rest — cards never hold content back behind
   desaturation, dimming, or blur to reveal it on hover/focus/touch.
   No Blue corner brackets (that signature is banned §6). Just a hairline
@@ -127,6 +157,8 @@ weight, or spacing — not with a new use of that color.
   on interaction (see Section 6 motion budget).
 - Secondary: outline only, Smoke border shifting to Blue on hover/focus.
   Never filled.
+- Corner radius: `md` (8px) — soft, never pill-shaped (pills are reserved
+  for tiny status tags).
 - Status indicators: Protest Blue, IBM Plex Mono. Never green, never a
   red/green convention.
 

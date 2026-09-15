@@ -13,6 +13,9 @@ interface Props {
   fit?: 'default' | 'stage';
   info?: PlayerFilmInfo;
   subtitles?: { lang: string; label: string; url: string }[];
+  /** Wizard-authored display names, keyed by language, overlaid on the manifest */
+  audioLabels?: { key: string; lang: string; kind: string; label: string }[];
+  subtitleLabels?: { lang: string; label: string }[];
   chapters?: Chapter[];
   onEnded?: () => void;
   /**
@@ -30,6 +33,35 @@ import { player as P, font } from '@/lib/tokens';
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 const MAX_AUTO_HEIGHT = 1080;
+
+const LANG_LABELS: Record<string, string> = {
+  en: 'English', eng: 'English', es: 'Spanish', spa: 'Spanish', fr: 'French', fra: 'French',
+  de: 'German', ger: 'German', it: 'Italian', ita: 'Italian', pt: 'Portuguese', por: 'Portuguese',
+  ja: 'Japanese', jpn: 'Japanese', ko: 'Korean', kor: 'Korean', sw: 'Swahili', swa: 'Swahili',
+};
+function langLabel(tag?: string | null): string | null {
+  if (!tag) return null;
+  return LANG_LABELS[tag.toLowerCase()] || null;
+}
+
+function codecDecodable(codec?: string | null): boolean {
+  if (!codec) return false;
+  const candidates: string[] = [codec];
+  const swapped = codec.replace(/^hev1\./, 'hvc1.').replace(/^hvc1\./, 'hev1.');
+  if (swapped && swapped !== codec) candidates.push(swapped);
+  try {
+    for (const c of candidates) {
+      if (typeof MediaSource !== 'undefined' && typeof MediaSource.isTypeSupported === 'function') {
+        if (MediaSource.isTypeSupported('video/mp4; codecs="' + c + '"')) return true;
+      } else {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 const NATIVE_ERRORS: Record<number, string> = {
   1: 'Playback was interrupted.',
@@ -110,7 +142,7 @@ function parseVtt(text: string): { start: number; end: number; text: string }[] 
   return cues.filter(c => c.text);
 }
 
-export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, chapters, onEnded, sessionId, onPlaybackProgress }: Props) {
+export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, audioLabels, subtitleLabels, chapters, onEnded, sessionId, onPlaybackProgress }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const shakaRef = useRef<{ destroy: () => Promise<unknown> } | null>(null);
@@ -119,6 +151,8 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const cbRef = useRef({ onEnded });
   const infoRef = useRef(info);
   const subsRef = useRef(subtitles);
+  const audioLabelsRef = useRef(audioLabels);
+  const subtitleLabelsRef = useRef(subtitleLabels);
   const nativeSubsRef = useRef<Map<string, TextTrack>>(new Map());
   const addSubsDone = useRef(false);
   const hasShakaTextRef = useRef(false);
@@ -137,6 +171,8 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   useEffect(() => { cbRef.current = { onEnded }; }, [onEnded]);
   useEffect(() => { infoRef.current = info; }, [info]);
   useEffect(() => { subsRef.current = subtitles; }, [subtitles]);
+  useEffect(() => { audioLabelsRef.current = audioLabels; }, [audioLabels]);
+  useEffect(() => { subtitleLabelsRef.current = subtitleLabels; }, [subtitleLabels]);
 
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -163,9 +199,9 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   // Details-overlay preference — the Settings drawer can turn it off. Persisted
   // so the choice sticks across sessions (default on).
   const [pauseInfo, setPauseInfo] = useState(true);
-  const [textTracks, setTextTracks] = useState<{ lang: string; label: string }[]>([]);
+  const [textTracks, setTextTracks] = useState<{ key: string; lang: string; label: string; side: boolean }[]>([]);
   const [activeText, setActiveText] = useState<string | null>(null);
-  const [audioTracks, setAudioTracks] = useState<{ lang: string; label: string }[]>([]);
+  const [audioTracks, setAudioTracks] = useState<{ key: string; lang: string; kind: string; label: string }[]>([]);
   const [activeAudio, setActiveAudio] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(false);
   const [statsText, setStatsText] = useState('');
@@ -300,7 +336,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       } catch { /* noop */ }
     };
 
-    const subList = () => (subsRef.current || []).map(s => ({ lang: s.lang, label: s.label }));
+    const subList = function () { return (subsRef.current || []).map(function (s, i) { return { key: 'side:' + i, lang: s.lang, label: s.label, side: true }; }); };
 
     if (isHls) {
       (async () => {
@@ -312,7 +348,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               load: (u: string) => Promise<void>;
               unload: () => Promise<unknown>;
               destroy: () => Promise<unknown>;
-              getVariantTracks: () => { height?: number | null; videoCodec?: string | null; active?: boolean; audioCodec?: string; language?: string; audioLanguage?: string; label?: string; audioLabel?: string }[];
+              getVariantTracks: () => { height?: number | null; videoCodec?: string | null; active?: boolean; audioCodec?: string; language?: string; audioLanguage?: string; label?: string; audioLabel?: string; channelsCount?: number | null; audioGroupId?: string | null; audioId?: number | null; }[];
               selectVariantTrack: (t: unknown, clear: boolean) => void;
               configure: (cfg: unknown) => void;
               getTextTracks?: () => { language?: string; label?: string }[];
@@ -343,6 +379,22 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             }) as typeof mc.decodingInfo;
           } catch { /* keep original decodingInfo if unavailable */ }
 
+          // MSE pre-flight: test a REAL codec combo we encode with a codecs
+          // parameter - modern engines return false for isTypeSupported
+          // ('video/mp4') with the bare container, which wrongly blocked real
+          // Chrome and iPad Safari.
+          const playable = ['avc1.42E01E, mp4a.40.2', 'vp09.00.10.08, mp4a.40.2', 'hev1.1.6.L93.B0, mp4a.40.2']
+            .some(function (c) { return typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported('video/mp4; codecs="' + c + '"'); });
+          if (!playable) {
+            // Self-diagnosing: log the browser agent so a report tells us whether
+            // this is a real Chrome/Edge (MSE disabled by policy/flag) or an
+            // embedded webview faking a Chrome UA (VS Code Simple Browser).
+            console.warn('[VideoPlayer] MSE unavailable here', { ua: navigator.userAgent, ms: typeof MediaSource === 'undefined' ? 'undefined' : String(MediaSource.isTypeSupported('video/mp4')) });
+            setError("Your browser can't play this stream (no Media Source Extensions). Open a regular Chrome/Edge tab instead of a preview pane.");
+            setLoaded(true);
+            return;
+          }
+
           const player = new shaka.Player();
           const shakaAny = player as unknown as { addEventListener: (t: string, cb: (...a: never[]) => void) => void };
           if (token !== loadToken.current) { void player.destroy(); return; }
@@ -365,15 +417,12 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               enabled: qualityPref === 'auto',
               restrictions: { maxHeight: qualityPref !== 'auto' && prefHeight >= 2160 ? prefHeight : MAX_AUTO_HEIGHT },
             },
-            manifest: {
-              hls: {
-                // The proxy presents fMP4 segments as .mp4 (shaka maps .m4s to the
-                // unsupported video/iso.segment); this fallback keeps the container
-                // as fMP4 when the segment extension can't be recognized. Stream
-                // codecs still come from the master's CODECS attribute.
-                mediaPlaylistFullMimeType: 'video/mp4; codecs="avc1.640028, mp4a.40.2"',
-              },
-            },
+            // NOTE: no manifest.hls override here on purpose. The proxy serves
+            // fMP4 segments as .mp4, Shaka maps them to video/mp4 from the
+            // extension table, and codecs come from the master CODECS, so 4K
+            // VP9/HEVC keep their real signatures. (A pinned avc1 fallback broke
+            // 4K; enableAudioGroups / mediaPlaylistMimeType are not valid Shaka
+            // 5.2.5 keys and were rejected at configure time.)
           });
           shakaAny.addEventListener('error', (e: never) => {
             if (token !== loadToken.current) return;
@@ -412,6 +461,10 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
             if (token !== loadToken.current) return;
             syncQuals();
           });
+        shakaAny.addEventListener('trackschanged', () => {
+            if (token !== loadToken.current) return;
+            syncQuals();
+          });
           await player.load(src);
           if (token !== loadToken.current) { void player.destroy(); return; }
           setDuration(video.duration || 0);
@@ -419,25 +472,73 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
           setBuffering(false);
           syncQuals();
           applyQualityPref();
-          const st = player.getTextTracks?.() ?? [];
-          hasShakaTextRef.current = st.length > 0;
-          setTextTracks(st.length > 0
-            ? st.map(t => ({ lang: t.language || 'und', label: t.label || t.language || 'Subtitle' }))
-            : subList());
+                    // Embedded text tracks (Shaka) + sidecar subs (wizard uploads) merged
+          // into one selectable list. Wizard labels overlay the manifest names.
+          const st = (player.getTextTracks?.() ?? []) as { language?: string; label?: string }[];
+          const subOver = subtitleLabelsRef.current || [];
+          const embLabel = function (lang: string, fallback: string) {
+            const ov = subOver.find(function (o) { return o.lang === lang; });
+            return ov && ov.label ? ov.label : fallback;
+          };
+          const embedded = st.map(function (x) {
+            return {
+              key: 'shaka:' + (x.language || 'und'),
+              lang: x.language || 'und',
+              label: embLabel(x.language || 'und', x.label || x.language || 'Subtitles'),
+              side: false,
+            };
+          });
+          hasShakaTextRef.current = embedded.length !== 0;
+          const sidecar = (subsRef.current || []).map(function (s, i) {
+            return { key: 'side:' + i, lang: s.lang, label: s.label, side: true };
+          });
+          // A user-added file with the same lang+label replaces the embedded copy.
+          const sideLangs = new Set<string>();
+          for (const sc of sidecar) sideLangs.add(sc.lang + '|' + sc.label);
+          setTextTracks([...embedded.filter(function (e) { return !sideLangs.has(e.lang + '|' + e.label); }), ...sidecar]);
           player.setTextTrackVisibility?.(false);
-          // Audio tracks from Shaka variants
+          console.debug('[VideoPlayer] ladder ready', {
+            variants: (player.getVariantTracks?.() || []).map(function (v) { return { h: v.height, codec: v.videoCodec || '', group: v.audioGroupId || '', lang: v.audioLanguage || v.language || '', ch: v.channelsCount || 0 }; }),
+            text: (player.getTextTracks?.() || []).map(function (x) { return x.language || 'und'; }),
+          });
+          // Audio tracks: keyed by HLS audio group (unique per source track +
+          // rendition) so same-language tracks never collapse or share a name.
           try {
-            const varients = player.getVariantTracks();
-            const audios = varients
-              .filter(v => v.audioCodec)
-              .map(v => ({ lang: (v as any).language || (v as any).audioLanguage || '', label: (v as any).label || (v as any).audioLabel || (v as any).language || 'Unknown' }));
-            const seen = new Set<string>();
-            const unique: { lang: string; label: string }[] = [];
-            for (const a of audios) {
-              const key = a.lang || a.label;
-              if (!seen.has(key) && a.lang) { seen.add(key); unique.push(a); }
+            type AudioEntry = { key: string; lang: string; kind: string; label: string };
+            const audioOver = audioLabelsRef.current || [];
+            const byKey = function (key: string) {
+              return audioOver.find(function (o) { return o.key === key; });
+            };
+            const defaultLabel = function (lang: string, kind: string) {
+              const name = langLabel(lang) || (lang || 'Audio');
+              return name + (kind === '5' ? ' \u00b7 5.1' : ' \u00b7 Stereo');
+            };
+            const rows: { group: string; lang: string; kind: string }[] = [];
+            for (const v of player.getVariantTracks()) {
+              if (!v.audioCodec) continue;
+              const group = v.audioGroupId || '';
+              if (!group) continue;
+              const lang = v.language || v.audioLanguage || '';
+              const kind = 5 < (v.channelsCount || 0) ? '5' : '2';
+              if (!rows.some(function (r) { return r.group === group; })) rows.push({ group, lang, kind });
             }
-            if (unique.length > 1) setAudioTracks(unique);
+            if (rows.length === 0) {
+              const seen = new Set<string>();
+              for (const v of player.getVariantTracks()) {
+                if (!v.audioCodec) continue;
+                const lang = v.language || v.audioLanguage || '';
+                const kind = 5 < (v.channelsCount || 0) ? '5' : '2';
+                const key = lang + '|' + kind;
+                if (seen.has(key) || !lang) continue;
+                seen.add(key);
+                rows.push({ group: '', lang, kind });
+              }
+            }
+            const unique: AudioEntry[] = rows.map(function (r) {
+              const label = byKey(r.group)?.label || defaultLabel(r.lang, r.kind);
+              return { key: r.group || (r.lang + '|' + r.kind), lang: r.lang, kind: r.kind, label };
+            });
+            if (1 < unique.length) setAudioTracks(unique);
           } catch { /* noop */ }
         } catch (e) {
           if (token !== loadToken.current) return;
@@ -469,21 +570,22 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     if (!v || addSubsDone.current) return;
     if (subtitles && subtitles.length === 0) return;
     addSubsDone.current = true;
-    for (const s of subtitles ?? []) {
-      const existing = nativeSubsRef.current.get(s.lang);
+        for (const [i, s] of (subtitles ?? []).entries()) {
+      const key = 'side:' + i;
+      const existing = nativeSubsRef.current.get(key);
       if (existing) continue;
       const tt = v.addTextTrack('subtitles', s.label, s.lang);
       tt.mode = 'disabled';
-      nativeSubsRef.current.set(s.lang, tt);
+      nativeSubsRef.current.set(key, tt);
       fetch(toProxyUrl(s.url))
-        .then(r => { if (!r.ok) throw new Error('sub fetch failed'); return r.text(); })
-        .then(text => {
+        .then(function (r) { if (!r.ok) { throw new Error('sub fetch failed'); } return r.text(); })
+        .then(function (text) {
           if (typeof VTTCue === 'undefined') return;
-          const target = nativeSubsRef.current.get(s.lang);
+          const target = nativeSubsRef.current.get(key);
           if (!target) return;
           for (const cue of parseVtt(text)) target.addCue(new VTTCue(cue.start, cue.end, cue.text));
         })
-        .catch(() => { /* noop */ });
+        .catch(function () { /* noop */ });
     }
   }, [subtitles, isHls]);
 
@@ -704,70 +806,78 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       else await v.requestPictureInPicture();
     } catch { /* noop */ }
   }, []);
-  const syncQualsForSelect = useCallback(() => {
-    const p = shakaRef.current as unknown as {
-      getVariantTracks: () => { height: number | null; active: boolean }[];
+  const selectQuality = useCallback(function (h: number | null) {
+    const ply = shakaRef.current as unknown as {
+      configure?: { (c: object): void };
+      getVariantTracks?: { (): Array<{ height?: number | null; videoCodec?: string | null }> };
+      selectVariantTrack?: { (t: unknown, clear: boolean): void };
     } | null;
-    if (!p) return;
-    const tracks = p.getVariantTracks();
-    const active = tracks.find(t => t.active);
-    setQualityHeight(active?.height && active.height > 0 ? active.height : -1);
-  }, []);
-
-  const selectQuality = useCallback((h: number | null) => {
-    const p = shakaRef.current as unknown as {
-      getVariantTracks: () => { height: number | null; bandwidth: number }[];
-      selectVariantTrack: (t: unknown, clear: boolean) => void;
-      configure: (cfg: unknown) => void;
-    } | null;
-    if (!p) return;
-    try {
-      if (h == null) {
-        p.configure({ abr: { enabled: true, restrictions: { maxHeight: MAX_AUTO_HEIGHT } } });
-        try { localStorage.setItem('ah_quality', 'auto'); } catch { /* noop */ }
-      } else {
-        const track = p.getVariantTracks().filter(t => t.height === h).sort((a, b) => (a.bandwidth ?? 0) - (b.bandwidth ?? 0))[0];
-        if (!track) return;
-        p.configure({ abr: { enabled: false, restrictions: { maxHeight: Math.max(h, MAX_AUTO_HEIGHT) } } });
-        p.selectVariantTrack(track, true);
-        try { localStorage.setItem('ah_quality', String(h)); } catch { /* noop */ }
-        setQualityHeight(h);
-      }
-      syncQualsForSelect();
-    } catch { /* noop */ }
-  }, [syncQualsForSelect]);
-
-  const selectSubtitle = useCallback((lang: string | null) => {
-    const p = shakaRef.current as unknown as {
-      setTextTrackVisibility?: (on: boolean) => void;
-      selectTextLanguage?: (lang: string) => void;
-    } | null;
-    if (hasShakaTextRef.current && p?.setTextTrackVisibility) {
-      if (lang) {
-        p.setTextTrackVisibility(true);
-        p.selectTextLanguage?.(lang);
-      } else {
-        p.setTextTrackVisibility(false);
-      }
-
-    } else {
-      nativeSubsRef.current.forEach((tt, key) => { tt.mode = key === lang ? 'showing' : 'disabled'; });
-    }
-    setActiveText(lang);
-  }, []);
-
-  const selectAudio = useCallback((lang: string | null) => {
-    const p = shakaRef.current as unknown as {
-      selectAudioLanguage?: (lang: string) => void;
-    } | null;
-    if (!lang) {
-      setActiveAudio(null);
+    if (h === null) {
+      localStorage.setItem('ah_quality', 'auto');
+      ply?.configure?.({ abr: { enabled: true } });
+      setQualityHeight(-1);
       return;
     }
-    p?.selectAudioLanguage?.(lang);
-    setActiveAudio(lang);
+    const variants = ply?.getVariantTracks?.() || [];
+    // Windows may not decode HEVC - pick the first rung at this height whose
+    // codec the browser can decode (e.g. the VP9 4K rung) over any other.
+    const variant = variants.find(function (t) { return t.height === h && codecDecodable(t.videoCodec); })
+      || variants.find(function (t) { return t.height === h; });
+    if (!variant) return;
+    localStorage.setItem('ah_quality', String(h));
+    ply?.configure?.({ abr: { enabled: false } });
+    ply?.selectVariantTrack?.(variant, true);
+    setQualityHeight(h);
   }, []);
 
+  const selectSubtitle = useCallback(function (sel: string | null) {
+    const entry = textTracks.find(function (tx) { return tx.key === sel; });
+    const isSide = !!entry && entry.side;
+    const p = shakaRef.current as unknown as {
+      setTextTrackVisibility?: { (on: boolean): void };
+      selectTextLanguage?: { (lang: string): void };
+    } | null;
+    if (isSide) {
+      if (hasShakaTextRef.current && p?.setTextTrackVisibility) p.setTextTrackVisibility(false);
+      nativeSubsRef.current.forEach(function (tt, key) { tt.mode = key === sel ? 'showing' : 'disabled'; });
+    } else if (hasShakaTextRef.current && p?.setTextTrackVisibility) {
+      if (sel) { p.setTextTrackVisibility(true); p.selectTextLanguage?.(entry?.lang ?? sel); }
+      else { p.setTextTrackVisibility(false); }
+      nativeSubsRef.current.forEach(function (tt) { tt.mode = 'disabled'; });
+    } else {
+      nativeSubsRef.current.forEach(function (tt, key) { tt.mode = key === sel ? 'showing' : 'disabled'; });
+    }
+    setActiveText(sel);
+  }, [textTracks]);
+
+    const selectAudio = useCallback(function (sel: string | null) {
+    if (!sel) { setActiveAudio(null); return; }
+    const p = shakaRef.current as unknown as {
+      getVariantTracks?: { (): Array<{ active?: boolean; videoId?: number | null; audioGroupId?: string | null; language?: string; audioLanguage?: string; channelsCount?: number | null }> };
+      selectVariantTrack?: { (t: unknown, clear: boolean): void };
+      getAudioTracks?: { (): { language?: string; channelsCount?: number | null }[] };
+      selectAudioTrack?: { (t: unknown): void };
+      selectAudioLanguage?: { (lang: string): void };
+    } | null;
+    if (!p) return;
+    const variants = p.getVariantTracks?.() || [];
+    const active = variants.find(function (v) { return v.active; });
+    // Group-based switch: same video rung + the chosen HLS audio group.
+    const groupVariant = variants.find(function (v) {
+      return !!v.audioGroupId && v.audioGroupId === sel && v.videoId === (active?.videoId ?? -1);
+    }) || variants.find(function (v) { return !!v.audioGroupId && v.audioGroupId === sel; });
+    if (groupVariant) { p.selectVariantTrack?.(groupVariant, false); setActiveAudio(sel); return; }
+    // AudioTrack fallback (language + channel count).
+    const parts = sel.split('|');
+    const lang0 = parts[0] || '';
+    const kind = parts[1] || '2';
+    const target = (p.getAudioTracks?.() || []).find(function (a) {
+      return a.language === lang0 && (kind === '5') === (5 < (a.channelsCount || 0));
+    });
+    if (target) { p.selectAudioTrack?.(target); setActiveAudio(sel); return; }
+    if (lang0) { p.selectAudioLanguage?.(lang0); }
+    setActiveAudio(sel);
+  }, []);
   const toggleStats = useCallback(() => {
     setShowStats(s => !s);
   }, []);
@@ -894,7 +1004,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       {notice && (
         <div style={{
           position: 'absolute', top: 14, left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 5,
-          background: 'rgba(0,0,0,0.78)', color: P.iconActive, padding: '8px 14px', borderRadius: 2,
+          background: 'rgba(0,0,0,0.78)', color: P.iconActive, padding: '8px 14px', borderRadius: 8,
           fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.02em',
           border: '1px solid rgba(237,230,214,0.12)',
         }}>
@@ -995,7 +1105,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               position: 'absolute', bottom: showChrome ? 46 : 14, right: 14, pointerEvents: 'none',
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 10, letterSpacing: '0.05em',
               color: 'rgba(237,230,214,0.65)', background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(237,230,214,0.08)',
-              padding: '4px 9px', borderRadius: 2, whiteSpace: 'nowrap',
+              padding: '4px 9px', borderRadius: 8, whiteSpace: 'nowrap',
             }}>
               {statsText || '—'}
             </div>

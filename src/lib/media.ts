@@ -111,6 +111,32 @@ export async function uploadFilmVideo(filmId: number, file: File): Promise<{ url
   }
 }
 
+
+// Subtitle files for the upload wizard (sidecar tracks the player renders over
+// the stream; embedded tracks stay in the manifest). Text-only: SRT/VTT/ASS/SSA.
+export async function uploadSubtitle(filmId: number, file: File): Promise<{ url: string; error?: string }> {
+  try {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { url: '', error: 'You must be logged in' };
+
+    const ext = (file.name.split('.').pop() || 'srt').toLowerCase();
+    if (!['srt', 'vtt', 'ass', 'ssa'].includes(ext)) {
+      return { url: '', error: 'Only SRT, VTT, ASS or SSA subtitle files are allowed.' };
+    }
+    if (file.size > 5 * 1024 * 1024) return { url: '', error: 'Subtitle file must be under 5MB.' };
+
+    const path = user.id + '/' + filmId + '/sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+    const { error } = await supabase.storage.from('films').upload(path, file, { upsert: true });
+    if (error) return { url: '', error: error.message };
+
+    const { data: { publicUrl } } = supabase.storage.from('films').getPublicUrl(path);
+    return { url: publicUrl };
+  } catch (err) {
+    return { url: '', error: err instanceof Error ? err.message : 'Subtitle upload failed' };
+  }
+}
+
 // Persist any subset of the film media fields. When frames / the active frame
 // change, hero_url is kept in sync with the active frame so existing surfaces
 // (browse columns, landing hero slides, film page) keep working unchanged.

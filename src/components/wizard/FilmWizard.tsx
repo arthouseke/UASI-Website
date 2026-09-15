@@ -1,40 +1,51 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Check, Lock, ChevronRight, Image as ImageIcon, Film, Users, Tags, Globe2, Clapperboard, Play as PlayIcon, Save, X } from 'lucide-react';
+import { Check, Lock, ChevronRight, Image as ImageIcon, Film, Users, Tags, Globe2, Play as PlayIcon, Save, X } from 'lucide-react';
 import { useFilmDraft } from './useFilmDraft';
 import { useIngestStatus } from './useIngestStatus';
 import ProgressStrip from './ProgressStrip';
 import SourceStep from './SourceStep';
 import DetailsStep from './DetailsStep';
-import VisualsStep from './VisualsStep';
+import MediaStep from './MediaStep';
 import { CastEditor, CrewEditor } from './CastCrewStep';
 import ClassifyStep from './ClassifyStep';
 import DistributionStep from './DistributionStep';
-import ExtrasStep from './ExtrasStep';
 import PreviewStep from './PreviewStep';
 import type { WizardMode } from './useFilmDraft';
 import { clearCache } from '@/lib/films';
 
-type Step = 'source' | 'details' | 'visuals' | 'classify' | 'cast' | 'crew' | 'distribution' | 'extras' | 'preview';
+type Step = 'source' | 'details' | 'media' | 'people' | 'distribution' | 'preview';
 
+// The 6-step journey. Each step is a heavier, self-contained surface — the
+// former 9 tabs collapsed: Genres → Details, Extras → Media, Cast+Crew → People.
+// Icons are unique per step (the old rail doubled Tags and Clapperboard).
 const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
   { key: 'source', label: 'Source', icon: <Film size={13} /> },
   { key: 'details', label: 'Details', icon: <Tags size={13} /> },
-  { key: 'visuals', label: 'Visuals', icon: <ImageIcon size={13} /> },
-  { key: 'classify', label: 'Genres', icon: <Tags size={13} /> },
-  { key: 'cast', label: 'Cast', icon: <Users size={13} /> },
-  { key: 'crew', label: 'Crew', icon: <Clapperboard size={13} /> },
+  { key: 'media', label: 'Media', icon: <ImageIcon size={13} /> },
+  { key: 'people', label: 'Cast & Crew', icon: <Users size={13} /> },
   { key: 'distribution', label: 'Distribution', icon: <Globe2 size={13} /> },
-  { key: 'extras', label: 'Extras', icon: <Clapperboard size={13} /> },
   { key: 'preview', label: 'Preview', icon: <PlayIcon size={13} /> },
 ];
+
+// Next-step cue per step — the footer names what comes next ("a journey, not a
+// menu"), so a creator always knows what the flow is asking of them.
+const NEXT_CUE: Partial<Record<Step, string>> = {
+  source: 'Details — title, synopsis, and how readers will find it',
+  details: 'Media — posters, frames, trailer, and extras',
+  media: 'Cast & Crew — talent in billing order, then the crew behind it',
+  people: 'Distribution — how people access the film, and when',
+  distribution: 'Preview — watch the encode before publishing',
+};
 
 const STEP_ORDER: Step[] = STEPS.map(s => s.key);
 
 // The shared, stage-based upload wizard. Used by both the admin and creator
-// flows. Vertical left-hand nav (UX spec §3), 9 tabs (Metadata folded into
-// Source). Preview additionally requires the encode to have promoted.
+// flows. Vertical left-hand rail, 6 steps: Source · Details · Media · Cast &
+// Crew · Distribution · Preview (the former 9-tab taxonomy collapsed: Genres →
+// Details, Extras → Media, Cast + Crew → People). Preview additionally
+// requires the encode to have promoted before it unlocks.
 export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode: WizardMode; filmId?: number; onPublished?: (filmId: number, title: string) => void; onExit?: () => void }) {
   const w = useFilmDraft(mode, filmId);
   const isEdit = w.isEdit;
@@ -54,22 +65,21 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
   const canNext = !locked && curIdx < STEP_ORDER.length - 1;
   const isLast = curIdx === STEP_ORDER.length - 1;
 
-  // Per-tab essential-field readiness (UX spec §4).
+  // Per-step essential-field readiness (UX spec §4) — recomputed for the
+  // merged 6-step flow. Details now gates on title AND genres (the folded
+  // classify step); People gates on cast-or-noFormalCast AND director present.
   const readinessFor = (s: Step): boolean => {
     switch (s) {
       case 'source': return isEdit ? true : w.videoReady;
-      case 'details': return !!w.details.title.trim();
-      case 'visuals': return !!w.posters.poster_url;
-      case 'classify': return w.details.genres.length > 0;
-      case 'cast': return w.cast.length > 0 || w.noFormalCast;
-      case 'crew': return w.directorPresent;
+      case 'details': return !!w.details.title.trim() && w.details.genres.length > 0;
+      case 'media': return !!w.posters.poster_url;
+      case 'people': return (w.cast.length > 0 || w.noFormalCast) && w.directorPresent;
       case 'distribution': return true;
-      case 'extras': return true;
       case 'preview': return false;
     }
   };
 
-  const allReady = (['source', 'details', 'visuals', 'classify', 'cast', 'crew', 'distribution', 'extras'] as Step[]).every(readinessFor);
+  const allReady = (['source', 'details', 'media', 'people', 'distribution'] as Step[]).every(readinessFor);
   const readyToFinish = allReady && w.videoReady;
 
   const willSubmit = isEdit && w.mode === 'creator' && ['draft', 'rejected'].includes(w.seedStatus || '');
@@ -133,7 +143,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
 
   return (
     <div>
-      {showProgress && (
+      {showProgress && step !== 'source' && (
         <ProgressStrip
           title={w.details.title.trim() || w.videoFile?.name || `Film ${w.filmId ?? ''}`}
           uploading={w.uploading}
@@ -144,7 +154,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
       )}
 
       {isDone ? (
-        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2, padding: 32, textAlign: 'center' }}>
+        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: 32, textAlign: 'center' }}>
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(45,95,232,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
             <Check size={24} color="#2D5FE8" />
           </div>
@@ -188,7 +198,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                   disabled={!canVisit}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
-                    textAlign: 'left', borderRadius: 2,
+                    textAlign: 'left', borderRadius: 8,
                     fontSize: 11, letterSpacing: '0.04em', textTransform: 'uppercase', fontWeight: 600,
                     fontFamily: "'Hanken Grotesk', sans-serif", cursor: canVisit ? 'pointer' : 'default',
                     background: active ? 'rgba(45,95,232,0.16)' : 'transparent',
@@ -221,13 +231,20 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
             </div>
 
             {step === 'source' && <SourceStep w={w} ingest={ingest} />}
-            {step === 'details' && <DetailsStep w={w} />}
-            {step === 'visuals' && <VisualsStep w={w} />}
-            {step === 'classify' && <ClassifyStep w={w} />}
-            {step === 'cast' && <CastEditor w={w} />}
-            {step === 'crew' && <CrewEditor w={w} />}
+            {step === 'details' && (
+              <>
+                <DetailsStep w={w} />
+                <ClassifyStep w={w} />
+              </>
+            )}
+            {step === 'media' && <MediaStep w={w} />}
+            {step === 'people' && (
+              <>
+                <CastEditor w={w} />
+                <CrewEditor w={w} />
+              </>
+            )}
             {step === 'distribution' && <DistributionStep w={w} />}
-            {step === 'extras' && <ExtrasStep w={w} />}
             {step === 'preview' && <PreviewStep w={w} ingest={ingest} />}
 
             {publishMsg && (
@@ -241,7 +258,13 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                 Choose a video in the Source tab to unlock the rest of the flow.
               </div>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
+              <>
+                {!isLast && (
+                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.35)', marginTop: 16, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.02em' }}>
+                    Next: <span style={{ color: 'rgba(237,230,214,0.6)' }}>{NEXT_CUE[step]}</span>
+                  </div>
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
                 {curIdx > 0 && (
                   <button onClick={() => setStep(STEP_ORDER[curIdx - 1])} style={{ padding: '12px 20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
                     Back
@@ -281,6 +304,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                   </button>
                 )}
               </div>
+              </>
             )}
           </div>
         </div>

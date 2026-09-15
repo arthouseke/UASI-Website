@@ -16,7 +16,7 @@ export const PANEL = token.surface;
 export const card: React.CSSProperties = {
   background: token.surface,
   border: `1px solid ${control.chrome}`,
-  borderRadius: 2,
+  borderRadius: 8,
   padding: 24,
   marginBottom: 20,
 };
@@ -55,7 +55,7 @@ export const inp: React.CSSProperties = {
   color: TEXT,
   fontSize: 14,
   fontFamily: font.body,
-  borderRadius: 2,
+  borderRadius: 8,
   boxSizing: 'border-box',
   outline: 'none',
   transition: 'border 0.15s ease, background 0.15s ease',

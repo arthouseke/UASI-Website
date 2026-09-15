@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: ModalPro
       <div
         ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || 'Dialog'}
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: wide ? 720 : 480, maxHeight: '90vh', overflowY: 'auto', background: token.surface, border: `1px solid ${control.fieldBorder}`, borderRadius: radius.sharp, boxShadow: '0 30px 80px rgba(0,0,0,0.5)', padding: 28, outline: 'none', position: 'relative' }}
+        style={{ width: '100%', maxWidth: wide ? 720 : 480, maxHeight: '90vh', overflowY: 'auto', background: token.surface, border: `1px solid ${control.fieldBorder}`, borderRadius: radius.md, boxShadow: '0 30px 80px rgba(0,0,0,0.5)', padding: 28, outline: 'none', position: 'relative' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           {title && <div style={{ fontFamily: font.display, fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: token.text, textTransform: 'uppercase' }}>{title}</div>}

@@ -80,7 +80,7 @@ export default function PayoutsView() {
                 <span style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)' }}>across {data.summary.creators} creator{data.summary.creators === 1 ? '' : 's'} · {data.period} · {coverageNote(data.summary.coveragePct)}</span>
               </div>
 
-              <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: t.surface, borderRadius: 2 }}>
+              <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: t.surface, borderRadius: 8 }}>
                 <div style={{ display: 'flex', padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: 9, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', fontWeight: 600 }}>
                   <span style={{ flex: 1 }}>Creator</span>
                   <span style={{ width: 120, textAlign: 'right' }}>Streaming</span>

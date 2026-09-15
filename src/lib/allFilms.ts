@@ -56,6 +56,9 @@ export interface Film {
   activeFrameIndex?: number;
   extras?: ExtraItem[];
   subtitles?: { lang: string; label: string; url: string }[];
+  audioTracks?: { key: string; lang: string; kind: string; label: string }[];
+  chapters?: { time: number; label?: string }[];
+  subtitleLabels?: { lang: string; label: string }[];
   status?: string;
   rejection?: string;
   views?: number;

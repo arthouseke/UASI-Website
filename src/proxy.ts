@@ -28,15 +28,19 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === '/' ||
     pathname.startsWith('/auth') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/signup') ||
     pathname.startsWith('/film') ||
     pathname.startsWith('/search')
   ) {
-    if (user && pathname.startsWith('/auth')) {
-      if (user.email_confirmed_at) {
-        const url = request.nextUrl.clone();
-        url.pathname = '/dashboard';
-        return NextResponse.redirect(url);
-      }
+    const onAuthPage =
+      pathname.startsWith('/auth') ||
+      pathname.startsWith('/login') ||
+      pathname.startsWith('/signup');
+    if (user && onAuthPage && user.email_confirmed_at) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/dashboard';
+      return NextResponse.redirect(url);
     }
     return supabaseResponse;
   }
@@ -44,7 +48,12 @@ export async function proxy(request: NextRequest) {
   // Protected routes
   if (!user) {
     const url = request.nextUrl.clone();
-    url.pathname = '/auth';
+    url.pathname = '/login';
+    // Creator onboarding is the reason a stranger clicks "Join as a Creator" —
+    // keep that intent through login so the auth page can route them back.
+    if (pathname === '/create') {
+      url.searchParams.set('create', '1');
+    }
     return NextResponse.redirect(url);
   }
 

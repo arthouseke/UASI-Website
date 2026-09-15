@@ -12,7 +12,7 @@ interface CommonFieldProps {
 export const fieldBase: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box', fontFamily: font.body, fontSize: 14,
   color: token.text, background: control.fieldBg, border: `1px solid ${control.fieldBorder}`,
-  borderRadius: radius.sharp, padding: '13px 14px', outline: 'none', transition: 'border 0.15s ease, background 0.15s ease',
+  borderRadius: radius.md, padding: '13px 14px', outline: 'none', transition: 'border 0.15s ease, background 0.15s ease',
 };
 
 export const fieldFocus: React.CSSProperties = {

@@ -40,7 +40,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const base: React.CSSProperties = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     fontFamily: font.body, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase',
-    textDecoration: 'none', borderRadius: radius.sharp, cursor: disabled || loading ? 'not-allowed' : 'pointer',
+    textDecoration: 'none', borderRadius: radius.md, cursor: disabled || loading ? 'not-allowed' : 'pointer',
     boxSizing: 'border-box', transition: 'all 0.2s ease', width: full ? '100%' : 'auto', opacity: disabled ? 0.5 : 1,
     ...SIZES[size], ...VARIANTS[variant], ...style,
   };

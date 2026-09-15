@@ -58,7 +58,7 @@ function parseProbe(json) {
     height >= 1000 ? '1080p HD' :
     height >= 700 ? '720p HD' : 'SD';
 
-  // Audio label (spec 0.3)
+  // Audio label (spec 0.3) — primary stream (default-flagged or first)
   const audioChannels = as?.channels || 0;
   const audioLabel =
     audioChannels === 1 ? 'Mono' :
@@ -68,6 +68,43 @@ function parseProbe(json) {
 
   // Aspect ratio (spec 0.3)
   const aspectRatio = width && height ? `${(width / height).toFixed(2)}:1` : null;
+
+  // All audio streams — the player can switch between them, and Stage 3 keeps
+  // every one (not just the primary). language == null means ffprobe found no
+  // usable tag (or 'und'); the pipeline synthesizes a switch key later.
+  const languageOf = (s) => {
+    const t = s.tags || {};
+    const lang = String(t.language || '').trim().toLowerCase();
+    return lang && lang !== 'und' ? lang : null;
+  };
+  const audio_tracks = audioStreams.map((s, i) => ({
+    index: i,
+    codec: s.codec_name || null,
+    channels: s.channels || 0,
+    channel_layout: s.channel_layout || null,
+    sample_rate: s.sample_rate ? Number(s.sample_rate) : null,
+    bitrate_kbps: s.bit_rate ? Math.round(Number(s.bit_rate) / 1000) : null,
+    language: languageOf(s),
+    title: (s.tags || {}).title || null,
+    default: s.disposition?.default === 1,
+  }));
+
+  // All embedded subtitle streams — Stage 3 extracts text-capable ones to
+  // WebVTT and Stage 4 packages them as selectable text tracks (never burned in).
+  const subtitleStreams = (json.streams || []).filter(s => s.codec_type === 'subtitle');
+
+  // Chapters from the source container (MKV timecodes etc.).
+  const chapters = (json.chapters || []).map(function (c) {
+    return { start_sec: Number(c.start_time) || 0, end_sec: Number(c.end_time) || 0, title: String((c.tags || {}).title || '').trim() };
+  }).filter(function (c) { return c.end_sec > c.start_sec; });
+  const subtitle_tracks = subtitleStreams.map((s, i) => ({
+    index: i,
+    codec: s.codec_name || null,
+    language: languageOf(s),
+    title: (s.tags || {}).title || null,
+    default: s.disposition?.default === 1,
+    forced: s.disposition?.forced === 1,
+  }));
 
   return {
     width,
@@ -96,6 +133,10 @@ function parseProbe(json) {
     audio_label: audioLabel,
     aspect_ratio: aspectRatio,
     hasAudio: audioChannels > 0,
+    has_subtitles: subtitle_tracks.length > 0,
+    chapters,
+    audio_tracks,
+    subtitle_tracks,
   };
 }
 
@@ -139,6 +180,14 @@ export async function runStage0(supabase, job, sourcePath) {
       audio_channel_layout: sourceMeta.audio_channel_layout,
       audio_codec: sourceMeta.audio_codec,
       audio_label: sourceMeta.audio_label,
+      // Full per-track lists drive Stage 3 (multi-audio retention + subtitle
+      // extraction) and the wizard's ProbeReadout. No schema change needed —
+      // film_assets.metadata is JSONB.
+      metadata: {
+        audio_tracks: sourceMeta.audio_tracks || [],
+        subtitle_tracks: sourceMeta.subtitle_tracks || [],
+        chapters: sourceMeta.chapters || [],
+      },
     });
 
     if (assetError) {
@@ -238,6 +287,16 @@ export async function runStage0(supabase, job, sourcePath) {
     console.log(`[stage0] job ${job.id}: COMPLETE — preset ${selection.selected}, estimated ${(selection.estimated_bytes / 1e9).toFixed(2)}GB`);
     if (selection.downgraded) {
       console.log(`[stage0]   AUTO-DOWNGRADED from ${job.requested_preset}`);
+    }
+
+    // Surface chapters on the film row so the watch page can render them.
+    if (Array.isArray(sourceMeta.chapters) && sourceMeta.chapters.length) {
+      try {
+        const { data: curFilm } = await supabase.from('films').select('metadata').eq('id', job.film_id).single();
+        const fmeta = (curFilm?.metadata && typeof curFilm.metadata === 'object') ? { ...curFilm.metadata } : {};
+        fmeta.chapters = sourceMeta.chapters;
+        await supabase.from('films').update({ metadata: fmeta }).eq('id', job.film_id);
+      } catch { /* best effort */ }
     }
 
     return { status: 'queued_for_encode', sourceMeta };

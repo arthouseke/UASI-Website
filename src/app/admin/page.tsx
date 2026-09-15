@@ -6,7 +6,7 @@ import { ADMIN_NAV_FLAT } from '@/lib/adminPermissions';
 // granted section instead of a dashboard.
 export default async function AdminIndexPage() {
   const access = await getAdminAccess();
-  if (!access.user) redirect('/auth');
+  if (!access.user) redirect('/login');
   if (!access.superAdmin && access.permissions.length === 0) redirect('/dashboard');
 
   const target =

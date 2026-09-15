@@ -29,5 +29,5 @@ export async function GET(request: NextRequest) {
     if (!error) return supabaseResponse;
   }
 
-  return NextResponse.redirect(`${origin}/auth?error=auth_callback_error`);
+  return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
 }

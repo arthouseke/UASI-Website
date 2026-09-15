@@ -11,7 +11,7 @@ export default async function SectionLayout({ children, params }: { children: Re
   if (!item) notFound();
 
   const access = await getAdminAccess();
-  if (!access.user) redirect('/auth');
+  if (!access.user) redirect('/login');
   if (!access.superAdmin && !access.permissions.includes(item.permission)) redirect('/dashboard');
 
   return <>{children}</>;

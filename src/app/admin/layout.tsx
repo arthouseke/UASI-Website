@@ -14,7 +14,7 @@ const STEP_UP_COOKIE = 'ah_admin_step_up';
 // this fires on first entry per session.
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const access = await getAdminAccess();
-  if (!access.user) redirect('/auth');
+  if (!access.user) redirect('/login');
   if (!access.superAdmin && access.permissions.length === 0) redirect('/dashboard');
 
   const cookieStore = await cookies();
@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
 
   return (
-    <AdminShell superAdmin={access.superAdmin} permissions={access.permissions}>
+    <AdminShell superAdmin={access.superAdmin} permissions={access.permissions} email={(access.user as { email?: string } | undefined)?.email || ''}>
       {children}
     </AdminShell>
   );

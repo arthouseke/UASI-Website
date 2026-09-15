@@ -26,7 +26,7 @@ function FilterChip({ active, label, onClick }: { active: boolean; label: string
         background: active ? alpha(token.accent, 0.12) : control.fieldBg,
         border: active ? `1px solid ${alpha(token.accent, 0.35)}` : `1px solid ${control.fieldBorder}`,
         color: active ? token.text : alpha(token.text, 0.5),
-        borderRadius: radius.sharp,
+        borderRadius: radius.md,
         cursor: 'pointer',
         transition: 'border 0.15s, background 0.15s, color 0.15s',
       }}
@@ -340,7 +340,7 @@ function SearchPage() {
               </Button>
             </div>
             {filtersOpen && (
-              <div style={{ marginTop: 16, padding: 16, background: token.surface, border: `1px solid ${token.line}`, borderRadius: radius.sharp }}>
+              <div style={{ marginTop: 16, padding: 16, background: token.surface, border: `1px solid ${token.line}`, borderRadius: radius.md }}>
                 {filterPanel}
               </div>
             )}

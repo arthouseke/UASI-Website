@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 export default async function ApplicationsLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/auth');
+  if (!user) redirect('/login');
 
   // Read own flags directly (server client carries the user session; RLS allows
   // reading one's own profile + permission rows).

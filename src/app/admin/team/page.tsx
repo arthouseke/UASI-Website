@@ -203,7 +203,7 @@ export default function TeamPage() {
           Grant or revoke per-item admin access. Super admins bypass every permission and are the only accounts that can manage this screen.
         </p>
 
-        <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 2, padding: '16px 20px', marginBottom: 24 }}>
+        <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 8, padding: '16px 20px', marginBottom: 24 }}>
           <div style={{ fontSize: 9, letterSpacing: '0.16em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Add a member</div>
           <form onSubmit={(e) => { e.preventDefault(); searchUsers(searchQ); }} style={{ display: 'flex', gap: 8 }}>
             <input
@@ -238,7 +238,7 @@ export default function TeamPage() {
           {searching && <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.35)', marginTop: 10 }}>Searching…</div>}
         </div>
 
-        <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 2, padding: '16px 20px', marginBottom: 24 }}>
+        <div style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 8, padding: '16px 20px', marginBottom: 24 }}>
           <div style={{ fontSize: 9, letterSpacing: '0.16em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Invite an admin by email</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <input
@@ -274,7 +274,7 @@ export default function TeamPage() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {members.map((m) => (
-              <div key={m.id} style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 2 }}>
+              <div key={m.id} style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#1a1a1a', borderRadius: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 600 }}>{name(m)}</div>

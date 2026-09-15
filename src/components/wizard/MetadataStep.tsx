@@ -48,17 +48,32 @@ function audioLabel(ch: unknown): string {
 
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
       <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
       <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6' }}>{value || '—'}</div>
     </div>
   );
 }
 
-export default function ProbeReadout({ source }: { source: Record<string, any> | null }) {
+export default function ProbeReadout({ source }: { source: Record<string, unknown> | null }) {
   if (!source) return null;
 
   const isHdr = ['hdr10', 'hlg'].includes(String(source.hdr_format || '')) || !!source.hdr;
+
+  // Per-track detail from the probe (Stage 0): multi-audio retention + embedded
+  // subtitles are surfaced here so creators can confirm both tracks made it.
+  const meta: Record<string, unknown> = (source.metadata && typeof source.metadata === 'object') ? source.metadata as Record<string, unknown> : {};
+  const audTracks = (Array.isArray(meta.audio_tracks) ? meta.audio_tracks : []) as { channels?: unknown; language?: unknown; title?: unknown; index?: unknown }[];
+  const subTracks = (Array.isArray(meta.subtitle_tracks) ? meta.subtitle_tracks : []) as { language?: unknown; title?: unknown; index?: unknown }[];
+  const multiAudio = audTracks.length > 1;
+  const audioValue = [
+    source.audio_codec ? String(source.audio_codec).toUpperCase() : null,
+    audioLabel(source.audio_channels),
+    multiAudio ? `${audTracks.length} tracks (${audTracks.map(t => audioLabel(t.channels)).filter(Boolean).join(', ')})` : null,
+  ].filter(Boolean).join(' · ') || '—';
+  const subsValue = subTracks.length
+    ? subTracks.map(t => String(t.title || (t.language ? String(t.language).toUpperCase() : `Track ${Number(t.index ?? 0) + 1}`))).join(', ')
+    : '—';
 
   return (
     <div style={card}>
@@ -72,7 +87,8 @@ export default function ProbeReadout({ source }: { source: Record<string, any> |
         <Spec label="Bitrate" value={source.source_bitrate_kbps ? `${(Number(source.source_bitrate_kbps) / 1000).toFixed(2)} Mbps` : '—'} />
         <Spec label="Container" value={source.container ? String(source.container).toUpperCase() : '—'} />
         <Spec label="File Size" value={fmtBytes(source.file_size)} />
-        <Spec label="Audio" value={[source.audio_codec ? String(source.audio_codec).toUpperCase() : null, audioLabel(source.audio_channels)].filter(Boolean).join(' · ') || '—'} />
+        <Spec label="Audio" value={audioValue} />
+        <Spec label="Embedded Subs" value={subsValue} />
         <Spec label="Pixel Format" value={source.pix_fmt ? String(source.pix_fmt).toUpperCase() : '—'} />
       </div>
     </div>

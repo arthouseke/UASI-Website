@@ -8,6 +8,8 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [
         '/auth',
+        '/login',
+        '/signup',
         '/dashboard',
         '/watch',
         '/watchlist',

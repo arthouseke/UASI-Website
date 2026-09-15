@@ -39,6 +39,7 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
       { name: '1080p_hevc', height: 1080, codec: 'hevc', crf: 18 },
       { name: '1080p_vp9',  height: 1080, codec: 'vp9',  crf: 26 },
       { name: '4k_hevc',    height: 2160, codec: 'hevc', crf: 18 },
+      { name: '4k_vp9',     height: 2160, codec: 'vp9',  crf: 26 },
     ];
 
     // Eligibility check (spec 2.3)
@@ -52,6 +53,11 @@ export async function runStage2(supabase, job, sourcePath, workDir, threads = 12
 
     // 4K HEVC: Premium only
     if (sourceHeight >= 2160 && preset === 'premium') eligible.push(allRungs[2]);
+
+    // 4K VP9: Premium only. Broad-browser 4K is carried by VP9 (Chrome/Edge on
+    // Windows decode VP9 everywhere, while HEVC needs the OS codec pack), so a
+    // Windows viewer still gets a 4K rung. HEVC stays for devices that have it.
+    if (sourceHeight >= 2160 && preset === 'premium') eligible.push(allRungs[3]);
 
     if (eligible.length === 0) {
       console.log(`[stage2] job ${job.id}: COMPLETE — no HQ rungs eligible (source < 1080p)`);

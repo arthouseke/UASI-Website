@@ -3,10 +3,10 @@ import {
   Syne,
   Hanken_Grotesk,
   IBM_Plex_Mono,
-  Big_Shoulders,
-} from "next/font/google";
+  Big_Shoulders } from "next/font/google";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
+import { cn } from "@/lib/utils";
 
 const syne = Syne({
   variable: "--font-syne",
@@ -78,7 +78,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${hanken.variable} ${syne.variable} ${plexMono.variable} ${bigShoulders.variable} h-full`}
+      className={cn("h-full", hanken.variable, syne.variable, plexMono.variable, bigShoulders.variable, "font-sans", "dark")}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

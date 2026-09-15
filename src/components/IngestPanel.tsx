@@ -85,7 +85,7 @@ function audioLabel(codec: any, channels: any, rate: any): string {
 
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
       <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
       <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6' }}>{value || '—'}</div>
     </div>
@@ -193,12 +193,12 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
       </div>
 
       {failed ? (
-        <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 2, marginBottom: 18 }}>
+        <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 8, marginBottom: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
             <AlertTriangle size={14} /> Transcode failed
           </div>
           <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{state.error || 'Unknown error'}</div>
-          <button onClick={retry} disabled={retrying} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: accent, border: 'none', cursor: retrying ? 'default' : 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 2 }}>
+          <button onClick={retry} disabled={retrying} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: accent, border: 'none', cursor: retrying ? 'default' : 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
             <RefreshCw size={12} /> {retrying ? 'Re-queuing…' : 'Retry transcode'}
           </button>
           {retryMsg && <div style={{ fontSize: 11, color: '#e05555', marginTop: 8 }}>{retryMsg}</div>}
@@ -233,7 +233,7 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
           <div style={{ fontSize: 10, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Deliverables</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             {masters.map(m => (
-              <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+              <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                 <MonitorPlay size={16} color="#E8362F" style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: '#EDE6D6' }}>{m.label}</div>
@@ -244,7 +244,7 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
             ))}
           </div>
           {rungs.length > 0 && (
-            <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+            <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
                   <tr style={{ background: 'rgba(255,255,255,0.02)', color: 'rgba(237,230,214,0.4)', textAlign: 'left' }}>

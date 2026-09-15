@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 export default async function TeamLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/auth');
+  if (!user) redirect('/login');
 
   const { data: isSuper } = await supabase.rpc('is_super_admin');
   if (!isSuper) redirect('/dashboard');

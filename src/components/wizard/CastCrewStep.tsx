@@ -46,7 +46,7 @@ export function CastEditor({ w }: { w: FilmDraftApi }) {
     <div style={card}>
       <div style={cardTitle}>Cast</div>
       <div style={cardHint}>Actors / on-screen talent, in billing order. Auto-saves. A documentary or cast-less film can skip this with the toggle below.</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: '10px 12px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 2 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: '10px 12px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
         <Checkbox checked={w.noFormalCast} onChange={w.setNoFormalCast} />
         <span style={{ fontSize: 12, color: 'rgba(237,230,214,0.65)', lineHeight: 1.4 }}>This film has <strong style={{ color: '#EDE6D6' }}>no formal cast</strong> (documentary, experimental, or cast-less work)</span>
       </div>

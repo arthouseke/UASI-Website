@@ -28,9 +28,9 @@ interface Props {
   qualities: { height: number }[];
   qualityHeight: number;
   chapters?: Chapter[];
-  subtitles: { lang: string; label: string }[];
+  subtitles: { key?: string; lang: string; label: string; side?: boolean }[];
   activeSubtitle: string | null;
-  audioTracks: { lang: string; label: string }[];
+  audioTracks: { key: string; lang: string; kind: string; label: string }[];
   activeAudio: string | null;
   statsOn: boolean;
   infoOn: boolean;
@@ -73,7 +73,7 @@ const chipBase: React.CSSProperties = {
   border: `1px solid ${alpha(palette.smoke, 0.4)}`,
   color: palette.smoke,
   fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
-  padding: '3px 8px', borderRadius: 2, lineHeight: 1.5,
+  padding: '3px 8px', borderRadius: 8, lineHeight: 1.5,
   transition: 'color 0.15s, border-color 0.15s',
 };
 /* ── Scrubber ── */
@@ -203,7 +203,7 @@ function TicketChip({ label, open, onToggle, ariaLabel, children }: {
       {open && (
         <div role="listbox" aria-label={ariaLabel} style={{
           position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
-          background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: 2,
+          background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: 8,
           padding: 4, minWidth: 140,
           fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
         }}>
@@ -404,14 +404,14 @@ export default function PlayerControls(props: Props) {
             {/* Audio chip — only when MORE than one unique language (§5) */}
             {audioTracks.length > 1 && (
               <TicketChip
-                label={activeAudio ? audioTracks.find(t => t.lang === activeAudio)?.lang.toUpperCase() ?? 'AUTO' : 'AUTO'}
+                label={activeAudio ? (audioTracks.find(function (a) { return a.key === activeAudio; })?.label ?? 'AUTO') : 'AUTO'}
                 open={openChip === 'audio'}
                 onToggle={() => setOpenChip(openChip === 'audio' ? null : 'audio')}
                 ariaLabel="Audio track"
               >
                 <ChipOption active={!activeAudio} onSelect={() => { props.onAudio(null); setOpenChip(null); }}>Default</ChipOption>
                 {audioTracks.map(t => (
-                  <ChipOption key={t.lang} active={activeAudio === t.lang} onSelect={() => { props.onAudio(t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
+                  <ChipOption key={t.key} active={activeAudio === (t.lang + '|' + t.kind)} onSelect={function () { props.onAudio(t.lang + '|' + t.kind); setOpenChip(null); }}>{t.label}</ChipOption>
                 ))}
               </TicketChip>
             )}
@@ -426,7 +426,7 @@ export default function PlayerControls(props: Props) {
               >
                 <ChipOption active={!activeSubtitle} onSelect={() => { props.onSubtitle(null); setOpenChip(null); }}>Off</ChipOption>
                 {subtitles.map(t => (
-                  <ChipOption key={t.lang} active={activeSubtitle === t.lang} onSelect={() => { props.onSubtitle(t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
+                  <ChipOption key={t.key ?? t.lang} active={activeSubtitle === (t.key ?? t.lang)} onSelect={function () { props.onSubtitle(t.key ?? t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
                 ))}
               </TicketChip>
             )}
