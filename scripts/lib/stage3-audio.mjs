@@ -45,6 +45,15 @@ const validLangOf = (track) =>
   /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(String(track.language || '').trim())
     ? String(track.language).trim().toLowerCase()
     : 'zxx';
+const FALLBACK_LANGS = ['zxx', 'mul', 'mis'];
+const langFor = function (track, used) {
+  const raw = String(track.language || '').trim().toLowerCase();
+  const real = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(raw) ? raw : null;
+  if (real) { used.add(real); return real; }
+  const fb = FALLBACK_LANGS.find(function (l) { return !used.has(l); }) || 'zxx';
+  used.add(fb);
+  return fb;
+};
 
 const channelTag = (ch) => (ch >= 8 ? '7.1' : ch >= 6 ? '5.1' : ch === 2 ? 'Stereo' : ch === 1 ? 'Mono' : '');
 
@@ -108,9 +117,10 @@ export async function runStage3(supabase, job, sourcePath, workDir, threads = 2,
     const surround = hasAudio && ['premium', 'standard'].includes(preset);
     const seenKeys = new Set();
     const audioPlan = [];
+    const usedLangs = new Set();
     audioTracks.forEach((t, i) => {
       const ch = Number(t.channels) || 0;
-      const lang = validLangOf(t);
+      const lang = langFor(t, usedLangs);
       let key = lang;
       let n = 2;
       while (seenKeys.has(key)) key = `${lang}-${n++}`;

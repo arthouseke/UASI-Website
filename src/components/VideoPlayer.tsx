@@ -44,25 +44,6 @@ function langLabel(tag?: string | null): string | null {
   return LANG_LABELS[tag.toLowerCase()] || null;
 }
 
-function codecDecodable(codec?: string | null): boolean {
-  if (!codec) return false;
-  const candidates: string[] = [codec];
-  const swapped = codec.replace(/^hev1\./, 'hvc1.').replace(/^hvc1\./, 'hev1.');
-  if (swapped && swapped !== codec) candidates.push(swapped);
-  try {
-    for (const c of candidates) {
-      if (typeof MediaSource !== 'undefined' && typeof MediaSource.isTypeSupported === 'function') {
-        if (MediaSource.isTypeSupported('video/mp4; codecs="' + c + '"')) return true;
-      } else {
-        return true;
-      }
-    }
-    return false;
-  } catch {
-    return true;
-  }
-}
-
 const NATIVE_ERRORS: Record<number, string> = {
   1: 'Playback was interrupted.',
   2: 'The video could not be downloaded from the network.',
@@ -497,7 +478,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
           for (const sc of sidecar) sideLangs.add(sc.lang + '|' + sc.label);
           setTextTracks([...embedded.filter(function (e) { return !sideLangs.has(e.lang + '|' + e.label); }), ...sidecar]);
           player.setTextTrackVisibility?.(false);
-          console.debug('[VideoPlayer] ladder ready', {
+          console.info('[VideoPlayer] ladder ready', {
             variants: (player.getVariantTracks?.() || []).map(function (v) { return { h: v.height, codec: v.videoCodec || '', group: v.audioGroupId || '', lang: v.audioLanguage || v.language || '', ch: v.channelsCount || 0 }; }),
             text: (player.getTextTracks?.() || []).map(function (x) { return x.language || 'und'; }),
           });
@@ -510,7 +491,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               return audioOver.find(function (o) { return o.key === key; });
             };
             const defaultLabel = function (lang: string, kind: string) {
-              const name = langLabel(lang) || (lang || 'Audio');
+              const name = langLabel(lang) || (lang === 'zxx' || lang === 'mul' || lang === 'mis' ? 'Audio' : lang || 'Audio');
               return name + (kind === '5' ? ' \u00b7 5.1' : ' \u00b7 Stereo');
             };
             const rows: { group: string; lang: string; kind: string }[] = [];
@@ -535,7 +516,8 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
               }
             }
             const unique: AudioEntry[] = rows.map(function (r) {
-              const label = byKey(r.group)?.label || defaultLabel(r.lang, r.kind);
+              const key = r.group || (r.lang + '|' + r.kind);
+              const label = byKey(key)?.label || defaultLabel(r.lang, r.kind);
               return { key: r.group || (r.lang + '|' + r.kind), lang: r.lang, kind: r.kind, label };
             });
             if (1 < unique.length) setAudioTracks(unique);
@@ -806,8 +788,9 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       else await v.requestPictureInPicture();
     } catch { /* noop */ }
   }, []);
-  const selectQuality = useCallback(function (h: number | null) {
-    const ply = shakaRef.current as unknown as {
+    const selectQuality = useCallback(function (h: number | null) {
+    try {
+      const ply = shakaRef.current as unknown as {
       configure?: { (c: object): void };
       getVariantTracks?: { (): Array<{ height?: number | null; videoCodec?: string | null }> };
       selectVariantTrack?: { (t: unknown, clear: boolean): void };
@@ -819,24 +802,35 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       return;
     }
     const variants = ply?.getVariantTracks?.() || [];
-    // Windows may not decode HEVC - pick the first rung at this height whose
-    // codec the browser can decode (e.g. the VP9 4K rung) over any other.
-    const variant = variants.find(function (t) { return t.height === h && codecDecodable(t.videoCodec); })
+    const probe = function (codec?: string | null) {
+      try { return typeof codec === 'string' && typeof MediaSource !== 'undefined' ? MediaSource.isTypeSupported(`video/mp4; codecs="${'$' + '{codec}'}"`) : false; } catch { return false; }
+    };
+    const at = variants.filter(function (v) { return v.height === h; });
+    console.info('[Player] quality request', { h: h, count: at.length, at: at.map(function (v) { return { codec: v.videoCodec, supported: probe(v.videoCodec) }; }), hasMethod: typeof ply?.selectVariantTrack === 'function' });
+    const variant = variants.find(function (t) { return t.height === h && probe(t.videoCodec); })
       || variants.find(function (t) { return t.height === h; });
-    if (!variant) return;
+    if (!variant) { console.warn('[Player] no variant at height', h); return; }
     localStorage.setItem('ah_quality', String(h));
     ply?.configure?.({ abr: { enabled: false } });
     ply?.selectVariantTrack?.(variant, true);
     setQualityHeight(h);
+    if (!probe(variant.videoCodec)) {
+      setNotice('The ' + (variant.videoCodec || 'video') + ' rung at ' + h + 'p is not decodable in this browser (MediaSource).');
+    }
+    } catch (e) {
+      console.error('[Player] selectQuality error', e);
+    }
   }, []);
 
   const selectSubtitle = useCallback(function (sel: string | null) {
-    const entry = textTracks.find(function (tx) { return tx.key === sel; });
-    const isSide = !!entry && entry.side;
-    const p = shakaRef.current as unknown as {
+    try {
+      const entry = textTracks.find(function (tx) { return tx.key === sel; });
+      const isSide = !!entry && entry.side;
+      const p = shakaRef.current as unknown as {
       setTextTrackVisibility?: { (on: boolean): void };
       selectTextLanguage?: { (lang: string): void };
     } | null;
+      console.info('[Player] subtitle toggle', { sel: sel, isSide: isSide, hasShaka: hasShakaTextRef.current, hasMethod: typeof p?.setTextTrackVisibility === 'function' });
     if (isSide) {
       if (hasShakaTextRef.current && p?.setTextTrackVisibility) p.setTextTrackVisibility(false);
       nativeSubsRef.current.forEach(function (tt, key) { tt.mode = key === sel ? 'showing' : 'disabled'; });
@@ -847,10 +841,14 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     } else {
       nativeSubsRef.current.forEach(function (tt, key) { tt.mode = key === sel ? 'showing' : 'disabled'; });
     }
-    setActiveText(sel);
+      setActiveText(sel);
+    } catch (e) {
+      console.error('[Player] selectSubtitle error', e);
+    }
   }, [textTracks]);
 
-    const selectAudio = useCallback(function (sel: string | null) {
+  const selectAudio = useCallback(function (sel: string | null) {
+    try {
     if (!sel) { setActiveAudio(null); return; }
     const p = shakaRef.current as unknown as {
       getVariantTracks?: { (): Array<{ active?: boolean; videoId?: number | null; audioGroupId?: string | null; language?: string; audioLanguage?: string; channelsCount?: number | null }> };
@@ -859,26 +857,33 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       selectAudioTrack?: { (t: unknown): void };
       selectAudioLanguage?: { (lang: string): void };
     } | null;
-    if (!p) return;
+    if (!p) { console.warn('[Player] no shaka for audio'); return; }
     const variants = p.getVariantTracks?.() || [];
+      console.info('[Player] audio key', sel, { tracks: (p.getAudioTracks?.() || []).map(function (a) { return a.language + '/' + (a.channelsCount || 0); }), hasAudioTrack: typeof p.selectAudioTrack === 'function', hasVariant: typeof p.selectVariantTrack === 'function' });
     const active = variants.find(function (v) { return v.active; });
-    // Group-based switch: same video rung + the chosen HLS audio group.
     const groupVariant = variants.find(function (v) {
       return !!v.audioGroupId && v.audioGroupId === sel && v.videoId === (active?.videoId ?? -1);
     }) || variants.find(function (v) { return !!v.audioGroupId && v.audioGroupId === sel; });
     if (groupVariant) { p.selectVariantTrack?.(groupVariant, false); setActiveAudio(sel); return; }
-    // AudioTrack fallback (language + channel count).
-    const parts = sel.split('|');
-    const lang0 = parts[0] || '';
-    const kind = parts[1] || '2';
-    const target = (p.getAudioTracks?.() || []).find(function (a) {
-      return a.language === lang0 && (kind === '5') === (5 < (a.channelsCount || 0));
+    const parts2 = sel.split('|');
+    const lang0 = parts2[0] || '';
+    const kind2 = parts2[1] || '2';
+    const sw = variants.find(function (v) {
+      return (v.language || v.audioLanguage || '') + '|' + (6 <= (v.channelsCount || 0) ? '5' : '2') === sel
+        && v.videoId === (active?.videoId ?? -1);
+    }) || variants.find(function (v) {
+      return (v.language || v.audioLanguage || '') + '|' + (6 <= (v.channelsCount || 0) ? '5' : '2') === sel;
     });
-    if (target) { p.selectAudioTrack?.(target); setActiveAudio(sel); return; }
-    if (lang0) { p.selectAudioLanguage?.(lang0); }
-    setActiveAudio(sel);
-  }, []);
-  const toggleStats = useCallback(() => {
+    if (sw) { p.selectVariantTrack?.(sw, false); setActiveAudio(sel); return; }
+    const tag = (p.getAudioTracks?.() || []).find(function (a) {
+      return a.language === lang0 && (kind2 === '5') === (5 < (a.channelsCount || 0));
+    });
+    if (tag) { p.selectAudioTrack?.(tag); setActiveAudio(sel); return; }
+    if (sel) { p.selectAudioLanguage?.(lang0); setActiveAudio(sel); return; }
+    } catch (e) {
+      console.error('[Player] selectAudio error', e);
+    }
+  }, []);  const toggleStats = useCallback(() => {
     setShowStats(s => !s);
   }, []);
 

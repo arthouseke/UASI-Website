@@ -116,15 +116,15 @@ export default function TracksEditor({ w, source }: Props) {
   // layout, and a 5.1/7.1 stream also yields its stereo downmix.
   const rows: { key: string; lang: string; kind: string; chip: string; fallback: string; downmix: boolean }[] = [];
   probeAudio.forEach(function (t, i) {
-    const lang = (typeof t.language === 'string' && t.language) ? t.language : 'zxx';
+    const lang = (typeof t.language === 'string' && t.language) ? t.language : ((['zxx','mul','mis'][i]) || 'zxx');
     const ch = Number(t.channels) || 0;
     const tag = channelsOf(t.channels);
     const base = (typeof t.title === 'string' && t.title)
       ? t.title
       : ([langName(t.language), tag].filter(Boolean).join(' \u00b7 ') || ('Audio ' + (i + 1)));
     const surround = 5 < ch;
-    rows.push({ key: 'a-t' + (i + 1) + '-' + (surround ? '5' : '2'), lang, kind: surround ? '5' : '2', chip: surround ? tag : (tag || 'Stereo'), fallback: base, downmix: false });
-    if (surround) rows.push({ key: 'a-t' + (i + 1) + '-2', lang, kind: '2', chip: 'Downmix', fallback: base + ' \u00b7 Stereo (downmix)', downmix: true });
+    rows.push({ key: lang + '|' + (surround ? '5' : '2'), lang, kind: surround ? '5' : '2', chip: surround ? tag : (tag || 'Stereo'), fallback: base, downmix: false });
+    rows.push({ key: lang + '|' + (surround ? '5' : '2'), lang, kind: surround ? '5' : '2', chip: surround ? tag : (tag || 'Stereo'), fallback: base, downmix: false });
   });
   return (
     <div style={card}>
