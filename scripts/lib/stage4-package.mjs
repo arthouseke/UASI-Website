@@ -112,7 +112,11 @@ export async function runStage4(supabase, job, workDir, r2) {
       if (info.label) parts.push(`hls_name=${quotePackagerValue(String(info.label))}`);
       // Text segments are self-initializing — Shaka Packager rejects an
       // init_segment for segmented subtitles (must use segment_template only).
-      parts.push(`segment_template=${join(cmafDir, name, 'seg_$Number$.m4s')}`);
+      // These are plain WebVTT (format=webvtt above), not ISO-BMFF — give them
+      // a .vtt extension, not the .m4s pattern used for boxed audio/video
+      // segments. The proxy already serves .vtt as-is; it only rewrites .m4s,
+      // which is exactly wrong for a text file wearing that extension.
+      parts.push(`segment_template=${join(cmafDir, name, 'seg_$Number$.vtt')}`);
       inputs.push(parts.join(','));
       if (!textLangs.includes(lang)) textLangs.push(lang);
     }
