@@ -160,7 +160,12 @@ function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number
       </button>
       <div
         ref={ref}
-        role="slider" aria-label="Volume" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}
+        role="slider" 
+        aria-label="Volume" 
+        aria-valuemin={0} 
+        aria-valuemax={100} 
+        aria-valuenow={Math.round(value * 100)}
+        tabIndex={0}
         style={{
           width: expanded ? 56 : 0, overflow: 'hidden', transition: 'width 0.2s ease',
           height: 20, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none',
@@ -286,12 +291,42 @@ function SettingsDrawer(props: Props) {
         }}>
           {category === null ? (
             <>
-              <button style={itemBtn} onClick={() => pick('speed')}>Speed <span style={{ color: P.time, fontSize: 10 }}>{rate === 1 ? '1×' : rate + '×'}</span></button>
+              <button 
+                style={itemBtn} 
+                onClick={() => pick('speed')}
+                aria-expanded={category === 'speed'}
+                aria-current={rate !== 1 ? 'true' : undefined}
+              >
+                Speed <span style={{ color: P.time, fontSize: 10 }}>{rate === 1 ? '1×' : rate + '×'}</span>
+              </button>
               {divider}
-              {pipSupported && (<><button style={itemBtn} onClick={onTogglePip}>Picture-in-Picture <span style={{ color: P.time, fontSize: 10 }}>{pip ? 'On' : 'Off'}</span></button>{divider}</>)}
-              <button style={itemBtn} onClick={onToggleInfo}>Details overlay <span style={{ color: P.time, fontSize: 10 }}>{infoOn ? 'On' : 'Off'}</span></button>
+              {pipSupported && (
+                <>
+                  <button 
+                    style={itemBtn} 
+                    onClick={onTogglePip}
+                    aria-current={pip ? 'true' : undefined}
+                  >
+                    Picture-in-Picture <span style={{ color: P.time, fontSize: 10 }}>{pip ? 'On' : 'Off'}</span>
+                  </button>
+                  {divider}
+                </>
+              )}
+              <button 
+                style={itemBtn} 
+                onClick={onToggleInfo}
+                aria-current={infoOn ? 'true' : undefined}
+              >
+                Details overlay <span style={{ color: P.time, fontSize: 10 }}>{infoOn ? 'On' : 'Off'}</span>
+              </button>
               {divider}
-              <button style={itemBtn} onClick={onToggleStats}>Stats <span style={{ color: P.time, fontSize: 10 }}>{statsOn ? 'On' : 'Off'}</span></button>
+              <button 
+                style={itemBtn} 
+                onClick={onToggleStats}
+                aria-current={statsOn ? 'true' : undefined}
+              >
+                Stats <span style={{ color: P.time, fontSize: 10 }}>{statsOn ? 'On' : 'Off'}</span>
+              </button>
             </>
           ) : category === 'speed' ? (
             <>

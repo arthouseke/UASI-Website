@@ -185,7 +185,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
           <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{sectionTitle}</div>
           <div style={{ flex: 1 }} />
         </header>
-        <div style={{ flex: 1, overflow: 'auto', padding: '24px', maxWidth: 1240, margin: '0 auto' }}>{children}</div>
+        <div style={{ flex: 1, overflow: 'auto', padding: '24px clamp(24px, 4vw, 60px)' }}>{children}</div>
       </div>
     </div>
   );

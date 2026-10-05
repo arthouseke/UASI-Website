@@ -6,6 +6,8 @@ import TrailerField from '@/components/media/TrailerField';
 import ExtrasManager from '@/components/media/ExtrasManager';
 import type { FilmDraftApi } from './useFilmDraft';
 import { card, cardTitle, cardHint } from './wizardStyles';
+import { palette as p, control, alpha } from '@/lib/tokens';
+import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 // Step 3 of the 6-step wizard: everything that presents the film beyond the
 // picture itself. This merges the former Visuals and Extras steps into one

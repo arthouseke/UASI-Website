@@ -58,6 +58,7 @@ export function TagInput({ label, value, onChange, placeholder, hint, required, 
         ))}
         <input
           ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste}
+          onBlur={() => addMany(draft)}
           placeholder={placeholder || (value.length ? 'Add more — Enter to confirm' : 'Type and press Enter')}
           aria-label={label || 'Add tags'}
           style={{ flex: 1, minWidth: 160, background: 'transparent', border: 'none', outline: 'none', color: token.text, fontFamily: font.body, fontSize: 14, padding: '4px 2px', boxSizing: 'border-box' }}

@@ -7,6 +7,9 @@ import { ArrowLeft, Check, ChevronRight, Upload, Film, User, FileText } from 'lu
 import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { Checkbox } from '@/components/ui/Selection';
+import { palette as p, control, alpha } from '@/lib/tokens';
+
+const dangerColor = control.danger;
 
 const STEPS = [
   { label: 'About You', icon: <User size={16} /> },
@@ -34,17 +37,17 @@ export default function BecomeACreatorPage() {
 
   if (applied) {
     return (
-      <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: '#050505', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+      <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: p.void, color: p.newsprint, fontFamily: "'Hanken Grotesk', sans-serif" }}>
         <div style={{ margin: 'auto', textAlign: 'center', padding: '0 24px' }}>
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(155,160,172,0.15)', border: '2px solid #E8362F', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
-            <Check size={28} color="#E8362F" />
+          <div style={{ width: 64, height: 64, borderRadius: '50%', background: alpha(p.smoke, 0.15), border: '2px solid p.riso', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
+            <Check size={28} color={p.riso} />
           </div>
           <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 32, margin: '0 0 12px' }}>Application Submitted</h1>
-          <p style={{ fontSize: 14, color: 'rgba(237,230,214,0.5)', maxWidth: 440, margin: '0 auto 32px', lineHeight: 1.7 }}>
+          <p style={{ fontSize: 14, color: alpha(p.newsprint, 0.5), maxWidth: 440, margin: '0 auto 32px', lineHeight: 1.7 }}>
             Thank you for applying to become an Arthouse creator. Our curation team will review your application and get back to you within 5–7 business days.
           </p>
           <Link href="/dashboard"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E8362F', border: '1px solid #E8362F', padding: '12px 28px', textDecoration: 'none', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: '#050505', textTransform: 'uppercase' }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: p.riso, border: '1px solid p.riso', padding: '12px 28px', textDecoration: 'none', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: p.void, textTransform: 'uppercase' }}>
             Back to Dashboard
           </Link>
         </div>
@@ -53,17 +56,17 @@ export default function BecomeACreatorPage() {
   }
 
   return (
-    <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: '#050505', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+    <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: p.void, color: p.newsprint, fontFamily: "'Hanken Grotesk', sans-serif" }}>
       {/* Left Panel */}
-      <div style={{ width: isMobile ? '100%' : 400, display: 'flex', flexDirection: 'column', padding: isMobile ? '24px' : '48px', borderRight: isMobile ? 'none' : '1px solid rgba(155,160,172,0.15)' }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'rgba(237,230,214,0.4)', textDecoration: 'none', marginBottom: 40 }}>
+      <div style={{ width: isMobile ? '100%' : 400, display: 'flex', flexDirection: 'column', padding: isMobile ? '24px' : '48px', borderRight: isMobile ? 'none' : '1px solid alpha(p.smoke,0.15)' }}>
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: alpha(p.newsprint, 0.4), textDecoration: 'none', marginBottom: 40 }}>
           <ArrowLeft size={14} /> Back
         </Link>
 
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontSize: 9, letterSpacing: '0.22em', color: '#E8362F', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>Become a Creator</div>
-          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : 36, lineHeight: 0.95, letterSpacing: '-0.03em', margin: '0 0 12px', color: '#EDE6D6' }}>Join Arthouse Studio</h1>
-          <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.45)', lineHeight: 1.7, maxWidth: 340 }}>
+          <div style={{ fontSize: 9, letterSpacing: '0.22em', color: p.riso, textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>Become a Creator</div>
+          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: isMobile ? 28 : 36, lineHeight: 0.95, letterSpacing: '-0.03em', margin: '0 0 12px', color: p.newsprint }}>Join Arthouse Studio</h1>
+          <p style={{ fontSize: 13, color: alpha(p.newsprint, 0.45), lineHeight: 1.7, maxWidth: 340 }}>
             Share your films with a curated audience that values independent cinema. Get discovered, earn revenue, and join a community of filmmakers.
           </p>
         </div>
@@ -74,12 +77,12 @@ export default function BecomeACreatorPage() {
             const active = step === i;
             const done = step > i;
             return (
-              <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: done ? 'rgba(45,95,232,0.08)' : active ? 'rgba(232,54,47,0.05)' : 'transparent', borderLeft: active ? '3px solid #E8362F' : done ? '3px solid rgba(232,54,47,0.3)' : '3px solid transparent' }}>
-                <div style={{ width: 28, height: 28, borderRadius: '50%', background: done ? '#2D5FE8' : active ? 'rgba(45,95,232,0.2)' : 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: done ? '#EDE6D6' : active ? '#E8362F' : 'rgba(237,230,214,0.3)' }}>
+              <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: done ? 'rgba(45,95,232,0.08)' : active ? alpha(p.riso, 0.05) : 'transparent', borderLeft: active ? '3px solid p.riso' : done ? '3px solid alpha(p.riso,0.3)' : '3px solid transparent' }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: done ? p.protest : active ? 'rgba(45,95,232,0.2)' : 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: done ? p.newsprint : active ? p.riso : alpha(p.newsprint, 0.3) }}>
                   {done ? <Check size={12} /> : s.icon}
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: active || done ? 600 : 400, color: active || done ? '#EDE6D6' : 'rgba(237,230,214,0.35)' }}>{s.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: active || done ? 600 : 400, color: active || done ? p.newsprint : alpha(p.newsprint, 0.35) }}>{s.label}</div>
                 </div>
               </div>
             );
@@ -91,22 +94,22 @@ export default function BecomeACreatorPage() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: isMobile ? '24px' : '48px 64px', maxWidth: 560 }}>
         {step === 0 && (
           <div>
-            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#EDE6D6', marginBottom: 24 }}>About You</h2>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: p.newsprint, marginBottom: 24 }}>About You</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Full Name</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Full Name</label>
                 <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your full name"
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+                  style={{ width: '100%', padding: '10px 12px', background: alpha(p.smoke, 0.06), border: '1px solid alpha(p.smoke,0.3)', color: p.newsprint, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Email</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Email</label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com"
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+                  style={{ width: '100%', padding: '10px 12px', background: alpha(p.smoke, 0.06), border: '1px solid alpha(p.smoke,0.3)', color: p.newsprint, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
               </div>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Bio</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Bio</label>
                 <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} placeholder="Tell us about yourself as a filmmaker..."
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
+                  style={{ width: '100%', padding: '10px 12px', background: alpha(p.smoke, 0.06), border: '1px solid alpha(p.smoke,0.3)', color: p.newsprint, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
               </div>
             </div>
           </div>
@@ -114,17 +117,17 @@ export default function BecomeACreatorPage() {
 
         {step === 1 && (
           <div>
-            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#EDE6D6', marginBottom: 24 }}>Portfolio</h2>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: p.newsprint, marginBottom: 24 }}>Portfolio</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Portfolio Link</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Portfolio Link</label>
                 <input type="url" value={portfolioLink} onChange={e => setPortfolioLink(e.target.value)} placeholder="https://vimeo.com/your-portfolio"
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
+                  style={{ width: '100%', padding: '10px 12px', background: alpha(p.smoke, 0.06), border: '1px solid alpha(p.smoke,0.3)', color: p.newsprint, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  }} />
               </div>
-              <div style={{ border: '2px dashed rgba(155,160,172,0.25)', padding: '40px 24px', textAlign: 'center' }}>
-                <Upload size={24} color="rgba(155,160,172,0.5)" style={{ marginBottom: 8 }} />
-                <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.4)', marginBottom: 4 }}>Upload sample work (optional)</div>
-                <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.2)' }}>Max 3 files · 500MB each</div>
+              <div style={{ border: '2px dashed alpha(p.smoke,0.25)', padding: '40px 24px', textAlign: 'center' }}>
+                <Upload size={24} color="alpha(p.smoke,0.5)" style={{ marginBottom: 8 }} />
+                <div style={{ fontSize: 12, color: alpha(p.newsprint, 0.4), marginBottom: 4 }}>Upload sample work (optional)</div>
+                <div style={{ fontSize: 10, color: alpha(p.newsprint, 0.2) }}>Max 3 files · 500MB each</div>
               </div>
             </div>
           </div>
@@ -132,12 +135,12 @@ export default function BecomeACreatorPage() {
 
         {step === 2 && (
           <div>
-            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#EDE6D6', marginBottom: 24 }}>Filmmaker Statement</h2>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: p.newsprint, marginBottom: 24 }}>Filmmaker Statement</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Why do you want to join Arthouse?</label>
+                <label style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Why do you want to join Arthouse?</label>
                 <textarea value={statement} onChange={e => setStatement(e.target.value)} rows={6} placeholder="Tell us about your vision, your influences, and what kind of films you make..."
-                  style={{ width: '100%', padding: '10px 12px', background: 'rgba(155,160,172,0.06)', border: '1px solid rgba(155,160,172,0.3)', color: '#EDE6D6', fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
+                  style={{ width: '100%', padding: '10px 12px', background: alpha(p.smoke, 0.06), border: '1px solid alpha(p.smoke,0.3)', color: p.newsprint, fontSize: 13, fontFamily: "'Hanken Grotesk', sans-serif",  resize: 'vertical' }} />
               </div>
             </div>
           </div>
@@ -145,7 +148,7 @@ export default function BecomeACreatorPage() {
 
         {step === 3 && (
           <div>
-            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: '#EDE6D6', marginBottom: 24 }}>Review & Submit</h2>
+            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22, color: p.newsprint, marginBottom: 24 }}>Review & Submit</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: 20 }}>
               {[
                 { label: 'Name', value: name },
@@ -154,12 +157,12 @@ export default function BecomeACreatorPage() {
                 { label: 'Portfolio', value: portfolioLink || '—' },
               ].map(item => (
                 <div key={item.label} style={{ display: 'flex', gap: 12 }}>
-                  <span style={{ fontSize: 10, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.3)', textTransform: 'uppercase', minWidth: 80, flexShrink: 0 }}>{item.label}</span>
-                  <span style={{ fontSize: 12, color: 'rgba(237,230,214,0.7)' }}>{item.value}</span>
+                  <span style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.3), textTransform: 'uppercase', minWidth: 80, flexShrink: 0 }}>{item.label}</span>
+                  <span style={{ fontSize: 12, color: alpha(p.newsprint, 0.7) }}>{item.value}</span>
                 </div>
               ))}
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 11, color: alpha(p.newsprint, 0.5) }}>
               <Checkbox checked={agreed} onChange={setAgreed} />
               I confirm that all information provided is accurate and that I have the rights to any work I submit.
             </label>
@@ -170,7 +173,7 @@ export default function BecomeACreatorPage() {
         <div style={{ display: 'flex', gap: 12, marginTop: 32 }}>
           {step > 0 && (
             <button onClick={() => setStep(s => s - 1)}
-              style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(237,230,214,0.6)', textTransform: 'uppercase' }}>
+              style={{ padding: '10px 24px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', color: alpha(p.newsprint, 0.6), textTransform: 'uppercase' }}>
               Back
             </button>
           )}
@@ -193,7 +196,7 @@ export default function BecomeACreatorPage() {
               }
             }}
             disabled={!canNext || (step === 3 && !agreed)}
-            style={{ flex: 1, padding: '10px 24px', background: (canNext && (step < 3 || agreed)) ? '#E8362F' : 'rgba(232,54,47,0.3)', border: '1px solid', borderColor: (canNext && (step < 3 || agreed)) ? '#E8362F' : 'rgba(232,54,47,0.2)', cursor: (canNext && (step < 3 || agreed)) ? 'pointer' : 'not-allowed', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: (canNext && (step < 3 || agreed)) ? '#EDE6D6' : 'rgba(237,230,214,0.3)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            style={{ flex: 1, padding: '10px 24px', background: (canNext && (step < 3 || agreed)) ? p.riso : alpha(p.riso, 0.3), border: '1px solid', borderColor: (canNext && (step < 3 || agreed)) ? p.riso : alpha(p.riso, 0.2), cursor: (canNext && (step < 3 || agreed)) ? 'pointer' : 'not-allowed', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: (canNext && (step < 3 || agreed)) ? p.newsprint : alpha(p.newsprint, 0.3), textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {step < 3 ? <>Next <ChevronRight size={12} /></> : submitting ? 'Submitting...' : 'Submit Application'}
           </button>
         </div>
@@ -201,3 +204,4 @@ export default function BecomeACreatorPage() {
     </div>
   );
 }
+

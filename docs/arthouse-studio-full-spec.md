@@ -1,11 +1,10 @@
 # Arthouse Studio — Full Design Spec
 
-Covers the Creator-facing surface ("Studio"). Route: `/studio` (placeholder
-name, per the surface separation spec). Isolated layout, no shared chrome
-with Subscriber or Admin — see arthouse-admin-route-separation-spec.md for
-the access/routing rules. Visual tokens (color, type, motion) are defined in
-arthouse-design-system.md and are not repeated here — this document is
-page-by-page content and behavior, plus the full payout calculation.
+Covers the Creator-facing surface ("Studio"). Route: `/studio`. Isolated layout,
+no shared chrome with Subscriber or Admin — see arthouse-admin-route-separation-spec.md
+for the access/routing rules. Visual tokens (color, type, motion) are defined in
+DESIGN.md and are not repeated here — this document is page-by-page content and
+behavior, plus the full payout calculation.
 
 ## 1. Navigation
 
@@ -16,17 +15,16 @@ these destinations inside any page.
 
 ## 2. Global patterns used across every page
 
-- **Cards:** soft/desaturated at rest, sharpen on hover/focus/touch with
-  Blue AF-bracket corners — standard component, not redefined per page.
+- **Cards:** flat hairline panel (8px radius), border lightens on hover/focus/touch
+  from Smoke 0.18 → 0.4 opacity. Standard component, not redefined per page.
 - **Status color:** Blue = Live/confirmed, and *only* that. No warning or
   error color exists in this system. "Processing" and "Needs attention"
   are communicated by label text and a glyph (● / ◐), never by inventing a
   new semantic color.
 - **Numbers:** always IBM Plex Mono, no exceptions, on every page.
 - **Motion:** none of these five pages auto-play motion on load or scroll.
-  These are high-frequency return screens — the judder/burst effects
-  belong to hero/wordmark moments elsewhere, not here. Only standard card
-  rack-focus applies.
+  These are high-frequency return screens — interaction bursts only (300–500ms),
+  no idle motion.
 - **Terminology:** "qualifying view" means exactly one thing everywhere it
   appears (Analytics, Revenue, Films) — a view at ≥30% completion. Never
   substitute "view," "watch," or "play" for it; those are different,
@@ -103,7 +101,7 @@ pool-share version:
   scaled by % watched. Rounded to the nearest shilling. Views under 30%
   don't qualify." Simplicity is the point of this model; the core rate
   should never require a hover to discover.
-- **Rack-focus reveal is repurposed, not removed** — it now explains the
+- **Click-to-expand coverage explainer** — a collapsible section explains the
   coverage/proration mechanic specifically, since that's the part that's
   genuinely conditional and worth digging into, unlike the rate itself.
 - **Stat row is money-only:** published rate, films currently earning,
@@ -179,15 +177,16 @@ this section. Summary of what's actually true:
   flows — routed by a `mode` prop. The only behavioral difference at
   Publish: creator mode sets `films.status = 'submitted'` (+ a
   `submissions` row for review); admin mode sets `published` directly.
-  **Open question, not yet confirmed:** do all 10 tabs render identically
+  **Open question, not yet confirmed:** do all fields render identically
   in both modes, or are some fields (e.g. release scheduling) admin-only?
   The as-built doc doesn't say — needs a decision before visual design
   can branch on `mode`.
-- **9 tabs** (reordered, Metadata merged into Source — see
-  `arthouse-upload-flow-ux-spec.md` §3): Source → Details → Visuals →
-  Genres → Cast → Crew → Distribution → Extras → Preview. Tabs unlock
-  once a draft exists; Preview additionally requires the encode to have
-  reached `promoted` status.
+- **6-step wizard** (consolidated, Metadata merged into Source, related
+  steps grouped — see `arthouse-upload-flow-ux-spec.md` §3): Source →
+  Details (includes Genres) → Media (includes Visuals + Extras) →
+  Cast & Crew (People) → Distribution → Preview. Steps unlock once a
+  draft exists; Preview additionally requires the encode to have reached
+  `promoted` status.
 - **Distribution tab is the direct link to the locked revenue model** —
   it writes `films.availability` (`subscription`/`rental`/`free`,
   mapped from the distribution model chosen: subscription→subscription,

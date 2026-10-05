@@ -32,25 +32,26 @@ file. Nav items: Home (active), Discover, Search, The First Draft.
   all.
 - **Background: static frame, soft cross-fade** between slides (no Ken
   Burns push, no typewriter). Each slide holds ~10s before the next.
-  `prefers-reduced-motion` = no auto-advance.
+  `prefers-reduced-motion` = no auto-advance, slides remain static.
 - **Secondary button is conditional** — only appears when the slide has
   something to link to (e.g. "Read Essay" only on a slide with an
   editorial piece behind it). A slide without one shows the primary
   button alone; never force a second button for layout symmetry.
-- **Buttons use the notched-corner shape**, now the system-standard
-  button shape, not a one-off.
+- **Buttons use 8px radius (md)**, the system-standard control radius.
 - Metadata row (year, genre) separated by a small Riso Red divider line
   rather than a bullet or slash — reused deliberately in Filmmaker
   Highlight's role/location row for visual consistency across sections.
 - Editorial pull-quotes use real typographic quote marks, attributed
   ("— Arthouse Editorial").
 
-### Hero motion — settled: simple cross-fade (no push, no typewriter)
+### Hero motion — settled: simple cross-fade only
 
-The hero is a single static frame cross-fading to the next on a ~10s hold —
-no Ken Burns push, no typewriter reveal. Text is static and always present in
-the DOM; the only motion is the background opacity cross-fade between slides,
-gated by `prefers-reduced-motion` (no auto-advance) and paused on hover/focus.
+The hero displays one static frame at a time, cross-fading to the next on a ~10s
+hold. No Ken Burns push animation, no typewriter reveal. Text is static and always
+present in the DOM (accessible to screen readers immediately); the only motion is
+the background image opacity cross-fade between slides, gated by
+`prefers-reduced-motion` (no auto-advance, slides remain static) and paused on
+hover/focus. This matches DESIGN.md §6 canonical hero behavior.
 
 ## From the Vault
 
@@ -87,13 +88,14 @@ Same static-card treatment as everywhere else — no hover motion.
 
 Deliberately quiet — wordmark at low opacity, tagline ("Inspire.
 Entertain. Provoke.") at very low opacity, legal links faded further
-still. Hierarchy achieved through opacity steps on Paper, not by
-switching to a separate muted color token.
+still. Hierarchy achieved through opacity steps on Newsprint (the reading
+surface color), not by switching to a separate muted color token.
 
 ## What this page does not have, and why that's correct
 
-- **No rack-focus "dig deeper" reveal anywhere on this page.** That
-  pattern is tied to genuinely hidden/conditional information (Revenue's
-  proration explainer) — Homepage has no equivalent held-back-information
-  moment. Its absence here isn't a gap to fill, just a pattern that
-  belongs to a different context.
+- **No rack-focus blur-to-sharp reveals anywhere on this page.** That
+  pattern is banned platform-wide per DESIGN.md §6. Click-to-expand
+  interactions (like Revenue's proration explainer) use opacity/scale
+  transitions, never blur. Homepage has no equivalent conditional-reveal
+  moment anyway — its absence here isn't a gap to fill, just a pattern
+  that doesn't apply to this context.

@@ -30,11 +30,9 @@ const AFRICA = [
 const STYLE = `
   .b-scroller { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
   .b-scroller::-webkit-scrollbar { display: none; }
-  .b-card { flex: 0 0 190px; background: #1a1a1a; border: 1px solid rgba(155,160,172,0.18); cursor: pointer; position: relative; }
+  .b-card { flex: 0 0 190px; background: #1a1a1a; border: 1px solid rgba(155,160,172,0.18); cursor: pointer; position: relative; transition: border-color 0.18s; }
+  .b-card:hover, .b-card:focus-visible { border-color: rgba(155,160,172,0.4); }
   .b-frame { position: relative; aspect-ratio: 1 / 1; overflow: hidden; }
-  .b-card::before, .b-card::after { content: ""; position: absolute; width: 12px; height: 12px; opacity: 0; transition: opacity 0.18s; z-index: 3; pointer-events: none; }
-  .b-card:hover::before, .b-card:focus-visible::before { opacity: 1; top: 7px; left: 7px; border-top: 2px solid #2D5FE8; border-left: 2px solid #2D5FE8; }
-  .b-card:hover::after, .b-card:focus-visible::after { opacity: 1; bottom: 7px; right: 7px; border-bottom: 2px solid #2D5FE8; border-right: 2px solid #2D5FE8; }
   .b-info { padding: 11px 12px 13px; }
   .b-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13.5px; text-transform: uppercase; color: #EDE6D6; line-height: 1.2; }
   .b-meta { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #9BA0AC; margin-top: 5px; }

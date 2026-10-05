@@ -14,6 +14,8 @@ import DistributionStep from './DistributionStep';
 import PreviewStep from './PreviewStep';
 import type { WizardMode } from './useFilmDraft';
 import { clearCache } from '@/lib/films';
+import { palette as p, alpha } from '@/lib/tokens';
+import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 type Step = 'source' | 'details' | 'media' | 'people' | 'distribution' | 'preview';
 
@@ -120,7 +122,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
     return (
       <div>
         <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film</h2>
-        <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)' }}>Loading film…</div>
+        <div style={{ fontSize: 13, color: alpha(TEXT, 0.4) }}>Loading film…</div>
       </div>
     );
   }
@@ -129,11 +131,11 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
     return (
       <div>
         <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film</h2>
-        <div style={{ fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px', marginBottom: 16 }}>
+        <div style={{ fontSize: 12, color: control.danger, background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px', marginBottom: 16 }}>
           {w.editError}
         </div>
         {onExit && (
-          <button onClick={onExit} style={{ background: 'none', border: 'none', color: '#E8362F', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
+          <button onClick={onExit} style={{ background: 'none', border: 'none', color: ACCENT, cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
             ← Back to Films
           </button>
         )}
@@ -154,14 +156,14 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
       )}
 
       {isDone ? (
-        <div style={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: 32, textAlign: 'center' }}>
-          <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(45,95,232,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <Check size={24} color="#2D5FE8" />
+        <div style={{ background: p.void, border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8, padding: 32, textAlign: 'center' }}>
+          <div style={{ width: 56, height: 56, borderRadius: '50%', background: alpha(p.protest, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <Check size={24} color={p.protest} />
           </div>
           <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 22, margin: '0 0 6px' }}>
             {willSubmit ? 'Submitted for Review' : isEdit ? 'Changes saved' : mode === 'admin' ? 'Film Published' : 'Submitted for Review'}
           </h2>
-          <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.45)', margin: '0 0 4px' }}>
+          <p style={{ fontSize: 13, color: alpha(TEXT, 0.45), margin: '0 0 4px' }}>
             {isEdit
               ? willSubmit
                 ? `${w.details.title.trim()} was sent for review.`
@@ -170,13 +172,13 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                 ? `${w.details.title.trim()} is now live on Arthouse and visible to all members.`
                 : 'Arthouse will review your film and respond shortly.'}
           </p>
-          <div style={{ marginTop: 20, color: 'rgba(237,230,214,0.5)', fontSize: 12, fontStyle: 'italic' }}>
+          <div style={{ marginTop: 20, color: alpha(TEXT, 0.5), fontSize: 12, fontStyle: 'italic' }}>
             {ingest.status === 'promoted' ? 'Everything is on the CDN.' : 'Transcoding continues in the background — see the Source tab.'}
           </div>
           {onExit ? (
             <button
               onClick={onExit}
-              style={{ marginTop: 20, background: 'none', border: 'none', color: '#E8362F', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif" }}
+              style={{ marginTop: 20, background: 'none', border: 'none', color: ACCENT, cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif" }}
             >
               ← Back to Films
             </button>
@@ -201,14 +203,14 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                     textAlign: 'left', borderRadius: 8,
                     fontSize: 11, letterSpacing: '0.04em', textTransform: 'uppercase', fontWeight: 600,
                     fontFamily: "'Hanken Grotesk', sans-serif", cursor: canVisit ? 'pointer' : 'default',
-                    background: active ? 'rgba(45,95,232,0.16)' : 'transparent',
+                    background: active ? alpha(p.protest, 0.16) : 'transparent',
                     border: 'none',
-                    color: active ? '#EDE6D6' : done ? '#EDE6D6' : 'rgba(237,230,214,0.35)',
+                    color: active ? TEXT : done ? TEXT : alpha(TEXT, 0.35),
                     opacity: isLocked ? 0.45 : 1,
                   }}
                 >
                   <span style={{ width: 16, display: 'inline-flex', justifyContent: 'center' }}>
-                    {isLocked ? <Lock size={12} /> : done ? <Check size={13} color="#2D5FE8" /> : s.icon}
+                    {isLocked ? <Lock size={12} /> : done ? <Check size={13} color={p.protest} /> : s.icon}
                   </span>
                   {s.label}
                 </button>
@@ -221,7 +223,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
               <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24, margin: '0 0 6px' }}>
                 {isEdit ? 'Edit Film' : mode === 'admin' ? 'Upload Film' : 'Upload Your Film'}
               </h2>
-              <p style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)', margin: 0 }}>
+              <p style={{ fontSize: 13, color: alpha(TEXT, 0.4), margin: 0 }}>
                 {isEdit
                   ? 'Edit any part of this film — source, metadata or media. Changes save as you go; use Source to upgrade or re-encode the video without taking the film offline.'
                   : mode === 'admin'
@@ -248,25 +250,25 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
             {step === 'preview' && <PreviewStep w={w} ingest={ingest} />}
 
             {publishMsg && (
-              <div style={{ margin: '0 0 12px', fontSize: 12, color: '#e05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>
+              <div style={{ margin: '0 0 12px', fontSize: 12, color: control.danger, background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px' }}>
                 {publishMsg}
               </div>
             )}
 
             {locked ? (
-              <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.35)', padding: '8px 0' }}>
+              <div style={{ fontSize: 11, color: alpha(TEXT, 0.35), padding: '8px 0' }}>
                 Choose a video in the Source tab to unlock the rest of the flow.
               </div>
             ) : (
               <>
                 {!isLast && (
-                  <div style={{ fontSize: 11, color: 'rgba(237,230,214,0.35)', marginTop: 16, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.02em' }}>
-                    Next: <span style={{ color: 'rgba(237,230,214,0.6)' }}>{NEXT_CUE[step]}</span>
+                  <div style={{ fontSize: 11, color: alpha(TEXT, 0.35), marginTop: 16, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.02em' }}>
+                    Next: <span style={{ color: alpha(TEXT, 0.6) }}>{NEXT_CUE[step]}</span>
                   </div>
                 )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
                 {curIdx > 0 && (
-                  <button onClick={() => setStep(STEP_ORDER[curIdx - 1])} style={{ padding: '12px 20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+                  <button onClick={() => setStep(STEP_ORDER[curIdx - 1])} style={{ padding: '12px 20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: alpha(TEXT, 0.6), fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
                     Back
                   </button>
                 )}
@@ -274,23 +276,23 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                   <button
                     onClick={handleSave}
                     disabled={w.saving}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '12px 18px', background: 'transparent', border: '1px solid rgba(45,95,232,0.5)', color: '#9BA0AC', fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: w.saving ? 'default' : 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.15s' }}
-                    onMouseEnter={e => { e.currentTarget.style.color = '#EDE6D6'; e.currentTarget.style.borderColor = '#2D5FE8'; }}
-                    onMouseLeave={e => { e.currentTarget.style.color = '#9BA0AC'; e.currentTarget.style.borderColor = 'rgba(45,95,232,0.5)'; }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '12px 18px', background: 'transparent', border: '1px solid alpha(p.protest,0.5)', color: MUTED, fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: w.saving ? 'default' : 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.color = TEXT; e.currentTarget.style.borderColor = p.protest; }}
+                    onMouseLeave={e => { e.currentTarget.style.color = MUTED; e.currentTarget.style.borderColor = alpha(p.protest, 0.5); }}
                   >
                     <Save size={13} /> {w.saving ? 'Saving…' : 'Save'}
                   </button>
                 )}
-                {saveMsg && <div style={{ fontSize: 11, color: 'rgba(45,95,232,0.9)', fontFamily: "'IBM Plex Mono', monospace" }}>{saveMsg}</div>}
+                {saveMsg && <div style={{ fontSize: 11, color: alpha(p.protest, 0.9), fontFamily: "'IBM Plex Mono', monospace" }}>{saveMsg}</div>}
 
-                <button onClick={handleCancel} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '12px 18px', background: 'transparent', border: '1px solid rgba(155,160,172,0.35)', color: 'rgba(237,230,214,0.6)', fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+                <button onClick={handleCancel} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '12px 18px', background: 'transparent', border: '1px solid rgba(155,160,172,0.35)', color: alpha(TEXT, 0.6), fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
                   <X size={13} /> {cancelLabel}
                 </button>
 
                 <div style={{ flex: 1 }} />
 
                 {!isLast && (
-                  <button onClick={goNext} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '12px 22px', background: 'rgba(232,54,47,0.4)', border: '1px solid #E8362F', color: '#EDE6D6', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canNext ? 'pointer' : 'default', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+                  <button onClick={goNext} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '12px 22px', background: alpha(ACCENT, 0.4), border: '1px solid ACCENT', color: TEXT, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: canNext ? 'pointer' : 'default', fontFamily: "'Hanken Grotesk', sans-serif" }}>
                     Next <ChevronRight size={13} />
                   </button>
                 )}
@@ -298,7 +300,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                   <button
                     onClick={handlePublish}
                     disabled={!readyToFinish}
-                    style={{ flex: 1, maxWidth: 360, padding: '12px 32px', background: readyToFinish ? '#E8362F' : 'rgba(255,255,255,0.06)', border: 'none', cursor: readyToFinish ? 'pointer' : 'not-allowed', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: readyToFinish ? '#EDE6D6' : 'rgba(237,230,214,0.2)', textTransform: 'uppercase' }}
+                    style={{ flex: 1, maxWidth: 360, padding: '12px 32px', background: readyToFinish ? ACCENT : 'rgba(255,255,255,0.06)', border: 'none', cursor: readyToFinish ? 'pointer' : 'not-allowed', fontFamily: "'Hanken Grotesk', sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: readyToFinish ? TEXT : alpha(TEXT, 0.2), textTransform: 'uppercase' }}
                   >
                     {isEdit ? (willSubmit ? 'Submit for Review' : 'Save Changes') : mode === 'admin' ? 'Publish Film' : 'Submit for Review'}
                   </button>
@@ -312,3 +314,4 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
     </div>
   );
 }
+

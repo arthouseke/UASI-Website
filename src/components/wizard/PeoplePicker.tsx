@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { inp } from './wizardStyles';
+import { palette as p } from '@/lib/tokens';
+import { inp, TEXT } from './wizardStyles';
 
 export interface PersonOption {
   id: number;
@@ -62,7 +63,7 @@ export default function PeoplePicker({ value, onChange, onPick, placeholder = 'S
         style={inp}
       />
       {open && (value.trim().length >= 2) && options.length > 0 && (
-        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, zIndex: 30, maxHeight: 220, overflowY: 'auto', boxShadow: '0 12px 32px rgba(0,0,0,0.5)' }}>
+        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: p.void, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, zIndex: 30, maxHeight: 220, overflowY: 'auto', boxShadow: '0 12px 32px rgba(0,0,0,0.5)' }}>
           {options.map((p) => (
             <button
               key={p.id}
@@ -72,7 +73,7 @@ export default function PeoplePicker({ value, onChange, onPick, placeholder = 'S
                 onPick?.(p);
                 setOpen(false);
               }}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13, color: '#EDE6D6', textAlign: 'left' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 12px', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13, color: TEXT, textAlign: 'left' }}
             >
               {p.photo_url ? (
                 <img src={p.photo_url} alt="" style={{ width: 26, height: 26, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
@@ -89,3 +90,4 @@ export default function PeoplePicker({ value, onChange, onPick, placeholder = 'S
     </div>
   );
 }
+

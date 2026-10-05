@@ -5,12 +5,14 @@ import type { IngestState } from './useIngestStatus';
 import type { WizardMode } from './useFilmDraft';
 import EncodeProcessList from './EncodeProcessList';
 import { creatorPhase } from './phases';
+import { palette as p, control, alpha } from '@/lib/tokens';
+import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 // Sticky progress strip shown on every wizard tab while a film is being
 // ingested. Creator mode shows the simplified 4-phase language (UX spec §2);
 // admin mode keeps the full technical detail (per-track %, exact failed stage).
 
-function Bar({ pct, color = '#E8362F' }: { pct: number; color?: string }) {
+function Bar({ pct, color = ACCENT }: { pct: number; color?: string }) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0));
   return (
     <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden', flex: 1 }}>
@@ -53,21 +55,21 @@ export default function ProgressStrip({ title, uploading, uploadPct, ingest, mod
   const encode = ingest.stages?.encode;
 
   return (
-    <div style={{ position: 'sticky', top: 0, zIndex: 40, background: '#101010', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 18px', marginBottom: 20 }}>
+    <div style={{ position: 'sticky', top: 0, zIndex: 40, background: p.void, borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 18px', marginBottom: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 34, height: 34, borderRadius: '50%', background: failed ? 'rgba(232,54,47,0.15)' : done ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          {failed ? <X size={15} color="#E8362F" /> : done ? <Check size={15} color="#2D5FE8" /> : <Film size={15} color="#9BA0AC" />}
+        <div style={{ width: 34, height: 34, borderRadius: '50%', background: failed ? alpha(ACCENT, 0.15) : done ? alpha(p.protest, 0.15) : alpha(MUTED, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {failed ? <X size={15} color={ACCENT} /> : done ? <Check size={15} color={p.protest} /> : <Film size={15} color={MUTED} />}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#EDE6D6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
-            <Bar pct={globalPct} color={failed ? '#E8362F' : done ? '#2D5FE8' : '#E8362F'} />
-            <span style={{ fontSize: 10, color: 'rgba(237,230,214,0.55)', flexShrink: 0, width: 62, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+            <Bar pct={globalPct} color={failed ? ACCENT : done ? p.protest : ACCENT} />
+            <span style={{ fontSize: 10, color: alpha(TEXT, 0.55), flexShrink: 0, width: 62, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
               {failed ? 'Failed' : done ? '100%' : `${globalPct}%`}
             </span>
           </div>
           <div style={{ marginTop: 5 }}>
-            <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.5)', marginBottom: 4 }}>
+            <div style={{ fontSize: 10, color: alpha(TEXT, 0.5), marginBottom: 4 }}>
               {failed ? 'Processing failed' : done ? 'Ready to stream' : `${stageLabel}`}
             </div>
 
@@ -80,3 +82,5 @@ export default function ProgressStrip({ title, uploading, uploadPct, ingest, mod
     </div>
   );
 }
+
+

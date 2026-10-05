@@ -467,7 +467,21 @@ async function processJob(job) {
       }
     }
   } finally {
-    try { rmSync(work, { recursive: true, force: true }); } catch { /* noop */ }
+    // Recoverability guard: only wipe the work dir once a job fully RESOLVED
+    // (promoted). Terminal failures keep their intermediates on disk so
+    // scripts/recover-job.mjs can re-encode a bad rung and resume — otherwise
+    // every failure burns a full re-transcode. A DB read failure defaults to
+    // KEEPING the dir (leak beats data loss).
+    let finalStatus = null;
+    try {
+      const { data: fin } = await supabase.from('transcode_jobs').select('status').eq('id', id).maybeSingle();
+      finalStatus = fin?.status ?? null;
+    } catch { /* keep work dir */ }
+    if (finalStatus === 'promoted') {
+      try { rmSync(work, { recursive: true, force: true }); } catch { /* noop */ }
+    } else {
+      console.warn(`[worker] job ${id} ended ${finalStatus || 'unknown'} — work dir kept for recovery: ${work}`);
+    }
     stageThrottles.delete(id);
     encodeThrottles.delete(id);
     for (const k of [...stagePctCache.keys()]) if (k.startsWith(`${id}:`)) stagePctCache.delete(k);
@@ -500,3 +514,15 @@ while (true) {
     await new Promise((r) => setTimeout(r, POLL_MS * 2));
   }
 }
+
+// ---------------------------------------------------------------------------
+// process-level resilience: log — don't die on — stray rejections. The poll
+// loop already try/catches, but an un-awaited rejection or a synchronous throw
+// inside a stage would otherwise kill a long-running single instance mid-upload.
+// ---------------------------------------------------------------------------
+process.on('unhandledRejection', (reason) => {
+  console.error(`[worker] unhandledRejection: ${reason instanceof Error ? reason.stack || reason.message : String(reason)}`);
+});
+process.on('uncaughtException', (err) => {
+  console.error(`[worker] uncaughtException: ${err.stack || err.message}`);
+});

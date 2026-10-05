@@ -1,11 +1,10 @@
 # Arthouse Studio — Full Design Spec
 
-> Covers the Creator-facing surface ("Studio"). Route: `/studio` (placeholder
-> name, per the surface separation spec). Isolated layout, no shared chrome
-> with Subscriber or Admin — see arthouse-admin-route-separation-spec.md for
-> the access/routing rules. Visual tokens (color, type, motion) are defined in
-> arthouse-design-system.md and are not repeated here — this document is
-> page-by-page content and behavior, plus the full payout calculation.
+> Covers the Creator-facing surface ("Studio"). Route: `/studio`. Isolated layout,
+> no shared chrome with Subscriber or Admin — see arthouse-admin-route-separation-spec.md
+> for the access/routing rules. Visual tokens (color, type, motion) are defined in
+> DESIGN.md and are not repeated here — this document is page-by-page content and
+> behavior, plus the full payout calculation.
 
 ## 1. Navigation
 

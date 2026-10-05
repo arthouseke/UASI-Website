@@ -319,18 +319,36 @@ export function buildColorArgs(info) {
 }
 
 /**
- * Transcode masters + HLS ladder for one film and upload to R2.
- * Returns { ladderMeta, videoUrl, masterHevcUrl, masterH264Url }.
- *
- * `onProgress` receives { phase, label, item, index, total, stagePct } where
- * phase ∈ encoding_masters | encoding_standard | encoding_hq | uploading and
- * stagePct is 0-100 within that phase.
- * `version` — when provided the build is STAGED under `staging/{filmId}/{version}/`
- * and nothing is written to the live `ladder/{filmId}` / `films/{filmId}*` keys.
- * Call swapStaged() afterwards to atomically-ish promote it (old assets stay
- * resolvable until the swap, so a live film is never left streamless).
+ * ⚠️ LEGACY DEAD CODE — DO NOT USE ⚠️
+ * 
+ * This is the OLD monolithic transcode implementation from before the 6-stage
+ * pipeline (stages 0-5) was built. It produces output that IGNORES every fix
+ * applied since Sept 2026:
+ * 
+ * - Hardcoded CRF 22/23 (not 18) for HQ rungs
+ * - NO source-adaptive bit-depth logic (always 10-bit HEVC, no 8-bit path)
+ * - Standalone MP4 masters to films/<id>.mp4 (deleted from real pipeline)
+ * - Old ladder/<filmId>/ paths (real pipeline uses cmaf/<filmId>/<jobId>/)
+ * - Wrong color transfer handling (no inference for missing bt709)
+ * - Single-audio-track only (multi-audio retention not implemented)
+ * - No embedded subtitle extraction
+ * 
+ * The canonical implementation is the 6-stage pipeline:
+ *   stage0-probe.mjs   → Probe & budget check
+ *   stage1-standard.mjs → 480p/720p H.264
+ *   stage2-hq.mjs       → 1080p/4K HEVC+VP9 (source-adaptive bit depth)
+ *   stage3-audio.mjs    → Multi-audio ladder + subtitle extraction
+ *   stage4-package.mjs  → CMAF packaging + R2 upload
+ *   stage5-promote.mjs  → Pointer flip (zero-downtime)
+ * 
+ * This function is kept ONLY as archaeology. If ANY code path invokes it, film
+ * quality guarantees break silently.
+ * 
+ * STATUS: Not currently called (verified 2026-10-04). Scheduled for deletion.
+ * 
+ * @deprecated DO NOT USE — Use the 6-stage pipeline via worker.mjs instead
  */
-export async function transcode({ r2, info, filePath, filmId, ladderMode = true, onProgress, version = null }) {
+export async function transcode_LEGACY_DO_NOT_USE({ r2, info, filePath, filmId, ladderMode = true, onProgress, version = null }) {
   const emit = (ev) => { if (typeof onProgress === 'function') onProgress(ev); };
   const { SRC_IS_FULL, RANGE_SCALE, COLOR_ARGS } = buildColorArgs(info);
   const X265_PRESET = process.env.INGEST_PRESET || 'medium';

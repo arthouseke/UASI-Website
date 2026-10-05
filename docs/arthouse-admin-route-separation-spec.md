@@ -16,8 +16,7 @@ the user's flags or permissions.
 
 - **Subscriber** — the main app. Default landing surface for every
   authenticated user, regardless of `is_creator` or `is_admin`.
-- **Creator** — isolated route segment, e.g. `/studio` (placeholder name,
-  swap if you have a better one). Own layout tree.
+- **Creator** — isolated route segment, `/studio`. Own layout tree.
 - **Admin** — isolated route segment, `/admin`. Own layout tree.
 - No route tree renders another surface's header, nav, or shell components,
   even conditionally. Each is a distinct layout, not a shared shell with

@@ -6,6 +6,9 @@ import { createClient } from '@/lib/supabase/client';
 // so the client gets the same progress interface for all file sizes.
 //
 // Returns 'movie_file_url' (R2 public URL) for all uploads.
+//
+// **Resumable uploads:** State persisted to localStorage after each part.
+// If page reloads/navigates away, upload can resume from last completed part.
 
 export const MULTIPART_THRESHOLD_BYTES = 1024 * 1024 * 1024; // 1GB — single part below, multiple parts above
 
@@ -22,10 +25,76 @@ interface StartUploadResponse {
   parts: { part: number; url: string }[];
 }
 
+export interface ResumeState {
+  filmId: number;
+  uploadId: string;
+  key: string;
+  fileName: string;
+  fileSize: number;
+  partSize: number;
+  totalParts: number;
+  completedParts: { part: number; etag: string }[];
+  lastUpdated: number;
+}
+
+function getResumeKey(filmId: number): string {
+  return `upload_resume_${filmId}`;
+}
+
+export function saveResumeState(state: ResumeState): void {
+  try {
+    localStorage.setItem(getResumeKey(state.filmId), JSON.stringify(state));
+  } catch (e) {
+    console.warn('[uploadSource] Failed to save resume state:', e);
+  }
+}
+
+export function loadResumeState(filmId: number): ResumeState | null {
+  try {
+    const saved = localStorage.getItem(getResumeKey(filmId));
+    if (!saved) return null;
+    const state = JSON.parse(saved) as ResumeState;
+    // Expire stale resume states (older than 7 days)
+    if (Date.now() - state.lastUpdated > 7 * 24 * 60 * 60 * 1000) {
+      clearResumeState(filmId);
+      return null;
+    }
+    return state;
+  } catch (e) {
+    console.warn('[uploadSource] Failed to load resume state:', e);
+    return null;
+  }
+}
+
+export function clearResumeState(filmId: number): void {
+  try {
+    localStorage.removeItem(getResumeKey(filmId));
+  } catch (e) {
+    console.warn('[uploadSource] Failed to clear resume state:', e);
+  }
+}
+
+export function canResumeUpload(filmId: number, file: File): ResumeState | null {
+  const saved = loadResumeState(filmId);
+  if (!saved) return null;
+  // Validate file matches saved upload
+  if (saved.fileName !== file.name || saved.fileSize !== file.size) {
+    clearResumeState(filmId);
+    return null;
+  }
+  // Must have some completed parts to resume
+  if (saved.completedParts.length === 0) return null;
+  return saved;
+}
+
 export async function uploadSourceR2(
   filmId: number,
   file: File,
-  opts?: { onProgress?: (uploaded: number, total: number) => void; signal?: AbortSignal },
+  opts?: { 
+    onProgress?: (uploaded: number, total: number) => void; 
+    signal?: AbortSignal;
+    resumeState?: ResumeState; // Pass saved state to resume
+  },
 ): Promise<Omit<UploadSourceResult, 'column'>> {
   try {
     const supabase = createClient();
@@ -53,14 +122,34 @@ export async function uploadSourceR2(
       return json as T;
     }
 
-    const start = await api<StartUploadResponse>('/api/upload/start', {
-      film_id: filmId, filename: file.name, size: file.size,
-    });
-    const uploadId = start.uploadId;
-    const partSize = start.partSize;
-
+    // Resume from saved state if provided, otherwise start fresh
+    let uploadId: string;
+    let partSize: number;
+    let start: StartUploadResponse;
     const etags: { part: number; etag: string }[] = [];
-    let uploadedBytes = 0;
+    
+    if (opts?.resumeState) {
+      // Resuming - reuse saved uploadId and parts
+      uploadId = opts.resumeState.uploadId;
+      partSize = opts.resumeState.partSize;
+      etags.push(...opts.resumeState.completedParts);
+      // Reconstruct start response for part URLs (need fresh presigned URLs)
+      start = await api<StartUploadResponse>('/api/upload/start', {
+        film_id: filmId, filename: file.name, size: file.size,
+      });
+      // Override uploadId with saved one (backend should handle resume)
+      uploadId = opts.resumeState.uploadId;
+      console.log(`[uploadSource] Resuming upload: ${etags.length}/${opts.resumeState.totalParts} parts already uploaded`);
+    } else {
+      // Fresh upload
+      start = await api<StartUploadResponse>('/api/upload/start', {
+        film_id: filmId, filename: file.name, size: file.size,
+      });
+      uploadId = start.uploadId;
+      partSize = start.partSize;
+    }
+
+    let uploadedBytes = opts?.resumeState ? opts.resumeState.completedParts.length * partSize : 0;
 
     function putPart(part: number, blob: Blob): Promise<string> {
       return new Promise((resolve, reject) => {
@@ -94,18 +183,47 @@ export async function uploadSourceR2(
 
     for (const { part } of start.parts) {
       if (opts?.signal?.aborted) throw new Error('Upload cancelled');
+      
+      // Skip already-uploaded parts when resuming
+      const alreadyUploaded = etags.find(e => e.part === part);
+      if (alreadyUploaded) {
+        console.log(`[uploadSource] Skipping part ${part} (already uploaded)`);
+        // Update progress to reflect skipped part
+        uploadedBytes = Math.min(part * partSize, file.size);
+        opts?.onProgress?.(uploadedBytes, file.size);
+        continue;
+      }
+      
       const startByte = (part - 1) * partSize;
       const endByte = Math.min(part * partSize, file.size);
       const blob = file.slice(startByte, endByte);
       const etag = await putPart(part, blob);
       etags.push({ part, etag });
+      
+      // Save resume state after each successful part
+      saveResumeState({
+        filmId,
+        uploadId,
+        key: start.key,
+        fileName: file.name,
+        fileSize: file.size,
+        partSize,
+        totalParts: start.parts.length,
+        completedParts: etags,
+        lastUpdated: Date.now(),
+      });
     }
 
     const complete = await api<{ url: string }>('/api/upload/complete', {
       film_id: filmId, filename: file.name, size: file.size, uploadId, parts: etags,
     });
+    
+    // Clear resume state on successful completion
+    clearResumeState(filmId);
+    
     return { url: complete.url };
   } catch (err) {
+    // Don't clear resume state on error - allow resume
     return { url: '', error: err instanceof Error ? err.message : 'Upload failed' };
   }
 }
@@ -113,7 +231,11 @@ export async function uploadSourceR2(
 export async function uploadSource(
   filmId: number,
   file: File,
-  opts?: { onProgress?: (uploaded: number, total: number) => void; signal?: AbortSignal },
+  opts?: { 
+    onProgress?: (uploaded: number, total: number) => void; 
+    signal?: AbortSignal;
+    resumeState?: ResumeState;
+  },
 ): Promise<UploadSourceResult> {
   // All sources go to R2 via the multipart upload API, regardless of size.
   // Files <1GB use a single part; larger files use multiple 1GB parts.

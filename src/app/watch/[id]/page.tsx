@@ -9,8 +9,9 @@ import type { Film } from '@/lib/allFilms';
 import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
 import { uuid } from '@/lib/utils';
+import { token } from '@/lib/tokens';
 
-const TEXT = '#EDE6D6';
+const TEXT = token.text;
 
 function fmtRuntime(min: number | undefined): string | undefined {
   if (!min || min <= 0) return undefined;

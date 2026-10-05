@@ -3,7 +3,7 @@
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
 import PeoplePicker from './PeoplePicker';
 import type { CastRow, CrewRow, FilmDraftApi } from './useFilmDraft';
-import { card, cardTitle, cardHint, lbl, inp } from './wizardStyles';
+import { card, cardTitle, cardHint, lbl, inp, TEXT, ACCENT } from './wizardStyles';
 import { Checkbox } from '@/components/ui/Selection';
 
 function RowCard({ children }: { children: React.ReactNode }) {
@@ -48,7 +48,7 @@ export function CastEditor({ w }: { w: FilmDraftApi }) {
       <div style={cardHint}>Actors / on-screen talent, in billing order. Auto-saves. A documentary or cast-less film can skip this with the toggle below.</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, padding: '10px 12px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
         <Checkbox checked={w.noFormalCast} onChange={w.setNoFormalCast} />
-        <span style={{ fontSize: 12, color: 'rgba(237,230,214,0.65)', lineHeight: 1.4 }}>This film has <strong style={{ color: '#EDE6D6' }}>no formal cast</strong> (documentary, experimental, or cast-less work)</span>
+        <span style={{ fontSize: 12, color: 'rgba(237,230,214,0.65)', lineHeight: 1.4 }}>This film has <strong style={{ color: TEXT }}>no formal cast</strong> (documentary, experimental, or cast-less work)</span>
       </div>
       {cast.length === 0 && <EmptyState />}
       {cast.map((c, i) => (
@@ -72,7 +72,7 @@ export function CastEditor({ w }: { w: FilmDraftApi }) {
           <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', padding: 4 }} aria-label="Remove"><Trash2 size={15} /></button>
         </RowCard>
       ))}
-      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: '#E8362F', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
+      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: ACCENT, cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
         <Plus size={13} /> Add cast member
       </button>
     </div>
@@ -110,9 +110,16 @@ export function CrewEditor({ w }: { w: FilmDraftApi }) {
           <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', padding: 4 }} aria-label="Remove"><Trash2 size={15} /></button>
         </RowCard>
       ))}
-      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: '#E8362F', cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
+      <button onClick={add} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, background: 'none', border: 'none', color: ACCENT, cursor: 'pointer', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, fontFamily: "'Hanken Grotesk', sans-serif", padding: 0 }}>
         <Plus size={13} /> Add crew member
       </button>
+      {!w.directorPresent && (
+        <div style={{ marginTop: 12, fontSize: 11, color: ACCENT }}>
+          A crew member with the role "Director" is required before you can finish.
+        </div>
+      )}
+
     </div>
   );
 }
+

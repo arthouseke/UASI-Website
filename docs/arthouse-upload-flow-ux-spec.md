@@ -62,22 +62,27 @@ the HEVC pass or the audio pass specifically; creators don't. This also
 answers part of the still-open "do fields differ by mode" question from
 the studio spec — at minimum, verbosity does.
 
-## 3. Tab navigation — vertical, left-hand, 9 tabs (reordered)
+## 3. Tab navigation — vertical, left-hand, 6 steps
 
-Replaces the horizontal, scroll-required top tab row, and drops from 10
-tabs to 9 — Metadata is not a separate step (see Section 3a).
+The wizard is structured as a 6-step journey (not 9 tabs). The rail navigation
+adapts to group related concerns into heavier, self-contained steps.
 
-**New order:** Source → Details → Visuals → Genres → Cast → Crew →
-Distribution → Extras → Preview. Grouped by information type: text
-(Details) before images (Visuals) before quick tags (Genres), people
-(Cast/Crew) together, then business (Distribution), then optional bonus
-content (Extras), Preview last.
+**Current structure:** Source → Details → Media → Cast & Crew (People) →
+Distribution → Preview.
 
-- States: **locked** (Preview only, until `videoReady`), **available**
-  (unlocked, essential field not yet filled), **active** (current tab),
-  **complete** (essential field filled — see Section 4).
-- Complete state uses **Blue**, consistent with the existing rule that
-  Blue is the confirmation/apparatus color — a completed tab is a system
+- **Source:** Upload + probe readout + encode progress
+- **Details:** Title, synopsis, year, runtime + Genres/keywords (ClassifyStep)
+- **Media:** Poster (clean + marketing variants), frame captures, trailer, extras
+- **People (Cast & Crew):** Combined cast + crew editors in one step
+- **Distribution:** Model, pricing, countries, release scheduling
+- **Preview:** Final playback verification before publish
+
+States: **locked** (Preview only, until `videoReady`), **available**
+(unlocked, essential field not yet filled), **active** (current tab),
+**complete** (essential field filled — see Section 4).
+
+Complete state uses **Blue**, consistent with the existing rule that
+Blue is the confirmation/apparatus color — a completed tab is a system
   confirming something is done, not the artist speaking (Red) or a rare
   ceremonial moment (Gold). No new color introduced.
 

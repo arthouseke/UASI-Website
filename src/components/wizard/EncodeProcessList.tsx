@@ -1,6 +1,8 @@
 'use client';
 
 import type { EncodeStage } from './useIngestStatus';
+import { palette as p, control, alpha } from '@/lib/tokens';
+import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 // Concurrent-encode process list. Replaces the three stacked sub-bars with a
 // readable list: each concurrent process gets a row, a live percentage while
@@ -26,15 +28,15 @@ function Row({ label, stage }: { label: string; stage?: EncodeStage }) {
   const pct = stage?.pct ?? (s === 'complete' ? 100 : 0);
 
   let value: React.ReactNode;
-  let color = 'rgba(155,160,172,0.55)';
-  if (s === 'complete') { value = 'Completed'; color = '#EDE6D6'; }
-  else if (s === 'running') { value = `${Math.round(pct)}%`; color = '#E8362F'; }
-  else if (s === 'failed') { value = 'Failed'; color = '#E8362F'; }
+  let color = alpha(MUTED, 0.55);
+  if (s === 'complete') { value = 'Completed'; color = TEXT; }
+  else if (s === 'running') { value = `${Math.round(pct)}%`; color = ACCENT; }
+  else if (s === 'failed') { value = 'Failed'; color = ACCENT; }
   else { value = 'Waiting'; }
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 2px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-      <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.7)', fontFamily: "'Hanken Grotesk', sans-serif" }}>{label}</span>
+      <span style={{ fontSize: 11, color: alpha(TEXT, 0.7), fontFamily: "'Hanken Grotesk', sans-serif" }}>{label}</span>
       <span style={{ fontSize: 10, color, fontFamily: "'IBM Plex Mono', monospace", fontVariantNumeric: 'tabular-nums', letterSpacing: '0.04em' }}>{value}</span>
     </div>
   );

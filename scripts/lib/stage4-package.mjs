@@ -153,12 +153,15 @@ export async function runStage4(supabase, job, workDir, r2) {
       throw new Error('budget overshoot');
     }
 
-    // Budget counter increments HERE — this is when bytes actually land in R2
-    await incrementBudget(supabase, actualBytes);
-
     // Upload CMAF directly to R2 at permanent path cmaf/<filmId>/<jobId>/
     console.log(`[stage4] uploading CMAF to R2...`);
     await uploadCmafToR2(r2, cmafDir, job.film_id, job.id);
+
+    // Budget counter increments HERE — AFTER the upload verifiably landed, so a
+    // failed/aborted upload never charges the budget. Idempotent by construction:
+    // a resumed job only re-charges after its upload completes, and the worker
+    // skips Stage 4 entirely when stage4_status is already 'complete'.
+    await incrementBudget(supabase, actualBytes);
 
     // Record packaged size + mark stage4 complete. Status stays 'packaging' —
     // the worker flips it to 'promoting' before running Stage 5 (canonical model).
@@ -238,11 +241,14 @@ function measureDir(dir) {
 
 /**
  * Upload local CMAF directory to R2 at permanent cmaf/<filmId>/<jobId>/
+ * Hardened: bounded concurrency (keeps socket pressure low) + per-file retry
+ * with backoff so a transient TLS disconnect retries instead of failing the
+ * whole job (the exact failure mode that triggered the recover-job toolkit).
  */
 async function uploadCmafToR2(r2, cmafDir, filmId, jobId) {
   const mime = await import('mime-types');
 
-  const uploadFile = async (localPath, remoteKey) => {
+  const uploadFile = async (localPath, remoteKey, attempt = 1) => {
     const data = await readFile(localPath);
     const contentType = mime.default.lookup(localPath) || 'application/octet-stream';
 
@@ -251,36 +257,48 @@ async function uploadCmafToR2(r2, cmafDir, filmId, jobId) {
       cacheControl = 'public, max-age=60';
     }
 
-    await r2.send(new PutObjectCommand({
-      Bucket: BUCKET,
-      Key: remoteKey,
-      Body: data,
-      ContentType: contentType,
-      CacheControl: cacheControl,
-    }));
-  };
-
-  const uploadRecursive = async (dir, prefix) => {
     try {
-      const entries = readdirSync(dir, { withFileTypes: true });
-      const tasks = [];
-
-      for (const entry of entries) {
-        const fullPath = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          await uploadRecursive(fullPath, `${prefix}${entry.name}/`);
-        } else {
-          tasks.push(uploadFile(fullPath, `${prefix}${entry.name}`));
-        }
-      }
-
-      await Promise.all(tasks);
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
+      await r2.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: remoteKey,
+        Body: data,
+        ContentType: contentType,
+        CacheControl: cacheControl,
+      }));
+    } catch (err) {
+      if (attempt >= 4) throw err;
+      const backoff = 1000 * 2 ** (attempt - 1);
+      console.warn(`[stage4] upload ${remoteKey} failed (${err.message}); retry ${attempt}/3 in ${backoff}ms`);
+      await new Promise((r) => setTimeout(r, backoff));
+      return uploadFile(localPath, remoteKey, attempt + 1);
     }
   };
 
-  const prefix = `cmaf/${filmId}/${jobId}/`;
-  await uploadRecursive(cmafDir, prefix);
-  console.log(`[stage4] CMAF uploaded to ${prefix}`);
+  // Flatten the tree, then upload through a bounded worker pool (8 concurrent)
+  // instead of firing every file at once — large bursts of PutObject calls were
+  // a contributing factor in the TLS instability.
+  const CONCURRENCY = 8;
+  const files = [];
+  const walk = (dir, prefix) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) walk(fullPath, `${prefix}${entry.name}/`);
+      else files.push([fullPath, `${prefix}${entry.name}`]);
+    }
+  };
+  try {
+    walk(cmafDir, `cmaf/${filmId}/${jobId}/`);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+
+  let i = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(CONCURRENCY, files.length)) }, async () => {
+    while (i < files.length) {
+      const [localPath, remoteKey] = files[i++];
+      await uploadFile(localPath, remoteKey);
+    }
+  });
+  await Promise.all(workers);
+  console.log(`[stage4] CMAF uploaded (${files.length} files) → cmaf/${filmId}/${jobId}/`);
 }

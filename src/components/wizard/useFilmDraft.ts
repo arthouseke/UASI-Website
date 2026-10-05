@@ -139,13 +139,23 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   const [seedStatus, setSeedStatus] = useState<string | null>(null);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Accumulated columns for the debounced autosave. Merged on every persist()
+  // call so rapid successive edits (e.g. several genre chips or a synopsis
+  // paste followed by tagline keystrokes) are ALL written, latest value wins
+  // per column — the old debounce cancelled the previous write whenever a new
+  // edit landed inside the same window, silently dropping earlier fields.
+  const pendingRef = useRef<Record<string, unknown>>({});
   const crewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstTitle = useRef(true);
 
-  const persist = useCallback((patch: Record<string, unknown>) => {
-    if (!filmId) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
+  // Flush every pending autosave column right now. Safe to call from the
+  // debounce timer, the explicit Save button, and submitFilm/finalize paths.
+  const flushSave = useCallback(async () => {
+    if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    const patch = pendingRef.current;
+    if (!filmId || Object.keys(patch).length === 0) return;
+    pendingRef.current = {};
+    try {
       const supabase = (await import('@/lib/supabase/client')).createClient();
       const row: Record<string, unknown> = { ...patch };
       if (patch.title !== undefined) {
@@ -157,9 +167,25 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
           row.slug = await uniqueSlug(supabase, base);
         }
       }
-      await (supabase.from('films') as any).update(row).eq('id', filmId);
-    }, 350);
+      const { error } = await (supabase.from('films') as any).update(row).eq('id', filmId);
+      if (error) {
+        // Keep the patch queued so the next save retries it, and surface the
+        // failure instead of swallowing it (the old code ignored update errors).
+        pendingRef.current = { ...patch, ...pendingRef.current };
+        setError(error.message);
+      }
+    } catch (err) {
+      pendingRef.current = { ...patch, ...pendingRef.current };
+      setError(err instanceof Error ? err.message : 'Save failed');
+    }
   }, [filmId, isEdit]);
+
+  const persist = useCallback((patch: Record<string, unknown>) => {
+    if (!filmId) return;
+    Object.assign(pendingRef.current, patch);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { void flushSave(); }, 350);
+  }, [filmId, flushSave]);
 
   const saveCastCrew = useCallback((nextCast: CastRow[], nextCrew: CrewRow[]) => {
     if (!filmId) return;
@@ -328,7 +354,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     return () => { cancelled = true; };
   }, [editFilmId]);
 
-  const submitFilm = useCallback(async (selected: File) => {
+  const submitFilm = useCallback(async (selected: File, resumeState?: import('@/lib/uploadSource').ResumeState) => {
     setVideoFile(selected);
     setError('');
     setUploading(true);
@@ -368,6 +394,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       const { column, url, error: uploadError } = await uploadSource(targetId!, selected, {
         onProgress: (up, total) => setUploadPct(total ? Math.round((up / total) * 100) : 0),
         signal: abortRef.current?.signal,
+        resumeState, // Pass resume state to uploadSource
       });
       if (uploadError) { setError(uploadError); setUploading(false); setBusy('idle'); return; }
 
@@ -533,6 +560,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setTrackAudio([]);
     setSidecarSubs([]);
     setEmbeddedLabels([]);
+    pendingRef.current = {};
+    if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
     firstTitle.current = true;
   }, []);
 
@@ -559,9 +588,13 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
 
   const saveNow = useCallback(async () => {
     if (!filmId) return { ok: false as const, error: 'No film yet' };
-    const supabase = (await import('@/lib/supabase/client')).createClient();
     setSaving(true);
     try {
+      // Flush every pending autosave column first so a pressed Save button is
+      // never a lie — genres/keywords/anything typed gets written before the
+      // four guaranteed columns below.
+      await flushSave();
+      const supabase = (await import('@/lib/supabase/client')).createClient();
       const patch: Record<string, unknown> = {
         title: details.title.trim(),
         original_title: details.original_title,
@@ -571,18 +604,23 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       if (!isEdit && seedSlug.current == null) {
         patch.slug = await uniqueSlug(supabase, slugifyTitle(details.title) || 'film');
       }
-      await (supabase.from('films') as any).update(patch).eq('id', filmId);
-      // cast/crew are already persisted via saveCastCrew; distribution + posters
-      // persist via their own debounced paths in the step components.
+      const { error } = await (supabase.from('films') as any).update(patch).eq('id', filmId);
+      if (error) {
+        const msg = error.message || 'Save failed';
+        setError(msg);
+        return { ok: false as const, error: msg };
+      }
       setSavedAt(Date.now());
+      setError('');
       return { ok: true as const };
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed');
-      return { ok: false as const, error: err instanceof Error ? err.message : 'Save failed' };
+      const msg = err instanceof Error ? err.message : 'Save failed';
+      setError(msg);
+      return { ok: false as const, error: msg };
     } finally {
       setSaving(false);
     }
-  }, [filmId, details, isEdit, seedSlug]);
+  }, [filmId, details, isEdit, seedSlug, flushSave]);
 
   // Per-tab essential-field readiness (UX spec §4). Director is a hard gate.
   // Track metadata persistence: overwrites films.metadata.tracks (labels +

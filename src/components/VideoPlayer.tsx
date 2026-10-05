@@ -788,35 +788,67 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       else await v.requestPictureInPicture();
     } catch { /* noop */ }
   }, []);
-    const selectQuality = useCallback(function (h: number | null) {
+  
+  const selectQuality = useCallback(function (h: number | null) {
     try {
       const ply = shakaRef.current as unknown as {
-      configure?: { (c: object): void };
-      getVariantTracks?: { (): Array<{ height?: number | null; videoCodec?: string | null }> };
-      selectVariantTrack?: { (t: unknown, clear: boolean): void };
-    } | null;
-    if (h === null) {
-      localStorage.setItem('ah_quality', 'auto');
-      ply?.configure?.({ abr: { enabled: true } });
-      setQualityHeight(-1);
-      return;
-    }
-    const variants = ply?.getVariantTracks?.() || [];
-    const probe = function (codec?: string | null) {
-      try { return typeof codec === 'string' && typeof MediaSource !== 'undefined' ? MediaSource.isTypeSupported(`video/mp4; codecs="${'$' + '{codec}'}"`) : false; } catch { return false; }
-    };
-    const at = variants.filter(function (v) { return v.height === h; });
-    console.info('[Player] quality request', { h: h, count: at.length, at: at.map(function (v) { return { codec: v.videoCodec, supported: probe(v.videoCodec) }; }), hasMethod: typeof ply?.selectVariantTrack === 'function' });
-    const variant = variants.find(function (t) { return t.height === h && probe(t.videoCodec); })
-      || variants.find(function (t) { return t.height === h; });
-    if (!variant) { console.warn('[Player] no variant at height', h); return; }
-    localStorage.setItem('ah_quality', String(h));
-    ply?.configure?.({ abr: { enabled: false } });
-    ply?.selectVariantTrack?.(variant, true);
-    setQualityHeight(h);
-    if (!probe(variant.videoCodec)) {
-      setNotice('The ' + (variant.videoCodec || 'video') + ' rung at ' + h + 'p is not decodable in this browser (MediaSource).');
-    }
+        configure?: { (c: object): void };
+        getVariantTracks?: { (): Array<{ 
+          height?: number | null; 
+          videoCodec?: string | null;
+          audioId?: number | null;
+          active?: boolean;
+        }> };
+        selectVariantTrack?: { (t: unknown, clear: boolean): void };
+      } | null;
+      
+      // Guard: no player instance
+      if (!ply) { 
+        console.warn('[Player] no shaka instance for quality change'); 
+        return; 
+      }
+      
+      // Auto mode
+      if (h === null) {
+        localStorage.setItem('ah_quality', 'auto');
+        ply.configure?.({ abr: { enabled: true } });
+        setQualityHeight(-1);
+        return;
+      }
+      
+      const variants = ply.getVariantTracks?.() || [];
+      const active = variants.find(v => v.active);
+      
+      const probe = function (codec?: string | null) {
+        try { 
+          return typeof codec === 'string' && typeof MediaSource !== 'undefined' 
+            ? MediaSource.isTypeSupported(`video/mp4; codecs="${codec}"`) 
+            : false; 
+        } catch { return false; }
+      };
+      
+      // Pool of decodable variants at target height
+      const pool = variants.filter(t => t.height === h && probe(t.videoCodec));
+      
+      // Preserve active audio: prefer variant with same audioId, else first decodable
+      const variant = pool.find(t => t.audioId === active?.audioId) || pool[0];
+      
+      if (!variant) { 
+        setNotice(`No decodable ${h}p rung in this browser.`); 
+        return; 
+      }
+      
+      console.info('[Player] quality switch', { 
+        from: active?.height, 
+        to: h, 
+        audioId: active?.audioId, 
+        preserved: variant.audioId === active?.audioId 
+      });
+      
+      localStorage.setItem('ah_quality', String(h));
+      ply.configure?.({ abr: { enabled: false } });
+      ply.selectVariantTrack?.(variant, true);
+      setQualityHeight(h);
     } catch (e) {
       console.error('[Player] selectQuality error', e);
     }

@@ -6,6 +6,57 @@ import { probeRaw } from './ingest-core.mjs';
 import { selectPreset } from './budget.mjs';
 
 /**
+ * Validate upload source format before probe (rejects problematic sources early)
+ */
+function validateUploadSource(probeJson) {
+  const ALLOWED_CONTAINERS = new Set(['mov', 'mp4', 'matroska', 'mxf']);
+  const BANNED_CODECS = new Set(['wmv1', 'wmv2', 'wmv3', 'rv30', 'rv40', 'flv1', 'h263']);
+  
+  const fmt = probeJson.format || {};
+  const vs = (probeJson.streams || []).find(s => s.codec_type === 'video');
+  
+  if (!vs) throw new Error('No video stream found');
+  
+  // Container check
+  const formatNames = String(fmt.format_name || '').toLowerCase().split(',');
+  const container = formatNames[0] || '';
+  if (!ALLOWED_CONTAINERS.has(container) && !formatNames.some(n => ALLOWED_CONTAINERS.has(n))) {
+    throw new Error(`Unsupported container: ${container}. Upload ProRes/DNxHR (MOV/MXF) or high-quality MP4/MKV.`);
+  }
+  
+  // Codec check
+  const codec = String(vs.codec_name || '').toLowerCase();
+  if (BANNED_CODECS.has(codec)) {
+    throw new Error(`Codec ${codec} not accepted — already-compressed consumer formats can't reach the platform's quality tier.`);
+  }
+  
+  // VFR check (breaks GOP math in Stage 1/2)
+  const avgFps = vs.avg_frame_rate || '';
+  const rFps = vs.r_frame_rate || '';
+  if (avgFps && rFps && avgFps !== rFps) {
+    console.warn(`[stage0-validate] VFR source detected (avg_frame_rate=${avgFps}, r_frame_rate=${rFps}) — may cause segment misalignment`);
+  }
+  
+  // Resolution floor (can't reach HQ tier below 1080p)
+  const height = vs.height || 0;
+  if (height < 1080) {
+    throw new Error(`Source resolution ${height}p is below the 1080p minimum — the platform's quality tier requires at least Full HD.`);
+  }
+  
+  // Bitrate floor (guards against already-compressed sources)
+  // Only enforce if bitrate is actually reported (some containers don't expose it)
+  const bitrate = Number(fmt.bit_rate || vs.bit_rate || 0);
+  if (bitrate > 0) {
+    const fpsVal = avgFps ? eval(avgFps) : 24; // eslint-disable-line no-eval
+    const pixels = (vs.width || 1920) * height * fpsVal;
+    const bitsPerPixel = bitrate / pixels;
+    if (bitsPerPixel < 0.08) {
+      console.warn(`[stage0-validate] Low bitrate detected: ${(bitrate/1e6).toFixed(1)} Mbps (${bitsPerPixel.toFixed(3)} bits/pixel) — source may already be compressed`);
+    }
+  }
+}
+
+/**
  * Parse ffprobe JSON into structured source metadata (spec 0.3)
  */
 function parseProbe(json) {
@@ -150,6 +201,10 @@ export async function runStage0(supabase, job, sourcePath) {
   try {
     // Run ffprobe (raw JSON — stage0's parseProbe expects the raw shape)
     const probeJson = await probeRaw(sourcePath);
+    
+    // Validate upload format before proceeding
+    validateUploadSource(probeJson);
+    
     const sourceMeta = parseProbe(probeJson);
 
     console.log(`[stage0] job ${job.id}: ${sourceMeta.width}x${sourceMeta.height}, ${sourceMeta.duration_sec.toFixed(1)}s, ${sourceMeta.hdr_format}, ${sourceMeta.audio_channels}ch`);
