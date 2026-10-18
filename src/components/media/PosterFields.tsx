@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { uploadFilmImage } from '@/lib/media';
 import { ACCENT, MUTED, BORDER, lbl, dropzone } from './styles';
+import { token, alpha, control, font } from '@/lib/tokens';
 
 export type PosterKey = 'poster_url' | 'landscape_poster_url' | 'poster_promo_url' | 'landscape_promo_url';
 
@@ -45,7 +46,7 @@ function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: s
         {value && (
           <button
             onClick={(e) => { e.stopPropagation(); onChange(''); }}
-            style={{ background: 'none', border: 'none', color: 'rgba(224,85,85,0.8)', cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}
+            style={{ background: 'none', border: 'none', color: control.danger, cursor: 'pointer', fontSize: 10, fontFamily: font.body, letterSpacing: '0.08em', textTransform: 'uppercase' }}
           >
             Remove
           </button>
@@ -60,7 +61,7 @@ function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: s
       />
       <div
         onClick={() => inputRef.current?.click()}
-        style={{ ...dropzone, aspectRatio: def.ratio, borderColor: value ? 'rgba(155,160,172,0.55)' : def.required ? 'rgba(155,160,172,0.45)' : BORDER }}
+        style={{ ...dropzone, aspectRatio: def.ratio, borderColor: value ? alpha(token.muted, 0.55) : def.required ? alpha(token.muted, 0.45) : BORDER }}
       >
         {value ? (
           <img src={value} alt={def.label} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -69,14 +70,14 @@ function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: s
             {busy ? (
               <Loader2 size={20} color={ACCENT} style={{ animation: 'spin 1s linear infinite' }} />
             ) : (
-              <ImagePlus size={20} color="rgba(155,160,172,0.5)" style={{ marginBottom: 8 }} />
+              <ImagePlus size={20} color={alpha(token.muted, 0.5)} style={{ marginBottom: 8 }} />
             )}
-            <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.45)' }}>Click to upload</div>
-            <div style={{ fontSize: 9, color: 'rgba(237,230,214,0.25)', marginTop: 4 }}>{def.hint}</div>
+            <div style={{ fontSize: 10, color: alpha(token.text, 0.45) }}>Click to upload</div>
+            <div style={{ fontSize: 9, color: alpha(token.text, 0.25), marginTop: 4 }}>{def.hint}</div>
           </div>
         )}
       </div>
-      {err && <div style={{ marginTop: 6, fontSize: 10, color: '#e05555' }}>{err}</div>}
+      {err && <div style={{ marginTop: 6, fontSize: 10, color: control.danger }}>{err}</div>}
     </div>
   );
 }
@@ -99,7 +100,7 @@ export default function PosterFields({ values, onChange, folder }: Props) {
   return (
     <div>
       {missingRequired && (
-        <div style={{ marginBottom: 12, fontSize: 11, color: 'rgba(243,156,18,0.9)', background: 'rgba(243,156,18,0.08)', border: '1px solid rgba(243,156,18,0.2)', padding: '8px 12px' }}>
+        <div style={{ marginBottom: 12, fontSize: 11, color: control.danger, background: control.dangerBg, border: `1px solid ${control.dangerBorder}`, padding: '8px 12px' }}>
           The clean poster (artwork + title) is required before submitting.
         </div>
       )}

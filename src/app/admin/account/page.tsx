@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { KeyRound, Mail, Save, ShieldCheck } from 'lucide-react';
-import { token as t, font as f, palette as p, alpha as a } from '@/lib/tokens';
+import { token as t, font as f, palette as p, alpha as a, control, radius } from '@/lib/tokens';
 
 interface AuditRow {
   id: string;
@@ -21,11 +21,11 @@ interface AccountData {
   audit: AuditRow[];
 }
 
-const card = { border: '1px solid rgba(255,255,255,0.08)', background: t.surface, borderRadius: 8, padding: '20px 22px' } as const;
+const card = { border: `1px solid ${t.hairline}`, background: t.surface, borderRadius: radius.md, padding: '20px 22px' } as const;
 const eyebrow = { fontSize: 9, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600 } as const;
 const inputStyle = {
   width: '100%', boxSizing: 'border-box', padding: '12px 14px',
-  background: t.bg, color: t.text, border: `1px solid ${a(p.newsprint, 0.18)}`, borderRadius: 8,
+  background: t.bg, color: t.text, border: `1px solid ${a(p.newsprint, 0.18)}`, borderRadius: radius.md,
   fontFamily: f.mono, fontSize: 14, outline: 'none',
 } as const;
 
@@ -109,7 +109,7 @@ export default function AdminAccountPage() {
         <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 24, margin: '6px 0 0' }}>Admin profile &amp; security</h2>
       </div>
 
-      {error && <div style={{ fontSize: 12, color: '#E05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px', marginBottom: 16 }}>{error}</div>}
+      {error && <div style={{ fontSize: 12, color: control.danger, background: control.dangerBg, border: `1px solid ${control.dangerBorder}`, padding: '10px 14px', marginBottom: 16 }}>{error}</div>}
       {msg && <div style={{ fontSize: 12, color: t.apparatus, background: a(p.protest, 0.08), border: `1px solid ${a(p.protest, 0.2)}`, padding: '10px 14px', marginBottom: 16 }}>{msg}</div>}
 
       {!data && !error && <div style={{ fontSize: 13, color: a(p.newsprint, 0.4) }}>Loading…</div>}
@@ -128,7 +128,7 @@ export default function AdminAccountPage() {
             </div>
             <div style={{ marginTop: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
               <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Display name" placeholder="Display name (shown on audit)" style={{ ...inputStyle, maxWidth: 280 }} />
-              <button onClick={saveName} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: 8 }}><Save size={13} /> Update</button>
+              <button onClick={saveName} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: radius.md }}><Save size={13} /> Update</button>
             </div>
           </div>
 
@@ -138,7 +138,7 @@ export default function AdminAccountPage() {
             <div style={{ fontSize: 13, color: a(p.newsprint, 0.7), marginBottom: 12 }}>Changing email sends a confirmation to the new address before it takes effect.</div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <input value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder={data.email} aria-label="New email" type="email" style={{ ...inputStyle, maxWidth: 320 }} />
-              <button onClick={saveEmail} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: 8 }}>Change email</button>
+              <button onClick={saveEmail} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: radius.md }}>Change email</button>
             </div>
           </div>
 
@@ -148,7 +148,7 @@ export default function AdminAccountPage() {
             <div style={{ fontSize: 13, color: a(p.newsprint, 0.7), marginBottom: 12 }}>The password you type to sign in — the same login across Subscriber, Creator and Admin.</div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password" type="password" autoComplete="new-password" aria-label="New password" style={{ ...inputStyle, maxWidth: 320 }} />
-              <button onClick={savePw} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: 8 }}>Update password</button>
+              <button onClick={savePw} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: radius.md }}>Update password</button>
             </div>
           </div>
 
@@ -164,7 +164,7 @@ export default function AdminAccountPage() {
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <input value={newPin} onChange={(e) => setNewPin(e.target.value)} placeholder="New code" type="password" aria-label="New admin PIN" style={{ ...inputStyle, maxWidth: 200 }} />
                 <input value={pinConfirm} onChange={(e) => setPinConfirm(e.target.value)} placeholder="Confirm new" type="password" aria-label="Confirm new admin PIN" style={{ ...inputStyle, maxWidth: 200 }} />
-                <button onClick={savePin} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: 8 }}>Rotate</button>
+                <button onClick={savePin} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${t.apparatus}`, color: t.text, fontFamily: f.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: radius.md }}>Rotate</button>
               </div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function AdminAccountPage() {
               ) : (
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   {data.audit.map((row: AuditRow) => (
-                    <li key={row.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                    <li key={row.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: `1px solid ${a(t.text, 0.06)}` }}>
                       <div>
                         <div style={{ fontSize: 13, color: t.text }}>{ACTION_LABELS[row.action] || row.action}</div>
                         {typeof row.detail === 'string' && row.detail ? <div style={{ fontSize: 11, color: a(p.newsprint, 0.45) }}>{row.detail}</div> : null}

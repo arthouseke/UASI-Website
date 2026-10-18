@@ -22,6 +22,8 @@ export const palette = {
   protest: "#2D5FE8",
   matatu: "#F2A93B",
   smoke: "#9BA0AC",
+  /** Deep Riso shade — art gradients only (OG cards, trailer thumbs, hover-shade). */
+  risoDeep: "#8A0021",
 } as const;
 
 /** Semantic surfaces + text, mapped to the palette. */
@@ -46,6 +48,8 @@ export const token = {
   hairline: "rgba(255,255,255,0.08)",
   /** Structural rule on void. */
   line: "rgba(155,160,172,0.18)",
+  /** Fixed site header fill once scrolled (Void at 90%). */
+  headerBg: "rgba(5,5,5,0.9)",
 } as const;
 
 /** Convert a hex token to rgba at opacity `o` (0..1). Kills rgba() sprawl. */
@@ -66,7 +70,16 @@ export const font = {
 } as const;
 
 export const space = { sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { sharp: 2, sm: 6, md: 8, lg: 12, xl: 16, pill: 999 } as const;
+
+/**
+ * Corner scale (DESIGN.md §9): deliberately soft, on the documented set.
+ *   md    8px  default for cards, panels, controls, inputs, buttons
+ *   lg   12px  large containers
+ *   xl   16px  hero / full-width panels
+ *   pill 999px tiny status tags only
+ * Circles (people / status avatars) use '50%' — not a radius token.
+ */
+export const radius = { md: 8, lg: 12, xl: 16, pill: 999 } as const;
 
 /**
  * Responsive breakpoints (mobile-first).
@@ -180,6 +193,8 @@ export const control = {
   track: "rgba(255,255,255,0.1)",
   /** On-state fill (switches, sliders, progress). */
   on: palette.riso,
+  /** Text / marks on a filled (Riso / Gold) control — Void, never Newsprint. */
+  onText: palette.void,
   /** Control chrome. */
   chrome: "rgba(255,255,255,0.1)",
 } as const;

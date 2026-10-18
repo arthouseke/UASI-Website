@@ -53,7 +53,7 @@ const seg: React.CSSProperties = {
 };
 const segPrimary: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(232,54,47,0.35)',
-  border: '1px solid ACCENT', color: TEXT, padding: '7px 12px', fontSize: 10,
+  border: `1px solid ${ACCENT}`, color: TEXT, padding: '7px 12px', fontSize: 10,
   fontFamily: '"Hanken Grotesk", sans-serif', fontWeight: 700, cursor: 'pointer', borderRadius: 8,
 };
 
@@ -114,18 +114,21 @@ export default function TracksEditor({ w, source }: Props) {
 
 
   // One row per audible rendition: each probe stream yields its native
-  // layout, and a 5.1/7.1 stream also yields its stereo downmix.
+  // layout, and a surround (5.1/7.1) stream also yields its stereo downmix.
   const rows: { key: string; lang: string; kind: string; chip: string; fallback: string; downmix: boolean }[] = [];
   probeAudio.forEach(function (t, i) {
     const lang = (typeof t.language === 'string' && t.language) ? t.language : ((['zxx','mul','mis'][i]) || 'zxx');
     const ch = Number(t.channels) || 0;
     const tag = channelsOf(t.channels);
-    const base = (typeof t.title === 'string' && t.title)
+    const name = (typeof t.title === 'string' && t.title)
       ? t.title
       : ([langName(t.language), tag].filter(Boolean).join(' \u00b7 ') || ('Audio ' + (i + 1)));
-    const surround = 5 < ch;
-    rows.push({ key: lang + '|' + (surround ? '5' : '2'), lang, kind: surround ? '5' : '2', chip: surround ? tag : (tag || 'Stereo'), fallback: base, downmix: false });
-    rows.push({ key: lang + '|' + (surround ? '5' : '2'), lang, kind: surround ? '5' : '2', chip: surround ? tag : (tag || 'Stereo'), fallback: base, downmix: false });
+    const surround = ch > 5;
+    const kind = surround ? '5' : '2';
+    rows.push({ key: lang + '|' + kind, lang, kind, chip: surround ? (tag || '5.1') : (tag || 'Stereo'), fallback: name, downmix: false });
+    if (surround) {
+      rows.push({ key: lang + '|2', lang, kind: '2', chip: 'Stereo', fallback: name + ' (Stereo downmix)', downmix: true });
+    }
   });
   return (
     <div style={card}>

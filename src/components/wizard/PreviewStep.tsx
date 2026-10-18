@@ -6,7 +6,7 @@ import type { PlayerFilmInfo } from '@/components/PausePanel';
 import type { FilmDraftApi } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardTitle, cardHint } from './wizardStyles';
-import { palette as p, control, alpha } from '@/lib/tokens';
+import { palette as p, control, alpha, token } from '@/lib/tokens';
 import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 // End-of-chain preview: watch the encoded film in the real player, plus the
@@ -33,11 +33,11 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
       <div style={cardHint}>The full streaming player with the encoded ladder. Once you publish, this is what viewers see.</div>
 
       {videoUrl ? (
-        <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#000', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#000', border: `1px solid ${token.hairline}` }}>
           <VideoPlayer src={videoUrl} poster={poster} fit="stage" info={playerInfo} />
         </div>
       ) : (
-        <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 12, color: alpha(TEXT, 0.35), border: '1px dashed alpha(MUTED,0.3)' }}>
+        <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 12, color: alpha(TEXT, 0.35), border: `1px dashed ${alpha(MUTED,0.3)}` }}>
           The encode hasn't finished yet — the preview unlocks once the pipeline reaches “Ready to stream”.
         </div>
       )}
@@ -53,7 +53,7 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
             controls
             preload="metadata"
             poster={poster}
-            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', background: '#000', border: '1px solid rgba(255,255,255,0.08)' }}
+            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', background: '#000', border: `1px solid ${token.hairline}` }}
           />
         </div>
       )}
@@ -66,7 +66,7 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
             {w.extras.map(extra => (
-              <div key={extra.id} style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', overflow: 'hidden' }}>
+              <div key={extra.id} style={{ border: `1px solid ${token.hairline}`, background: alpha(token.text, 0.02), overflow: 'hidden' }}>
                 <video src={extra.url} controls preload="metadata" poster={extra.thumbnail || undefined}
                   style={{ width: '100%', aspectRatio: '16 / 9', background: '#000', display: 'block' }} />
                 <div style={{ padding: '10px 12px' }}>

@@ -5,7 +5,7 @@ import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize,
   RotateCcw, RotateCw, Settings, ChevronRight, Check,
 } from 'lucide-react';
-import { player as P, font, palette, alpha } from '@/lib/tokens';
+import { player as P, font, palette, alpha, radius } from '@/lib/tokens';
 
 type Range = { start: number; end: number };
 
@@ -73,7 +73,7 @@ const chipBase: React.CSSProperties = {
   border: `1px solid ${alpha(palette.smoke, 0.4)}`,
   color: palette.smoke,
   fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
-  padding: '3px 8px', borderRadius: 8, lineHeight: 1.5,
+  padding: '3px 8px', borderRadius: radius.md, lineHeight: 1.5,
   transition: 'color 0.15s, border-color 0.15s',
 };
 /* ── Scrubber ── */
@@ -167,7 +167,7 @@ function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number
         aria-valuenow={Math.round(value * 100)}
         tabIndex={0}
         style={{
-          width: expanded ? 56 : 0, overflow: 'hidden', transition: 'width 0.2s ease',
+          width: expanded ? 56 : 0, overflow: 'hidden', transition: 'inline-size 0.2s ease',
           height: 20, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none',
         }}
         onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag(true); setFromEvent(e.clientX); startCollapse(); }}
@@ -188,7 +188,7 @@ function TicketChip({ label, open, onToggle, ariaLabel, children }: {
 }) {
   const [hov, setHov] = useState(false);
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative' }} data-ah-chip>
       <button
         aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
         onClick={(e) => { e.stopPropagation(); onToggle(); }}
@@ -208,7 +208,7 @@ function TicketChip({ label, open, onToggle, ariaLabel, children }: {
       {open && (
         <div role="listbox" aria-label={ariaLabel} style={{
           position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
-          background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: 8,
+          background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: radius.md,
           padding: 4, minWidth: 140,
           fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
         }}>
@@ -355,10 +355,17 @@ export default function PlayerControls(props: Props) {
   // Single open ticket-chip popover at a time.
   const [openChip, setOpenChip] = useState<'audio' | 'subs' | 'quality' | null>(null);
 
-  // Close an open chip popover on any outside pointer-down (chip button/options stop propagation).
+  // Close an open chip popover on an outside pointer-down. Guard by containment
+  // (rather than relying on stopPropagation): React delegates at the root, which
+  // in the App Router is `document` itself, so a document listener and React's
+  // handler sit on the SAME target — stopPropagation can't stop it, and the popover
+  // would unmount on pointer-down before the option's click ever fires.
   useEffect(() => {
     if (!openChip) return;
-    const close = () => setOpenChip(null);
+    const close = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target || !target.closest('[data-ah-chip]')) setOpenChip(null);
+    };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, [openChip]);
@@ -378,7 +385,7 @@ export default function PlayerControls(props: Props) {
         padding: '4px 10px 6px 14px',
         background: P.island,
         border: `1px solid ${P.border}`,
-        borderRadius: 8,
+        borderRadius: radius.md,
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
       }}>
@@ -446,7 +453,7 @@ export default function PlayerControls(props: Props) {
               >
                 <ChipOption active={!activeAudio} onSelect={() => { props.onAudio(null); setOpenChip(null); }}>Default</ChipOption>
                 {audioTracks.map(t => (
-                  <ChipOption key={t.key} active={activeAudio === (t.lang + '|' + t.kind)} onSelect={function () { props.onAudio(t.lang + '|' + t.kind); setOpenChip(null); }}>{t.label}</ChipOption>
+                  <ChipOption key={t.key} active={activeAudio === t.key} onSelect={function () { props.onAudio(t.key); setOpenChip(null); }}>{t.label}</ChipOption>
                 ))}
               </TicketChip>
             )}

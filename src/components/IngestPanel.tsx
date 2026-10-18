@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, X, RefreshCw, AlertTriangle, Film, Clock, AudioLines, MonitorPlay, Layers, Link2 } from 'lucide-react';
 import { enqueueTranscode } from '@/lib/enqueueTranscode';
+import { token, alpha, control, font, radius } from '@/lib/tokens';
 
 // Live ingest progress + probed metadata for an uploaded film.
 // Polls GET /api/transcode/status and renders job stage, the ffprobe'd source
@@ -85,14 +86,14 @@ function audioLabel(codec: any, channels: any, rate: any): string {
 
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
-      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6' }}>{value || '—'}</div>
+    <div style={{ padding: '12px 14px', background: alpha(token.text, 0.02), border: `1px solid ${alpha(token.text, 0.06)}`, borderRadius: radius.md }}>
+      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: alpha(token.text, 0.35), textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: token.text }}>{value || '—'}</div>
     </div>
   );
 }
 
-export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { filmId: number; title: string; accent?: string }) {
+export default function IngestPanel({ filmId, title, accent = token.accent }: { filmId: number; title: string; accent?: string }) {
   const [state, setState] = useState<IngestState>({});
   const [polling, setPolling] = useState(true);
   const [retrying, setRetrying] = useState(false);
@@ -164,18 +165,18 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
   }));
 
   return (
-    <div style={{ fontFamily: "'Hanken Grotesk', sans-serif" }}>
+    <div style={{ fontFamily: font.body }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? 'rgba(45,95,232,0.15)' : done ? 'rgba(45,95,232,0.15)' : 'rgba(155,160,172,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          {failed ? <X size={18} color="#2D5FE8" /> : done ? <Check size={18} color="#2D5FE8" /> : <Film size={18} color={accent} />}
+        <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? alpha(token.apparatus, 0.15) : done ? alpha(token.apparatus, 0.15) : alpha(token.muted, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {failed ? <X size={18} color={token.apparatus} /> : done ? <Check size={18} color={token.apparatus} /> : <Film size={18} color={accent} />}
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6', lineHeight: 1.3 }}>{title}</div>
-          <div style={{ fontSize: 11, color: failed ? '#2D5FE8' : done ? '#2D5FE8' : 'rgba(237,230,214,0.45)', marginTop: 2 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: token.text, lineHeight: 1.3 }}>{title}</div>
+          <div style={{ fontSize: 11, color: failed ? token.apparatus : done ? token.apparatus : alpha(token.text, 0.45), marginTop: 2 }}>
             {failed ? 'Processing failed' : done ? 'Ready to stream' : 'Ingesting video…'}
           </div>
         </div>
-        {!done && !failed && <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(155,160,172,0.25)', borderTopColor: accent, animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />}
+        {!done && !failed && <div style={{ width: 14, height: 14, borderRadius: '50%', border: `2px solid ${alpha(token.muted, 0.25)}`, borderTopColor: accent, animation: 'spin 0.7s linear infinite', flexShrink: 0 }} />}
       </div>
 
       {/* step rail */}
@@ -184,8 +185,8 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
           const isActive = i === currentIdx && !done && !failed;
           const reached = done ? true : i <= currentIdx;
           return (
-            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? '#EDE6D6' : 'rgba(237,230,214,0.3)', background: isActive ? 'rgba(45,95,232,0.18)' : reached && s === 'promoted' ? 'rgba(45,95,232,0.15)' : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? 'rgba(45,95,232,0.4)' : reached ? 'rgba(155,160,172,0.3)' : 'rgba(155,160,172,0.06)'}` }}>
-              {s === 'promoted' && done ? <Check size={11} color="#2D5FE8" /> : null}
+            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? token.text : alpha(token.text, 0.3), background: isActive ? alpha(token.apparatus, 0.18) : reached && s === 'promoted' ? alpha(token.apparatus, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(token.apparatus, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
+              {s === 'promoted' && done ? <Check size={11} color={token.apparatus} /> : null}
               {STEP_LABEL[s]}
             </div>
           );
@@ -193,18 +194,18 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
       </div>
 
       {failed ? (
-        <div style={{ padding: '14px 16px', background: 'rgba(224,85,85,0.07)', border: '1px solid rgba(224,85,85,0.2)', borderRadius: 8, marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: '#e05555', marginBottom: 6 }}>
+        <div style={{ padding: '14px 16px', background: control.danger, border: `1px solid ${control.dangerBorder}`, borderRadius: radius.md, marginBottom: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: control.danger, marginBottom: 6 }}>
             <AlertTriangle size={14} /> Transcode failed
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.6)', lineHeight: 1.5, marginBottom: 10 }}>{state.error || 'Unknown error'}</div>
-          <button onClick={retry} disabled={retrying} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: accent, border: 'none', cursor: retrying ? 'default' : 'pointer', color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
+          <div style={{ fontSize: 12, color: alpha(token.text, 0.6), lineHeight: 1.5, marginBottom: 10 }}>{state.error || 'Unknown error'}</div>
+          <button onClick={retry} disabled={retrying} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: accent, border: 'none', cursor: retrying ? 'default' : 'pointer', color: token.text, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
             <RefreshCw size={12} /> {retrying ? 'Re-queuing…' : 'Retry transcode'}
           </button>
-          {retryMsg && <div style={{ fontSize: 11, color: '#e05555', marginTop: 8 }}>{retryMsg}</div>}
+          {retryMsg && <div style={{ fontSize: 11, color: control.danger, marginTop: 8 }}>{retryMsg}</div>}
         </div>
       ) : (
-        <div style={{ fontSize: 12, color: 'rgba(237,230,214,0.45)', marginBottom: 18 }}>
+        <div style={{ fontSize: 12, color: alpha(token.text, 0.45), marginBottom: 18 }}>
           {done ? 'Everything is live on the CDN below.' : (status ? STEP_LABEL[status] || 'Processing…' : 'Upload complete — the transcoder will pick this up shortly.')}
         </div>
       )}
@@ -212,9 +213,9 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
       {/* source metadata */}
       {source && (
         <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Source Metadata</div>
+          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: alpha(token.text, 0.4), textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Source Metadata</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-            <Spec label="Resolution" value={<span>{px(source.width)} × {px(source.height)} <span style={{ color: '#E8362F', fontWeight: 700 }}>{resLabel(source.height)}</span></span>} />
+            <Spec label="Resolution" value={<span>{px(source.width)} × {px(source.height)} <span style={{ color: token.accent, fontWeight: 700 }}>{resLabel(source.height)}</span></span>} />
             <Spec label="Codec" value={`${String(source.codec || '—').toUpperCase()}`} />
             <Spec label="Bit Depth" value={`${source.bit_depth ?? '—'}-bit`} />
             <Spec label="Framerate" value={source.fps ? `${Number(source.fps).toFixed(2)} fps` : '—'} />
@@ -230,24 +231,24 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
       {/* deliverables */}
       {done && (
         <div>
-          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: 'rgba(237,230,214,0.4)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Deliverables</div>
+          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: alpha(token.text, 0.4), textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>Deliverables</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             {masters.map(m => (
-              <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
-                <MonitorPlay size={16} color="#E8362F" style={{ flexShrink: 0 }} />
+              <div key={m.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', background: alpha(token.text, 0.02), border: `1px solid ${alpha(token.text, 0.06)}`, borderRadius: radius.md }}>
+                <MonitorPlay size={16} color={token.accent} style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: '#EDE6D6' }}>{m.label}</div>
-                  <div style={{ fontSize: 10, color: 'rgba(237,230,214,0.35)' }}>{m.hint}</div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: token.text }}>{m.label}</div>
+                  <div style={{ fontSize: 10, color: alpha(token.text, 0.35) }}>{m.hint}</div>
                 </div>
-                {m.url && <a href={m.url} target="_blank" rel="noreferrer" style={{ color: '#E8362F', display: 'flex' }}><Link2 size={14} /></a>}
+                {m.url && <a href={m.url} target="_blank" rel="noreferrer" style={{ color: token.accent, display: 'flex' }}><Link2 size={14} /></a>}
               </div>
             ))}
           </div>
           {rungs.length > 0 && (
-            <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
+            <div style={{ overflowX: 'auto', border: `1px solid ${alpha(token.text, 0.06)}`, borderRadius: radius.md }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
-                  <tr style={{ background: 'rgba(255,255,255,0.02)', color: 'rgba(237,230,214,0.4)', textAlign: 'left' }}>
+                  <tr style={{ background: alpha(token.text, 0.02), color: alpha(token.text, 0.4), textAlign: 'left' }}>
                     <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Ladder Rung</th>
                     <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Codec</th>
                     <th style={{ padding: '9px 12px', fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Bit Depth</th>
@@ -256,13 +257,13 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
                 </thead>
                 <tbody>
                   {rungs.map((r: any, i: number) => (
-                    <tr key={i} style={{ borderTop: '1px solid rgba(155,160,172,0.06)' }}>
-                      <td style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 6, color: '#EDE6D6', fontWeight: 600 }}>
-                        <Layers size={12} color={accent} /> {r.h}p <span style={{ color: '#E8362F', fontSize: 10, fontWeight: 700 }}>{resLabel(r.h)}</span>
+                    <tr key={i} style={{ borderTop: `1px solid ${control.fieldBg}` }}>
+                      <td style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 6, color: token.text, fontWeight: 600 }}>
+                        <Layers size={12} color={accent} /> {r.h}p <span style={{ color: token.accent, fontSize: 10, fontWeight: 700 }}>{resLabel(r.h)}</span>
                       </td>
-                      <td style={{ padding: '9px 12px', color: 'rgba(237,230,214,0.7)' }}>{r.codec}</td>
-                      <td style={{ padding: '9px 12px', color: 'rgba(237,230,214,0.7)' }}>{r.bitDepth != null ? `${r.bitDepth}-bit` : '—'}</td>
-                      <td style={{ padding: '9px 12px', color: 'rgba(237,230,214,0.7)' }}>{r.bitrate ? `${(r.bitrate / 1000).toFixed(1)} Mbps` : '—'}</td>
+                      <td style={{ padding: '9px 12px', color: alpha(token.text, 0.7) }}>{r.codec}</td>
+                      <td style={{ padding: '9px 12px', color: alpha(token.text, 0.7) }}>{r.bitDepth != null ? `${r.bitDepth}-bit` : '—'}</td>
+                      <td style={{ padding: '9px 12px', color: alpha(token.text, 0.7) }}>{r.bitrate ? `${(r.bitrate / 1000).toFixed(1)} Mbps` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -270,13 +271,13 @@ export default function IngestPanel({ filmId, title, accent = '#E8362F' }: { fil
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'rgba(155,160,172,0.12)', border: '1px solid rgba(155,160,172,0.25)', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: radius.pill, background: alpha(token.muted, 0.12), border: `1px solid ${alpha(token.muted, 0.25)}`, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
               <Clock size={11} /> {state.film?.runtime ? `${state.film.runtime} min` : fmtDuration(source?.duration_sec)}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'rgba(155,160,172,0.12)', border: '1px solid rgba(155,160,172,0.25)', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: radius.pill, background: alpha(token.muted, 0.12), border: `1px solid ${alpha(token.muted, 0.25)}`, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
               <MonitorPlay size={11} /> {state.film?.resolution || resLabel(source?.height)}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'rgba(155,160,172,0.12)', border: '1px solid rgba(155,160,172,0.25)', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: radius.pill, background: alpha(token.muted, 0.12), border: `1px solid ${alpha(token.muted, 0.25)}`, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: accent }}>
               <AudioLines size={11} /> {state.film?.audio || (source ? audioLabel(source.audio_codec, source.audio_channels, source.audio_sample_rate).split(' · ')[1] || '—' : '—')}
             </div>
           </div>

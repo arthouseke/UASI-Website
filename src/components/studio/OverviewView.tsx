@@ -3,8 +3,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Film, Upload, BarChart3 } from 'lucide-react';
 import { studioFetch, OverviewData, fmtKsh, fmtPct, timeAgo, type StatsView } from './studio';
-import { Stat, PhasePill, PrimaryButton, Card, SectionHead } from './primitives';
-import { token, font } from '@/lib/tokens';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Stat } from '@/components/ui/Stat';
+import { StatusPill } from '@/components/ui/StatusPill';
+import { token, font, alpha } from '@/lib/tokens';
 
 // Overview (spec §3) — a real snapshot, not a wrapper. Every section either
 // stands on its own or links out with a "see all" — never both at once.
@@ -20,7 +24,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
 
   return (
     <div style={{ maxWidth: 1140 }}>
-      <SectionHead
+      <PageHeader
         eyebrow="Studio"
         title="Overview"
         sub="A live snapshot of your films and earnings this month."
@@ -45,7 +49,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
                 </div>
               </div>
               <button onClick={() => onNavigate('revenue')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(45,95,232,0.4)', color: token.text, fontFamily: font.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', padding: '10px 18px' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(token.apparatus, 0.4)}`, color: token.text, fontFamily: font.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', padding: '10px 18px' }}>
                 Revenue <ArrowRight size={13} />
               </button>
             </div>
@@ -67,7 +71,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
             {data.recent_activity.length === 0 && <div style={{ fontSize: 12, color: token.muted }}>Nothing yet — plays, qualifying views and processed films will land here.</div>}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {data.recent_activity.slice(0, 6).map((a, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.06)' }}>
+                <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i === 0 ? 'none' : `1px solid ${alpha(token.text, 0.06)}` }}>
                   <FaintTag>{a.type}</FaintTag>
                   <span style={{ flex: 1, fontSize: 13, color: token.text }}>{a.label}</span>
                   <span style={{ fontFamily: font.mono, fontSize: 10, color: token.muted }}>{timeAgo(a.at)}</span>
@@ -89,8 +93,8 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
               : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
                   {data.films_teaser.slice(0, 3).map((f) => (
-                    <div key={f.id} style={{ border: '1px solid rgba(255,255,255,0.08)', padding: 12 }}>
-                      <div style={{ aspectRatio: '16/9', background: token.bg, border: '1px solid rgba(255,255,255,0.08)', marginBottom: 10, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div key={f.id} style={{ border: `1px solid ${token.hairline}`, padding: 12 }}>
+                      <div style={{ aspectRatio: '16/9', background: token.bg, border: `1px solid ${token.hairline}`, marginBottom: 10, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {f.poster_url
                           ? <img src={f.poster_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           : <Film size={18} color={token.muted} />}
@@ -99,7 +103,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
                         <span style={{ fontSize: 13, fontWeight: 600, color: token.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title}</span>
                         {f.standard_met && <span style={{ fontFamily: font.mono, fontSize: 9, color: token.muted }}>(standard)</span>}
                       </div>
-                      <div style={{ marginTop: 6 }}><PhasePill phase={f.status === 'published' ? 'live' : 'processing'} /></div>
+                      <div style={{ marginTop: 6 }}><StatusPill phase={f.status === 'published' ? 'live' : 'processing'} /></div>
                     </div>
                   ))}
                 </div>
@@ -108,9 +112,9 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
 
           {/* Quick actions */}
           <div style={{ display: 'flex', gap: 12 }}>
-            <PrimaryButton onClick={() => onNavigate('upload')}><Upload size={14} /> Upload a film</PrimaryButton>
+            <Button onClick={() => onNavigate('upload')}><Upload size={14} /> Upload a film</Button>
             <button onClick={() => onNavigate('analytics')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: token.text, fontFamily: font.body, fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', padding: '11px 20px' }}>
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(token.text, 0.12)}`, color: token.text, fontFamily: font.body, fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', padding: '11px 20px' }}>
               <BarChart3 size={14} /> View analytics
             </button>
           </div>

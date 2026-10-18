@@ -110,6 +110,7 @@ export default function WatchPage() {
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
         {videoSrc ? (
           <VideoPlayer src={videoSrc} poster={film.hero} fit="stage" info={playerInfo} subtitles={film.subtitles}
+            chapters={film.chapters}
             audioLabels={film.audioTracks}
             subtitleLabels={film.subtitleLabels}
             sessionId={sessionId}

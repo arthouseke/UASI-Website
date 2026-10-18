@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PasscodeInput from '@/components/ui/PasscodeInput';
-import { font, token } from '@/lib/tokens';
+import { font, token, control } from '@/lib/tokens';
 
 export default function StudioStepUp({ devHint }: { devHint: boolean }) {
   const router = useRouter();
@@ -69,7 +69,7 @@ export default function StudioStepUp({ devHint }: { devHint: boolean }) {
           </div>
         )}
         {error && (
-          <div style={{ textAlign: 'center', fontSize: 12, color: '#E05555', marginTop: 14 }}>{error}</div>
+          <div style={{ textAlign: 'center', fontSize: 12, color: control.danger, marginTop: 14 }}>{error}</div>
         )}
       </form>
     </div>

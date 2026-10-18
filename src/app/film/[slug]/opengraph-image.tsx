@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { getFilmMetaById } from '@/lib/films-server';
+import { token, alpha, palette } from '@/lib/tokens';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -24,23 +25,23 @@ export default async function OpengraphImage({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, #050505 0%, #1a1a1a 55%, #2a0a12 100%)',
-          color: '#EDE6D6',
+          background: `linear-gradient(135deg, ${token.bg} 0%, ${token.surface} 55%, ${palette.risoDeep} 100%)`,
+          color: token.text,
           padding: 72,
         }}
       >
-        <div style={{ display: 'flex', fontSize: 28, letterSpacing: '0.24em', color: '#E8362F', fontWeight: 700 }}>
+        <div style={{ display: 'flex', fontSize: 28, letterSpacing: '0.24em', color: token.accent, fontWeight: 700 }}>
           ARTHOUSE
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', fontSize: 22, color: 'rgba(237,230,214,0.55)', letterSpacing: '0.14em', marginBottom: 20 }}>
+          <div style={{ display: 'flex', fontSize: 22, color: alpha(token.text, 0.55), letterSpacing: '0.14em', marginBottom: 20 }}>
             {[year, genres].filter(Boolean).join('  ·  ')}
           </div>
           <div style={{ display: 'flex', fontSize: 64, fontWeight: 800, lineHeight: 1.05 }}>
             {title}
           </div>
         </div>
-        <div style={{ display: 'flex', fontSize: 20, color: 'rgba(237,230,214,0.4)', letterSpacing: '0.1em' }}>
+        <div style={{ display: 'flex', fontSize: 20, color: alpha(token.text, 0.4), letterSpacing: '0.1em' }}>
           Curated independent cinema
         </div>
       </div>

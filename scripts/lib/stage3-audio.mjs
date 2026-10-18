@@ -69,6 +69,19 @@ const labelFor = (track, n) => {
   return 'Track ' + n;
 };
 
+// The stereo rendition of a surround source is a separate selectable track, so
+// it must not reuse the surround track's name ("English · 5.1" → "English · Stereo").
+const downmixLabel = (label) => {
+  const s = String(label);
+  if (/5\.1|7\.1/i.test(s)) {
+    return s
+      .replace(/\s*[·-]\s*(5\.1|7\.1)/i, ' · Stereo')
+      .replace(/\s*\((5\.1|7\.1)\)/i, ' (Stereo)')
+      .replace(/\s*(5\.1|7\.1)\s*$/i, ' Stereo');
+  }
+  return s + ' · Stereo';
+};
+
 /**
  * Run Stage 3: Encode every audio track + extract embedded text subtitles.
  * @param {number} threads - Thread cap (AAC is near-zero CPU, minimal allocation)
@@ -176,7 +189,7 @@ export async function runStage3(supabase, job, sourcePath, workDir, threads = 2,
     for (const p of audioPlan) {
       const base = 'a-t' + (p.t.index + 1);
       const fileCh = p.surroundFile ? 2 : p.channels;
-      manifestRows.push({ file: p.file, lang: p.lang, label: p.label, group: base + '-2', channels: fileCh });
+      manifestRows.push({ file: p.file, lang: p.lang, label: p.surroundFile ? downmixLabel(p.label) : p.label, group: base + '-2', channels: fileCh });
       if (p.surroundFile) manifestRows.push({ file: p.surroundFile, lang: p.lang, label: p.label, group: base + '-5', channels: p.channels });
     }
     writeFileSync(join(workDir, 'audio-manifest.json'), JSON.stringify(manifestRows, null, 2));

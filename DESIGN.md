@@ -24,7 +24,9 @@ typography:
     fontFamily: "var(--font-big-shoulders), ui-sans-serif, system-ui, sans-serif"
     fontWeight: 600
 rounded:
-  sharp: "2px"
+  md: "8px"
+  lg: "12px"
+  xl: "16px"
   pill: "999px"
 spacing:
   sm: "8px"
@@ -35,225 +37,240 @@ components:
   button-primary:
     backgroundColor: "{colors.riso}"
     textColor: "{colors.void}"
-    rounded: "{rounded.sharp}"
+    rounded: "{rounded.md}"
     padding: "10px 24px"
   button-secondary:
     backgroundColor: "transparent"
     textColor: "{colors.smoke}"
-    rounded: "{rounded.sharp}"
+    rounded: "{rounded.md}"
     padding: "10px 24px"
   button-gold:
     backgroundColor: "{colors.matatu}"
     textColor: "{colors.void}"
-    rounded: "{rounded.sharp}"
+    rounded: "{rounded.md}"
     padding: "8px 16px"
   tag-chip:
-    backgroundColor: "rgba(255,255,255,0.04)"
+    backgroundColor: "rgba(155,160,172,0.10)"
     textColor: "rgba(237,230,214,0.6)"
     rounded: "{rounded.pill}"
     padding: "6px 12px"
   input:
-    backgroundColor: "rgba(255,255,255,0.04)"
+    backgroundColor: "rgba(155,160,172,0.06)"
     textColor: "{colors.newsprint}"
-    rounded: "{rounded.sharp}"
+    rounded: "{rounded.md}"
     padding: "8px 12px"
 ---
 
 # Design System: Arthouse
 
-## Overview
+> **Canonical source: `docs/DESIGN.md`.** This root file mirrors it for tooling
+> (the impeccable skill reads `DESIGN.md` here). If the two ever disagree,
+> `docs/DESIGN.md` wins — sync this file to it, never the other way around.
 
-**Creative North Star: "The Gatekeeper's Projection Booth"**
+Platform: Arthouse — independent film distribution and streaming. This document
+governs all UI decisions. If a choice conflicts with existing habits or prior
+screens, this document wins.
 
-Arthouse is curated analogue cinema: the union of Swiss editorial structure and
-brutalist filmmaker-authored imagery, presented at projection-room gravity. Every
-screen behaves like a curated film program rather than a software dashboard —
-large headlines, generous deliberate whitespace, and imagery given room to
-breathe over chrome, toolbars, and data-walled grids. The point of view is
-editorial and quiet: the interface curates, it never shouts like a streaming
-competitor, and it never borrows another product's visual language.
+## 1. Principles
 
-The system is *structure-dominant*. Typography leads (Syne display, editorial and
-tight-tracked); color is rationed like a print budget (a single gold moment per
-screen, red for action, blue purely as apparatus). Motion is filmic — static by
-default, ~300–500ms interaction bursts, with exactly one approved auto-animated
-surface (the returning-member hero). No rack-focus (blur-to-sharp) reveals and
-no Blue corner ("AF") brackets anywhere — see Motion and Shapes below.
+- No dashboard/SaaS patterns. Large imagery, generous whitespace, deliberate
+  pacing.
+- Operational surfaces are the sanctioned exception: the **Admin console** and
+  Studio analytics may use dashboard grammar (KPI cards, a chart, tables) — on
+  the six-color palette, mono for figures, and the system's soft radius. The
+  Subscriber/Creator product surfaces keep the large-image, no-consoles rule.
+- Each admin owns an **admin profile** (identity, email, gate password, and a
+  personal step-up access PIN) — every change audited with the admin as the
+  actor, so per-admin attribution is real.
+- Curated framing over infinite/algorithmic-feeling grids.
+- Typography is a primary design element — large headlines, minimal decoration,
+  hierarchy through size and weight.
+- Don't fill space by default. Whitespace is intentional, not leftover.
+- Accessibility is a hard requirement, not optional polish. See Section 8.
+- Motion follows film/camera mechanics, not software or glitch conventions. See
+  Section 6.
 
-**Key Characteristics:**
-- Swiss International grid and alignment; nothing decorated for decoration's sake.
-- Brutalist, authored imagery and posters; clean, structured UI chrome.
-- Typography is the primary design element; hierarchy via size and weight.
-- Whitespace is intentional, not leftover. Never fill space by default.
-- Accessibility is a hard, non-negotiable requirement.
-- Motion follows camera mechanics, not software conventions.
+## 2. Style Reference
 
-## Colors
+- Structural base: **Swiss International Style** — grid, alignment, hierarchy
+  through position and size. No decoration for its own sake.
+- Texture/imagery: **Brutalist** — raw, authored, unpolished where polish would
+  dilute intent. Applies to imagery and poster art, not to UI chrome (cards,
+  buttons, nav stay clean and structured).
+- Do not imitate Netflix, Prime Video, or Disney+.
+- Do not reference other platforms or brands (e.g. Criterion, A24) as a style
+  target.
 
-A near-monochrome void palette carrying a few ceremonial, role-locked accents.
-Neutrals do the weight of the work; Riso Red, Protest Blue, and Matatu Gold are
-each spent sparingly and never share the same element.
+## 3. Color System
 
-### Primary
-- **Riso Red** (#E8362F): The one true accent — wordmark, primary actions,
-  featured content, badges. Never a background tint; never paired with Matatu
-  Gold in the same element.
+| Name | Hex | Role | Rules |
+|---|---|---|---|
+| Void | `#050505` | Base surface | Backgrounds, shells, persistent chrome |
+| Newsprint | `#EDE6D6` | Reading surface | Primary text, articles. Never pure white |
+| Riso Red | `#E8362F` | Primary / action | Wordmark, primary buttons, featured content, badges. Never a background tint. Never paired with Gold in the same element |
+| Protest Blue | `#2D5FE8` | System / confirmation | Focus states, selection, status indicators (approved / live / paid). Never used for headings or labels. Every focus state in the product is this color |
+| Matatu Gold | `#F2A93B` | Rare accent | One use per screen max (award, premiere, featured seal). Always full saturation — reduce frequency, not hue |
+| Smoke | `#9BA0AC` | Borders / secondary text on Void | ~8:1 contrast on Void. Do not substitute a muted gray that falls below the Section 8 minimums |
 
-### Secondary
-- **Protest Blue** (#2D5FE8): The apparatus. Focus outlines, selection,
-  corner-bracket confirms, and every status indicator. Never used for headings
-  or labels. It is the system's confirmation voice and nothing else.
+- **One ambient exception.** The public landing hero's aurora backdrop (§6) may
+  carry the aurora's spectral color stops beyond the six-role palette, because
+  those stops live only behind and around content — never on type, chrome,
+  buttons, or states. Every other surface and all UI roles stay within the six
+  colors above.
 
-### Tertiary
-- **Matatu Gold** (#F2A93B): The ceremonial accent. One use per screen maximum —
-  an award, a premiere, a featured seal. Always full saturation; reduce frequency
-  when restraint is needed, never desaturate.
+Rule: if a color is needed somewhere outside its role, fix it with size, weight,
+or spacing — not with a new use of that color.
 
-### Neutral
-- **Void** (#050505): The base surface. All backgrounds, shells, persistent
-  chrome. The darkroom the films are projected in.
-- **Newsprint** (#EDE6D6): The reading surface. Primary text and articles. Never
-  replace it with pure white.
-- **Smoke** (#9BA0AC): Borders and secondary text on Void. Roughly 8:1 contrast.
-  Never substitute a gray that drops below the a11y minimum.
+## 4. Typography
 
-### Named Rules
-- **The Rarity Rule.** The primary accent is rationed. If a color is needed
-  outside its role, fix the problem with size, weight, or spacing — not with a
-  second use of that accent.
-- **The Gold-Once Rule.** Matatu Gold is spendable exactly once per screen. A
-  second gold element is a design bug.
+| Role | Font | Weight | Usage | Restriction |
+|---|---|---|---|---|
+| Display | Syne | 700–800 | Headlines, hero, section titles, collection titles | Never body copy |
+| Body | Hanken Grotesk | 400–500 | Descriptions, metadata, navigation, forms, buttons | 600 only for inline emphasis |
+| Utility | IBM Plex Mono | 400–500 | Numbers, timestamps, status, earnings, frame data | Never decorative |
+| Tag / Credit | Big Shoulders | 600 | Small labels, credits, tags | Max 14px, never a headline |
 
-## Typography
+**Hierarchy:** Display (Syne 700–800, uppercase, tight tracking) leads — hero,
+section and collection titles. Body (Hanken 400–500) does the reading. Plex Mono
+and Big Shoulders are the apparatus voice — timestamps, status, frame data,
+micro-labels you glance at, never read as prose.
 
-**Display Font:** Syne (ui-sans-serif fallback)
-**Body Font:** Hanken Grotesk (ui-sans-serif fallback)
-**Label/Mono Font:** IBM Plex Mono (ui-monospace fallback) — data and status only.
-**Tag/Credit Font:** Big Shoulders Display, 600 weight, max 14px — tags, credits.
+**The Syne-Never-Body Rule.** Syne is a display face. If a string is body copy,
+it is Hanken. There is no middle ground.
 
-**Character:** The pairing is editorial conviction: Syne's tight-tracked uppercase
-## Layout
+## 5. Grid
 
-12-column grid with large margins, consistent gutters, and strong left-alignment.
-The structure holds by default; layout is broken on deliberate overlap (type or
-image overlapping) only by intent, never by accident of dimensions. Poster cards
-keep a 2:3 portrait crop; sections separate with generous negative space — the
-grid never fills space by default. A spacing rhythm at 8, 12, 16, 24 and 40px is
-the common denominator for paddings and gaps across cards and screens.
+- 12-column grid, large margins, consistent spacing, strong alignment.
+- Structure holds by default. Break it deliberately with type or image overlap
+  only when intentional — never as an accident of layout.
 
-The header behaves differently on the Home route (transparent at scroll-top so
-the hero bleeds under the wordmark and nav, then a solid Void header with an 8px
-blur and Smoke hairline materializes on scroll) versus every other route (solid
-Void always). The nav itself is the same text-led row in both states.
+## 6. Motion
 
-## Elevation & Depth
+- **Hybrid motion — auto-motion favored.** The default is not static. Cinematic
+  and ambient surfaces are expected to carry one authored auto-motion (a slow
+  push, an ambient gradient drift, a gentle Ken Burns) that makes the screen feel
+  alive; utility chrome (buttons, lists, forms, nav) stays near-static, with a
+  300–500ms interaction burst and nothing on idle. The hybrid default always
+  degrades to calm for anyone who asks (`prefers-reduced-motion`) and any
+  auto-motion pauses on hover/focus.
+- Interaction bursts last roughly 300–500ms, then return to static.
+- Motion budget: hero/primary elements (wordmark, featured reveals) get the full
+  effect. Frequent small components (buttons in a list, cards in a grid) get a
+  reduced-intensity version. Full-intensity motion at high frequency reads as
+  noise, not emphasis.
+- **No rack-focus (blur-to-sharp).** Blur is not a design mechanism in this
+  system and is never used for reveals, transitions, or entry. Reveals and
+  advances use cross-fade, and cinematic pushes use scale (Ken Burns / dolly),
+  not blur. Do not use redaction bars or censorship-style visuals.
+- **No AF-bracket corners, ever.** Protest Blue is apparatus (focus, selection,
+  status, active nav) — never painted onto card corners as a hover/selection
+  frame. Cards confirm interaction with a hairline border + outline/`focus-visible`
+  only. Do not reintroduce `ah-bracket-card` or any corner-bracket signature.
+- **Each surface owns its own motion language.** Motion is authored per page, not
+  copied from a shared template. Under the hybrid default, authored auto-motion
+  is welcome wherever it serves the surface's purpose. Canonical granted moments:
+  - **Public landing hero (the aurora)** — the cinematic invitation. A slow,
+    seamless ambient drift of the aurora field (the `smoothBg` gradient loop),
+    the one surface allowed to carry the aurora's spectral color stops (§3
+    ambient exception). The Watch/Create content sits at full rest on top, seated
+    on a Void scrim for contrast; only the backdrop moves.
+  - **Home hero** (the returning-member backplate) — a slow Ken Burns push-in on
+    the featured film that auto-advances by soft cross-fade among the featured +
+    up to two nearby curated stills (~6.5s hold).
+  - **Auth rail** — a directional slow Ken Burns on the curated poster still,
+    advancing by soft cross-fade when the user changes it; the form panel enters
+    on a clean rise + fade. No auto-cycle.
+  - **Dashboard hero** — one static frame at a time (no Ken Burns push, no
+    typewriter), advancing by a soft cross-fade with a longer ~10s hold. The mono
+    counter + clickable segments stay interaction-only; the Resume / progress
+    rail are unchanged.
+- Every auto-moment must respect `prefers-reduced-motion` (field frozen, slides
+  static, no auto-advance) and must pause on hover or focus. Each surface keeps
+  its own moment; none is copied onto another. Utility chrome — buttons, lists,
+  forms, nav — stays at rest with a 300–500ms interaction burst only.
 
-Arthouse is **flat by default** — no ambient shadows announce resting surfaces.
-Depth is driven by the film, not the chrome: cards are a flat 1px-bordered panel
-that either sit quietly or lift only in reaction to interaction. Elevation is an
-*interactive state*, not a persistent attribute.
+## 7. Imagery
 
-On hover/touch/focus a card may gain a tighter 1.5px border or a soft black lift
-shadow, and the poster may scale or nudge up ~4px. That lift is a confirmation
-cue, not ambient decoration. **No Blue "AF" corner brackets are ever drawn on
-cards** — Protest Blue stays apparatus (focus ring, selection, status, active
-nav), never a card-corner frame, and no card content is dimmed or blurred at
-rest to sharpen on hover.
+- Authored photography or illustration only. No stock imagery.
+- Reference textures: riso print, protest posters, matatu graffiti/livery.
+- No generic movie-poster-wall treatments.
 
-### Named Rules
-**The Flat-By-Default Rule.** No panel casts a shadow at rest. Elevation exists
-only as an interactive confirmation of selection or touchability.
+## 8. Accessibility — hard requirements
 
-## Shapes
+- Text contrast minimum: 4.5:1 for body text, 3:1 for large text (≥24px, or ≥19px
+  bold), measured against the actual background it sits on.
+- Every hover-triggered UI state must have an identical keyboard-focus
+  (`:focus-visible`) and touch equivalent. Hover-only interaction is not
+  acceptable.
+- If a palette color fails these thresholds in a given context, change its role
+  or usage — do not lower the standard.
 
-Form language is **brutalist-subtle**: no app-icon manicured rounding. The
-system prefers hard, right-angle corners. Where rounding appears it is a
-restrained 2px (inputs, cards, ghost buttons) or 999px pill "chip" tags. Surfaces
-repeatedly use 1px hairlines on Void. Selection and interactivity are confirmed
-by the global `:focus-visible` outline and border-lighten — never by drawing
-2px crosshair corner brackets on a card (the `ah-bracket-card` signature is
-banned; it is not to be reintroduced).
+## 9. Components
 
-### Named Rules
-**The No-Soft-Foundry Rule.** Curved corners are exceptional and subtle. Card-like
-surfaces start at 2px; pills are for tags only.
+**Cards**
 
-## Components
+- Flat. No heavy shadows. Corners are deliberately soft on the system's rounded
+  scale (`radius` in `src/lib/tokens.ts`): cards, panels, controls, inputs and
+  buttons use `md` (8px); `lg`/`xl` are reserved for large containers, `pill` for
+  tiny status tags, circles for people/status. Hardness is reserved for full-bleed
+  structural chrome — header, nav, full-width sections.
+- Full contrast at rest — cards never hold content back behind desaturation,
+  dimming, or blur to reveal it on hover/focus/touch. No Blue corner brackets
+  (that signature is banned §6). Just a hairline border at rest; interaction is
+  confirmed by the global `:focus-visible` outline + a border-lighten if the page
+  needs it.
+- Approved/featured items may carry the seal mark (Section 10) small, in one
+  corner. Never across the full thumbnail.
 
-### Buttons
-- **Shape:** sharply square, 2px radius.
-- **Primary:** Riso fill, Void text, uppercase Hanken 10–11px with wide tracking,
-  padding 10px 24px; reduced-intensity motion response on interaction.
-- **Hover / Focus:** primary gains a Red glow (`0 0 20px rgba(232,54,47,0.35)`),
-  secondary shifts its Smoke border to Blue; every state has a matching
-  `:focus-visible` (2px Protest outline, 2–3px offset).
-- **Secondary / Ghost:** outline only — 1px Smoke border, Smoke text, never filled.
+**Buttons**
 
-### Chips
-- **Style:** 999px pill, translucent light-on-Void background, uppercase mono
-  text with wide tracking.
-- **State:** selected flips to a subtle Protest-Blue tint or border.
+- Primary: Riso Red fill, no gradient. Reduced-intensity motion response on
+  interaction (see Section 6 motion budget). Text/marks on a filled control are
+  **Void**, never Newsprint.
+- Secondary: outline only, Smoke border shifting to Blue on hover/focus. Never
+  filled.
+- Corner radius: `md` (8px) — soft, never pill-shaped (pills are reserved for
+  tiny status tags).
+- Status indicators: Protest Blue, IBM Plex Mono. Never green, never a red/green
+  convention.
 
-### Cards / Containers
-- **Corner Style:** 2px radius.
-- **Background:** translucent white on Void (rgba(255,255,255,0.02–0.04)).
-- **Border:** 1px solid rgba(255,255,255,0.06).
-- **Shadow Strategy:** none at rest (see Elevation); on interaction a 1.5px Blue
-  border + soft black shadow.
-- **Internal Padding:** 12–16px; large stat panels 24px.
+**Navigation**
 
-### Inputs / Fields
-- **Style:** translucent fill (rgba(255,255,255,0.04)), 1px light border
-  (rgba(255,255,255,0.06–0.09)), 2px radius, 8px 12px padding, Hanken 12–13px,
-  Newsprint text on Void.
-- **Focus:** 2px Protest outline with 2–3px offset — the single system focus
-  state, used on every focusable element.
+- Minimal, persistent, text-led. No oversized icons. Desktop nav is plain text
+  labels (no icons, no index numbers): Home · Discover · Search · The First
+  Draft. (Watchlist lives on the Profile page as "My List".)
+- Active state: thin Blue underline. No other idle animation or highlight.
+- Home (the returning-member dashboard) is the first item and the wordmark also
+  links there.
+- Header behavior: on the Home route the header is **transparent at scroll top**
+  with no blur, so the dashboard hero bleeds under the wordmark and nav, then a
+  solid Void header (blur 8px + Smoke hairline) materializes on scroll. Every
+  other route renders the solid Void header at all times. No scroll motion
+  animation; the background crossfades only.
 
-### Navigation
-- **Style:** minimal, persistent, text-led, no oversized icons. Desktop nav is
-  plain text: Home · Discover · Search · Watchlist · The First Draft. Active item
-  carries a thin Protest-Blue underline (no other idle animation or highlight).
+## 10. Logo / Mark
 
-### Poster / Film Card (signature)
-- **Corner Style:** 2px (or sharp).
-- **Crop:** 2:3 portrait, `overflow: hidden`; default border 1px faint; on
-  hover/focus a 1.5px Protest border + soft black shadow, image nudges up 4px.
-- **Behavior:** whole card is a `role="link"` keyboard-focusable tile; corner
-  brackets cue on hover ≡ `:focus-visible` ≡ touch. Continue-watching adds a thin
-  Blue progress bar along the card base.
+- Wordmark: "ARTHOUSE" Syne, uppercase, tight tracking. No shadows, gradients,
+  stretching, or condensing.
+- Seal: irregular oval containing the wordmark, dashed inner ring, rotated
+  off-axis. Marks approved/standards-met content only. Do not recolor outside
+  Newsprint/Void. Do not use as a general decorative element.
 
 ## Do's and Don'ts
 
-### Do:
-- **Do** use the 2px Protest focus outline on everything interactive — hover
-  must equal `:focus-visible` equal touch.
+### Do
+
+- **Do** use the 2px Protest focus outline on everything interactive — hover must
+  equal `:focus-visible` equal touch.
 - **Do** keep surfaces Void with Newsprint text, and leave generous whitespace.
 - **Do** let the single gold moment carry a screen.
 - **Do** make screens feel like a curated program — imagery-led, deliberate pace.
 
-### Don't:
-- **Don't** use pure white, heavy shadows at rest, or SaaS-tool dashboard
-  patterns.
+### Don't
+
+- **Don't** use pure white, heavy shadows at rest, or SaaS-tool dashboard patterns.
 - **Don't** pair Riso with Matatu in the same element, or use red/green as status.
-- **Don't** loop idle animations; the only approved auto-motion is the dashboard
-  hero (honors prefers-reduced-motion). Everything else is static and bursty.
+- **Don't** loop idle animations on utility chrome. Authored auto-motion belongs
+  only to the granted cinematic moments (§6) and must honor `prefers-reduced-motion`.
 - **Don't** aim for "premium streaming" polish — it must read as a curated
   gallery, not a commodity product.
-headline reads as poster typography; Hanken's quiet body does the reading; Plex
-Mono and Big Shoulders are the apparatus voice — timestamps, status, frame data,
-micro-labels you glance at, never read as prose.
-
-### Hierarchy
-- **Display** (Syne, 700–800, up to ~56px, uppercase, tight tracking): headlines,
-  hero, section and collection titles. Never body copy.
-- **Headline/Title** (Syne, 700–800, ~22–24px): section headings in rail/sidebar
-  and the film-editing wizard.
-- **Body** (Hanken Grotesk, 400–500): descriptions, metadata, navigation, form
-  labels and buttons. 600 only for inline emphasis.
-- **Label/Data** (IBM Plex Mono, 400–500, 9–10px, uppercase, wide tracking):
-  timestamps, earnings, frame data, status.
-- **Tag/Credit** (Big Shoulders, 600, max 14px): credit labels, taxonomy tags.
-
-### Named Rules
-**The Syne-Never-Body Rule.** Syne is a display face. If a string is body copy,
-it is Hanken. There is no middle ground.

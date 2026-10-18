@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Upload, Film as FilmIcon, Play } from 'lucide-react';
 import { studioFetch, StudioFilm, fmtKsh, fmtPct, shortDate } from './studio';
-import { PhasePill, PrimaryButton, SectionHead, Seal, MonoTag } from './primitives';
+import { Button } from '@/components/ui/Button';
+import { Eyebrow } from '@/components/ui/Eyebrow';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Seal } from '@/components/ui/Seal';
+import { StatusPill } from '@/components/ui/StatusPill';
 import { token, font, alpha } from '@/lib/tokens';
 
 function FilmRow({ film, onResume }: { film: StudioFilm; onResume?: (id: number) => void }) {
@@ -34,7 +38,7 @@ function FilmRow({ film, onResume }: { film: StudioFilm; onResume?: (id: number)
       </div>
 
       {/* Status */}
-      <div><PhasePill phase={film.phase} /></div>
+      <div><StatusPill phase={film.phase} /></div>
 
       {/* Qualifying views */}
       <div>
@@ -73,7 +77,7 @@ function FilmRow({ film, onResume }: { film: StudioFilm; onResume?: (id: number)
             ? (film.needs_attention_reason || 'Awaiting a specific, fixable standard issue.')
             : processing
               ? 'You can edit details now — they attach once it’s done.'
-              : <MonoTag color={alpha(token.muted, 0.5)}>—</MonoTag>}
+              : <Eyebrow color={alpha(token.muted, 0.5)}>—</Eyebrow>}
       </div>
     </div>
   );
@@ -109,11 +113,11 @@ export default function FilmsView({ onUpload, onResume }: { onUpload: () => void
 
   return (
     <div style={{ maxWidth: 1140 }}>
-      <SectionHead
+      <PageHeader
         eyebrow="Studio"
         title="Films"
         sub="Your full catalogue. Upload is a primary action here, not a separate destination."
-        actions={<PrimaryButton onClick={onUpload}><Upload size={14} /> Upload a film</PrimaryButton>}
+        actions={<Button onClick={onUpload}><Upload size={14} /> Upload a film</Button>}
       />
 
       {/* In-page filter tabs (never a separate page's content) */}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Clock, ArrowRight, Search } from 'lucide-react';
 import { useBreakpoint } from '@/lib/data';
 import { token, font, alpha } from '@/lib/tokens';
+import { blocksToHtml } from '@/lib/articleBody';
 import Wordmark from '@/components/Wordmark';
 
 interface Article {
@@ -19,7 +20,7 @@ interface Article {
   body: string[];
   featured?: boolean;
   issue: number;
-  relatedFilm?: string;
+  relatedFilm?: { id: number; title: string } | null;
 }
 
 const TYPE_STAMP: Record<string, { label: string }> = {
@@ -96,11 +97,33 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
         <span>{article.date}</span>
       </div>
         <div style={{ maxWidth: 640, margin: '0 auto', padding: `${isMobile ? 40 : 56}px ${pad}px 40px` }}>
-        {article.body.map((paragraph, i) => (
-          <p key={i} style={{ fontSize: 16, lineHeight: 1.85, color: i === 0 ? token.bg : alpha(token.bg, 0.82), marginBottom: 24, fontWeight: i === 0 ? 500 : 400, fontFamily: font.body }}
-            dangerouslySetInnerHTML={{ __html: paragraph }} />
-        ))}
-      </div>
+          <style>{`
+            .ah-article-prose { font-family: var(--font-hanken), 'Hanken Grotesk', sans-serif; }
+            .ah-article-prose p { font-size: 16px; line-height: 1.85; color: ${alpha(token.bg, 0.82)}; margin: 0 0 24px; }
+            .ah-article-prose > p:first-of-type { font-weight: 500; color: ${token.bg}; }
+            .ah-article-prose h2 { font-family: var(--font-syne), 'Syne', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.2; color: ${token.bg}; margin: 40px 0 18px; letter-spacing: -0.01em; }
+            .ah-article-prose h3 { font-family: var(--font-syne), 'Syne', sans-serif; font-size: 19px; font-weight: 700; line-height: 1.25; color: ${token.bg}; margin: 32px 0 14px; }
+            .ah-article-prose ul, .ah-article-prose ol { margin: 0 0 24px; padding-left: 22px; }
+            .ah-article-prose li { font-size: 16px; line-height: 1.75; color: ${alpha(token.bg, 0.82)}; margin-bottom: 8px; }
+            .ah-article-prose blockquote { border-left: 2px solid ${alpha(token.bg, 0.3)}; margin: 0 0 24px; padding: 4px 0 4px 18px; font-family: var(--font-syne), 'Syne', sans-serif; font-size: 18px; line-height: 1.5; color: ${token.bg}; }
+            .ah-article-prose a { color: ${token.accent}; text-decoration: underline; }
+            .ah-article-prose strong { font-weight: 600; color: ${token.bg}; }
+          `}</style>
+          <div className="ah-article-prose" dangerouslySetInnerHTML={{ __html: blocksToHtml(article.body) }} />
+        </div>
+      {article.relatedFilm && (
+        <div style={{ maxWidth: 640, margin: '0 auto', padding: `0 ${pad}px` }}>
+          <Link href={`/watch/${article.relatedFilm.id}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, margin: '0 0 40px', padding: '18px 20px', background: token.bg, color: token.paper, textDecoration: 'none' }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.14em', color: alpha(token.paper, 0.6), textTransform: 'uppercase' }}>The film this essay is about</span>
+              <span style={{ fontFamily: font.display, fontSize: 17, fontWeight: 700, color: token.paper }}>{article.relatedFilm.title}</span>
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: token.paper, flexShrink: 0 }}>
+              Watch <ArrowRight size={13} />
+            </span>
+          </Link>
+        </div>
+      )}
       <div style={{ maxWidth: 640, margin: `0 auto 56px`, padding: `0 ${pad}px` }}>
         <div style={{ borderTop: `1px solid ${alpha(token.bg, 0.12)}`, borderBottom: `1px solid ${alpha(token.bg, 0.12)}`, padding: '20px 0', display: 'flex', gap: 14, alignItems: 'center' }}>
           <div style={{ width: 36, height: 36, background: token.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: font.display, fontSize: 12, fontWeight: 800, color: token.paper, flexShrink: 0 }}>
@@ -150,21 +173,36 @@ export default function FirstDraftPage() {
         const { createClient } = await import('@/lib/supabase/client');
         const supabase = createClient();
         const { data } = await (supabase.from('articles') as any)
-          .select('id, title, subtitle, type, author, body, hero_image, featured, issue, read_time')
+          .select('id, title, subtitle, type, author, body, hero_image, featured, issue, read_time, related_film_id')
           .eq('published', true)
           .order('created_at', { ascending: false });
-        setDbArticles((data || []).map((a: any) => ({
-          id: a.id,
-          type: a.type,
-          title: a.title,
-          subtitle: a.subtitle || '',
-          author: a.author || 'Arthouse Editorial',
-          date: a.issue ? `${a.issue > 9 ? '' : 'Issue '}${a.issue}` : 'Latest',
-          readTime: a.read_time || '8 min read',
-          hero: a.hero_image || '',
-          body: Array.isArray(a.body) ? a.body : [],
+        const rows = ((data || []) as Array<Record<string, unknown>>);
+        // Resolve related films in one query so the reader can offer a watch CTA.
+        const filmIds = Array.from(new Set(
+          rows.map(r => r.related_film_id).filter((v): v is number => typeof v === 'number')
+        ));
+        let filmMap = new Map<number, string>();
+        if (filmIds.length) {
+          const { data: filmRows } = await supabase.from('films').select('id, title').in('id', filmIds);
+          filmMap = new Map(
+            ((filmRows || []) as Array<{ id: number; title: string }>).map(f => [Number(f.id), String(f.title)] as const)
+          );
+        }
+        setDbArticles(rows.map((a) => ({
+          id: Number(a.id),
+          type: a.type as Article['type'],
+          title: String(a.title),
+          subtitle: a.subtitle ? String(a.subtitle) : '',
+          author: a.author ? String(a.author) : 'Arthouse Editorial',
+          date: a.issue ? `${Number(a.issue) > 9 ? '' : 'Issue '}${Number(a.issue)}` : 'Latest',
+          readTime: a.read_time ? String(a.read_time) : '8 min read',
+          hero: a.hero_image ? String(a.hero_image) : '',
+          body: Array.isArray(a.body) ? (a.body as string[]) : [],
           featured: !!a.featured,
-          issue: a.issue || 1,
+          issue: a.issue ? Number(a.issue) : 1,
+          relatedFilm: typeof a.related_film_id === 'number' && filmMap.has(a.related_film_id)
+            ? { id: a.related_film_id, title: filmMap.get(a.related_film_id) as string }
+            : null,
         })));
         setDbLoaded(true);
       } catch {}
@@ -228,7 +266,7 @@ export default function FirstDraftPage() {
       {/* ─── Masthead ──────────────────────────────────────────────── */}
       <header style={{ padding: `${isMobile ? 48 : 64}px ${pad}px 0` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isMobile ? 20 : 28, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em' }}>
-          <Wordmark color="#050505" size={14} href="/" style={{ marginBottom: 2 }} />
+          <Wordmark color={token.bg} size={14} href="/" style={{ marginBottom: 2 }} />
           <span style={{ color: alpha(token.bg, 0.35) }}>EDITORIAL DESK</span>
         </div>
         <div className="rough-rule" style={{ marginBottom: isMobile ? 20 : 28 }} />

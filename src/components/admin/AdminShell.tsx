@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useBreakpoint } from '@/lib/data';
 import { ADMIN_NAV, ADMIN_CATEGORIES, ADMIN_NAV_FLAT } from '@/lib/adminPermissions';
-import { token as t, font as f, alpha as a, palette as p } from '@/lib/tokens';
+import { token as t, font as f, alpha as a, palette as p, radius } from '@/lib/tokens';
 import Wordmark from '@/components/Wordmark';
 
 const ICONS: Record<string, ReactNode> = {
@@ -61,7 +61,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
   const itemStyle = (href: string): React.CSSProperties => ({
     display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '11px 20px',
     background: active(href) ? a(p.protest, 0.14) : 'transparent',
-    borderRadius: 6,
+    borderRadius: radius.md,
     fontFamily: f.body, fontSize: 13, fontWeight: active(href) ? 600 : 400,
     color: active(href) ? t.text : a(p.newsprint, 0.45), textAlign: 'left',
     textDecoration: 'none', boxSizing: 'border-box',
@@ -70,7 +70,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
   const itemStyleRail = (href: string): React.CSSProperties => ({
     display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 40,
     background: active(href) ? a(p.protest, 0.14) : 'transparent',
-    borderRadius: 6,
+    borderRadius: radius.md,
     color: active(href) ? t.text : a(p.newsprint, 0.45), textDecoration: 'none',
   });
 
@@ -130,7 +130,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
   if (isMobile) {
     return (
       <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 60, padding: '0 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 60, padding: '0 16px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
           <AdminWordmark size={20} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button onClick={signOut} title="Sign out" aria-label="Sign out" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.5) }}><LogOut size={17} /></button>
@@ -138,7 +138,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
           </div>
         </div>
         {menuOpen && (
-          <div style={{ background: t.bg, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ background: t.bg, borderBottom: `1px solid ${a(t.text, 0.06)}` }}>
             <div style={{ padding: '12px 20px', fontSize: 11, color: a(p.newsprint, 0.75), fontFamily: f.mono }}>{email || 'Admin'}</div>
             <Link href="/admin/account" onClick={() => setMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', color: t.text, fontSize: 13, textDecoration: 'none', fontFamily: f.body, fontWeight: 600 }}><UserRound size={14} /> Account &amp; security</Link>
             {navFull}
@@ -152,14 +152,14 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
   return (
     <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
       {/* Sidebar / collapsible rail */}
-      <div style={{ width: collapsed ? 64 : 220, flexShrink: 0, borderRight: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
+      <div style={{ width: collapsed ? 64 : 220, flexShrink: 0, borderRight: `1px solid ${a(t.text, 0.06)}`, display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
         {!collapsed && (
-          <div style={{ padding: '18px 20px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'left' }}>
+          <div style={{ padding: '18px 20px 12px', borderBottom: `1px solid ${a(t.text, 0.06)}`, textAlign: 'left' }}>
             <AdminWordmark size={15} />
           </div>
         )}
         <div style={{ flex: 1, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
-        <div style={{ padding: collapsed ? '8px' : '12px 20px', borderTop: '1px solid rgba(255,255,255,0.06)', textAlign: collapsed ? 'center' : 'left' }}>
+        <div style={{ padding: collapsed ? '8px' : '12px 20px', borderTop: `1px solid ${a(t.text, 0.06)}`, textAlign: collapsed ? 'center' : 'left' }}>
           {collapsed ? (
             <Link href="/admin/account" title="Account & security" style={itemStyleRail('/admin/account')}><KeyRound size={14} /></Link>
           ) : (
@@ -180,7 +180,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
 
       {/* Main: top bar + content */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
+        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 20px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
           <button onClick={toggleCollapsed} title="Collapse / expand sidebar" aria-label="Toggle sidebar" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.6) }}><PanelLeft size={17} /></button>
           <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{sectionTitle}</div>
           <div style={{ flex: 1 }} />

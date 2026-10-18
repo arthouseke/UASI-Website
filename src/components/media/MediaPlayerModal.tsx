@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
+import { token, alpha, control, font, radius } from '@/lib/tokens';
 
 export type PlaybackKind = 'youtube' | 'vimeo' | 'video';
 
@@ -40,11 +41,11 @@ export default function MediaPlayerModal({ url, title, onClose }: Props) {
   }, [onClose]);
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} role="dialog" aria-modal="true">
-      <div onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 100%)', background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#EDE6D6', fontFamily: "'Hanken Grotesk', sans-serif" }}>{title}</div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(237,230,214,0.6)' }} aria-label="Close">
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: alpha(token.bg, 0.85), backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }} role="dialog" aria-modal="true">
+      <div onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 100%)', background: token.surface, border: `1px solid ${control.chrome}`, borderRadius: radius.md, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: `1px solid ${alpha(token.text, 0.07)}` }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: token.text, fontFamily: font.body }}>{title}</div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: alpha(token.text, 0.6) }} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -69,8 +70,8 @@ export default function MediaPlayerModal({ url, title, onClose }: Props) {
             />
           )}
           {err && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'rgba(237,230,214,0.7)', fontSize: 12 }}>
-              <AlertTriangle size={18} color="#e05555" />
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: alpha(token.text, 0.7), fontSize: 12 }}>
+              <AlertTriangle size={18} color={control.danger} />
               {err}
             </div>
           )}

@@ -17,6 +17,11 @@
   --matatu: #F2A93B;
   /* Smoke — borders + text on Void (8:1 contrast) */
   --smoke: #9BA0AC;
+  /* Landing aurora spectrum — DESIGN.md §3 ambient exception (backdrop only,
+     never on type/chrome/buttons/states). Lives here, not in the component. */
+  --aurora-1: #60a5fa;
+  --aurora-2: #e879f9;
+  --aurora-3: #5eead4;
 
   --bg: var(--void);
   --text: var(--newsprint);
@@ -302,7 +307,7 @@ body {
 select option, select optgroup { background: #050505; color: #EDE6D6; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(232,54,47,0.4); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: rgba(232,54,47,0.4); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(232,54,47,0.6); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -59,7 +59,7 @@ export default function LandingPage() {
           height: 100%;
           inset: 0;
           --stripes: repeating-linear-gradient(100deg, var(--stripe-color) 0%, var(--stripe-color) 7%, transparent 10%, transparent 12%, var(--stripe-color) 16%);
-          --rainbow: repeating-linear-gradient(100deg, #60a5fa 10%, #e879f9 15%, #60a5fa 20%, #5eead4 25%, #60a5fa 30%);
+          --rainbow: repeating-linear-gradient(100deg, var(--aurora-1) 10%, var(--aurora-2) 15%, var(--aurora-1) 20%, var(--aurora-3) 25%, var(--aurora-1) 30%);
           background-image: var(--stripes), var(--rainbow);
           background-size: 300%, 200%;
           background-position: 50% 50%, 50% 50%;
@@ -90,7 +90,7 @@ export default function LandingPage() {
       <div className="ah-aurora" aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
         <div className="ah-aurora-bg" />
         {/* Void scrim seats the content for contrast; the aurora glows around the edges. */}
-        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 42%, rgba(5,5,5,0.82) 0%, rgba(5,5,5,0.5) 55%, rgba(5,5,5,0.12) 100%)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 50% 42%, ${alpha(t.bg, 0.82)} 0%, ${alpha(t.bg, 0.5)} 55%, ${alpha(t.bg, 0.12)} 100%)` }} />
         <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlnsXlink="http://www.w3.org/1999/xlink"
           colorInterpolationFilters="sRGB" style={{ position: 'absolute', opacity: 0, height: 0, width: 0, pointerEvents: 'none' }} aria-hidden="true" focusable="false">
           <filter id="ah-fluted" primitiveUnits="objectBoundingBox">
@@ -127,7 +127,7 @@ export default function LandingPage() {
         </div>
       </main>
 
-      <footer style={{ position: 'sticky', bottom: 0, zIndex: 2, background: 'rgba(5,5,5,0.92)', borderTop: `1px solid ${alpha(p.newsprint, 0.14)}`, padding: '12px 24px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between' }}>
+      <footer style={{ position: 'sticky', bottom: 0, zIndex: 2, background: alpha(t.bg, 0.92), borderTop: `1px solid ${alpha(p.newsprint, 0.14)}`, padding: '12px 24px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between' }}>
         <Wordmark size={16} href="/" />
         <div style={{ display: 'flex', gap: 28 }}>
           {['About', 'Press', 'Careers', 'Privacy', 'Terms'].map((item) => (

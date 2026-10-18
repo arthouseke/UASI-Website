@@ -11,7 +11,7 @@ import { creatorPhase } from './phases';
 import type { FilmDraftApi } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardHint, ACCENT, TEXT, MUTED } from './wizardStyles';
-import { palette as p, control, alpha } from '@/lib/tokens';
+import { palette as p, control, alpha, token, font, radius } from '@/lib/tokens';
 import { canResumeUpload, clearResumeState, type ResumeState } from '@/lib/uploadSource';
 
 const STEPS = ['queued', 'probing', 'encoding', 'packaging', 'promoted'] as const;
@@ -33,8 +33,8 @@ const STEP_LABEL: Record<string, string> = {
 
 function Bar({ pct, accent = ACCENT }: { pct: number; accent?: string }) {
   return (
-    <div style={{ height: 4, background: 'rgba(255,255,255,0.06)', borderRadius: 999, overflow: 'hidden', flex: 1 }}>
-      <div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: '100%', background: accent, transition: 'width 0.25s ease' }} />
+    <div style={{ height: 4, background: alpha(token.text, 0.06), borderRadius: radius.pill, overflow: 'hidden', flex: 1 }}>
+      <div style={{ width: '100%', height: '100%', background: accent, transform: `scaleX(${Math.max(0, Math.min(100, pct)) / 100})`, transformOrigin: 'left', transition: 'transform 0.25s ease' }} />
     </div>
   );
 }
@@ -212,7 +212,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
 
       {/* Resume Upload Prompt */}
       {showResumePrompt && resumeState && pendingFile && (
-        <div style={{ padding: 20, background: alpha(p.protest, 0.08), border: `1px solid ${alpha(p.protest, 0.3)}`, borderRadius: 8, marginBottom: 20 }}>
+        <div style={{ padding: 20, background: alpha(p.protest, 0.08), border: `1px solid ${alpha(p.protest, 0.3)}`, borderRadius: radius.md, marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
             <div style={{ width: 36, height: 36, borderRadius: '50%', background: alpha(p.protest, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <RefreshCw size={16} color={p.protest} />
@@ -226,7 +226,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
               <div style={{ display: 'flex', gap: 10 }}>
                 <button
                   onClick={resumeUpload}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: p.protest, border: 'none', borderRadius: 8, color: p.void, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'opacity 0.15s' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: p.protest, border: 'none', borderRadius: radius.md, color: p.void, fontFamily: font.body, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'opacity 0.15s' }}
                   onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
                   onMouseLeave={e => e.currentTarget.style.opacity = '1'}
                 >
@@ -234,7 +234,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 </button>
                 <button
                   onClick={startFresh}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: 'transparent', border: `1px solid ${alpha(TEXT, 0.3)}`, borderRadius: 8, color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'border-color 0.15s' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 18px', background: 'transparent', border: `1px solid ${alpha(TEXT, 0.3)}`, borderRadius: radius.md, color: TEXT, fontFamily: font.body, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'border-color 0.15s' }}
                   onMouseEnter={e => e.currentTarget.style.borderColor = alpha(TEXT, 0.5)}
                   onMouseLeave={e => e.currentTarget.style.borderColor = alpha(TEXT, 0.3)}
                 >
@@ -248,8 +248,8 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
 
       {showExisting ? (
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, border: `1px solid ${done ? alpha(p.protest, 0.35) : failed ? alpha(p.protest, 0.35) : 'rgba(155,160,172,0.35)'}`, background: 'rgba(255,255,255,0.02)' }}>
-            <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? alpha(p.protest, 0.15) : done ? alpha(p.protest, 0.15) : 'rgba(155,160,172,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, border: `1px solid ${done ? alpha(p.protest, 0.35) : failed ? alpha(p.protest, 0.35) : alpha(token.muted, 0.35)}`, background: alpha(token.text, 0.02) }}>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? alpha(p.protest, 0.15) : done ? alpha(p.protest, 0.15) : alpha(token.muted, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               {failed ? <X size={18} color={p.protest} /> : done ? <Check size={18} color={p.protest} /> : <Film size={18} color={MUTED} />}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -268,7 +268,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
               const isActive = i === currentIdx && !done && !failed;
               const reached = done ? true : i <= currentIdx;
               return (
-                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : alpha(TEXT, 0.3), background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? 'rgba(155,160,172,0.3)' : 'rgba(155,160,172,0.06)'}` }}>
+                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : alpha(TEXT, 0.3), background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
                   {s === 'promoted' && done ? <Check size={11} color={p.protest} /> : null}
                   {STEP_LABEL[s]}
                 </div>
@@ -280,9 +280,9 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           {!w.isEdit && !done && filmId && (
             <button
               onClick={async () => { if (window.confirm('Cancel this upload and discard the draft? This cannot be undone.')) await w.cancelUpload(); }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '9px 16px', background: 'transparent', border: '1px solid rgba(155,160,172,0.4)', borderRadius: 8, color: alpha(TEXT, 0.6), fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.15s' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '9px 16px', background: 'transparent', border: `1px solid ${alpha(token.muted, 0.4)}`, borderRadius: radius.md, color: alpha(TEXT, 0.6), fontFamily: font.body, fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.15s' }}
               onMouseEnter={e => { e.currentTarget.style.color = TEXT; e.currentTarget.style.borderColor = alpha(ACCENT, 0.6); }}
-              onMouseLeave={e => { e.currentTarget.style.color = alpha(TEXT, 0.6); e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; }}
+              onMouseLeave={e => { e.currentTarget.style.color = alpha(TEXT, 0.6); e.currentTarget.style.borderColor = alpha(token.muted, 0.4); }}
             >
               <X size={13} /> Cancel Upload
             </button>
@@ -297,20 +297,20 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           )}
 
           {(failed || rejected) && (
-            <div style={{ padding: '14px 16px', background: alpha(control.danger, 0.07), border: '1px solid alpha(control.danger,0.2)', borderRadius: 8, marginTop: 16 }}>
+            <div style={{ padding: '14px 16px', background: alpha(control.danger, 0.07), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: control.danger, marginBottom: 6 }}>
                 <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : 'Transcode failed'}
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
                 {rejected ? 'Storage budget exceeded — free up space or contact an admin, then retry.' : (ingest.error || (status === 'failed_promotion' ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.' : 'Unknown error'))}
               </div>
-              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
+              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
                 <RefreshCw size={12} /> {status === 'failed_promotion' ? 'Retry publish' : 'Retry transcode'}
               </button>
             </div>
           )}
           {retryingPromotion && (
-            <div style={{ padding: '14px 16px', background: alpha(p.protest, 0.07), border: '1px solid alpha(p.protest,0.25)', borderRadius: 8, marginTop: 16 }}>
+            <div style={{ padding: '14px 16px', background: alpha(p.protest, 0.07), border: `1px solid ${alpha(p.protest,0.25)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: p.protest, marginBottom: 6 }}>
                 <RefreshCw size={14} /> {ingest.stage_label || 'Retrying publish'}
               </div>
@@ -320,33 +320,33 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             </div>
           )}
           {pendingReview && (
-            <div style={{ padding: '14px 16px', background: alpha(p.matatu, 0.07), border: '1px solid alpha(p.matatu,0.2)', borderRadius: 8, marginTop: 16 }}>
+            <div style={{ padding: '14px 16px', background: alpha(p.matatu, 0.07), border: `1px solid ${alpha(p.matatu,0.2)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: p.matatu, marginBottom: 6 }}>
                 <AlertTriangle size={14} /> Manual review required
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
                 The requested quality preset won't fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
               </div>
-              <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
+              <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
                 <Check size={12} /> Approve Downgrade
               </button>
             </div>
           )}
           {error && (
-            <div style={{ marginTop: 12, fontSize: 12, color: control.danger, background: alpha(control.danger, 0.08), border: '1px solid alpha(control.danger,0.2)', padding: '10px 14px' }}>
+            <div style={{ marginTop: 12, fontSize: 12, color: control.danger, background: alpha(control.danger, 0.08), border: `1px solid ${alpha(control.danger, 0.2)}`, padding: '10px 14px' }}>
               {error}
             </div>
           )}
 
           {/* actions */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 20, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-            <div onClick={() => fileRef.current?.click()} style={{ flex: 1, minWidth: 220, border: '2px dashed rgba(155,160,172,0.3)', padding: '20px 20px', textAlign: 'center', cursor: 'pointer' }}>
-              <UploadIcon size={22} color="rgba(155,160,172,0.5)" style={{ marginBottom: 8 }} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 20, paddingTop: 18, borderTop: `1px solid ${alpha(token.text, 0.07)}` }}>
+            <div onClick={() => fileRef.current?.click()} style={{ flex: 1, minWidth: 220, border: `2px dashed ${control.fieldBorder}`, padding: '20px 20px', textAlign: 'center', cursor: 'pointer' }}>
+              <UploadIcon size={22} color={alpha(token.muted, 0.5)} style={{ marginBottom: 8 }} />
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.55), marginBottom: 4 }}>Replace source</div>
               <div style={{ fontSize: 10, color: alpha(TEXT, 0.2) }}>Uploads a new master and re-runs the pipeline. The current stream stays live until the new build is ready.</div>
             </div>
-            <div onClick={enqueue} style={{ flex: 1, minWidth: 220, border: '1px solid rgba(255,255,255,0.1)', padding: '20px 20px', textAlign: 'center', cursor: 'pointer', background: 'rgba(255,255,255,0.02)' }}>
-              <RefreshCw size={22} color="alpha(TEXT,4)" style={{ marginBottom: 8 }} />
+            <div onClick={enqueue} style={{ flex: 1, minWidth: 220, border: `1px solid ${control.chrome}`, padding: '20px 20px', textAlign: 'center', cursor: 'pointer', background: alpha(token.text, 0.02) }}>
+              <RefreshCw size={22} color={alpha(TEXT, 0.4)} style={{ marginBottom: 8 }} />
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.55), marginBottom: 4 }}>Re-encode current source</div>
               <div style={{ fontSize: 10, color: alpha(TEXT, 0.2) }}>Runs the transcoder again on the existing source (e.g. after a preset change). Live streams keep playing until it finishes.</div>
             </div>
@@ -360,8 +360,8 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
         </div>
       ) : !videoFile ? (
         <div>
-          <div onClick={() => fileRef.current?.click()} style={{ border: '2px dashed rgba(155,160,172,0.35)', padding: '56px 36px', textAlign: 'center', cursor: 'pointer' }}>
-            <UploadIcon size={32} color="rgba(155,160,172,0.5)" style={{ marginBottom: 12 }} />
+          <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${alpha(token.muted, 0.35)}`, padding: '56px 36px', textAlign: 'center', cursor: 'pointer' }}>
+            <UploadIcon size={32} color={alpha(token.muted, 0.5)} style={{ marginBottom: 12 }} />
             <div style={{ fontSize: 14, color: alpha(TEXT, 0.5), marginBottom: 8 }}>Drop your film file here or click to browse</div>
             <div style={{ fontSize: 10, color: alpha(TEXT, 0.2) }}>MKV, MOV, MP4 · Max 20GB · 4K supported. Processing starts immediately after upload.</div>
           </div>
@@ -369,8 +369,8 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
         </div>
       ) : (
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, border: `1px solid ${done ? alpha(p.protest, 0.35) : failed ? alpha(p.protest, 0.35) : 'rgba(155,160,172,0.35)'}`, background: 'rgba(255,255,255,0.02)' }}>
-            <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? alpha(p.protest, 0.15) : done ? alpha(p.protest, 0.15) : 'rgba(155,160,172,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, border: `1px solid ${done ? alpha(p.protest, 0.35) : failed ? alpha(p.protest, 0.35) : alpha(token.muted, 0.35)}`, background: alpha(token.text, 0.02) }}>
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: failed ? alpha(p.protest, 0.15) : done ? alpha(p.protest, 0.15) : alpha(token.muted, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               {failed ? <X size={18} color={p.protest} /> : done ? <Check size={18} color={p.protest} /> : <Film size={18} color={MUTED} />}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -388,7 +388,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 const isActive = i === currentIdx && !done && !failed;
                 const reached = done ? true : i <= currentIdx;
                 return (
-                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : alpha(TEXT, 0.3), background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : 'rgba(255,255,255,0.03)', border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? 'rgba(155,160,172,0.3)' : 'rgba(155,160,172,0.06)'}` }}>
+                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : alpha(TEXT, 0.3), background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
                     {s === 'promoted' && done ? <Check size={11} color={p.protest} /> : null}
                     {STEP_LABEL[s]}
                   </div>
@@ -419,20 +419,20 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           )}
 
           {(failed || rejected) && (
-            <div style={{ padding: '14px 16px', background: alpha(control.danger, 0.07), border: '1px solid alpha(control.danger,0.2)', borderRadius: 8, marginTop: 16 }}>
+            <div style={{ padding: '14px 16px', background: alpha(control.danger, 0.07), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: control.danger, marginBottom: 6 }}>
                 <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : 'Transcode failed'}
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
                 {rejected ? 'Storage budget exceeded — free up space or contact an admin, then retry.' : (ingest.error || (status === 'failed_promotion' ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.' : 'Unknown error'))}
               </div>
-              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
+              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
                 <RefreshCw size={12} /> {status === 'failed_promotion' ? 'Retry publish' : 'Retry transcode'}
               </button>
             </div>
           )}
           {retryingPromotion && (
-            <div style={{ padding: '14px 16px', background: alpha(p.protest, 0.07), border: '1px solid alpha(p.protest,0.25)', borderRadius: 8, marginTop: 16 }}>
+            <div style={{ padding: '14px 16px', background: alpha(p.protest, 0.07), border: `1px solid ${alpha(p.protest,0.25)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: p.protest, marginBottom: 6 }}>
                 <RefreshCw size={14} /> {ingest.stage_label || 'Retrying publish'}
               </div>
@@ -442,7 +442,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             </div>
           )}
           {pendingReview && (
-            <div style={{ padding: '14px 16px', background: alpha(p.matatu, 0.07), border: '1px solid alpha(p.matatu,0.2)', borderRadius: 8, marginTop: 16 }}>
+            <div style={{ padding: '14px 16px', background: alpha(p.matatu, 0.07), border: `1px solid ${alpha(p.matatu,0.2)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: p.matatu, marginBottom: 6 }}>
                 <AlertTriangle size={14} /> Manual review required
               </div>
@@ -450,7 +450,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 {ingest.error || `The requested preset won't fit the remaining storage budget.`}
                 {ingest.preset?.suggested ? ` Downgrade to ${ingest.preset.suggested} to continue.` : ''}
               </div>
-              <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: 8 }}>
+              <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
                 <Check size={12} /> Approve Downgrade{ingest.preset?.suggested ? ` to ${ingest.preset.suggested}` : ''}
               </button>
             </div>
@@ -460,7 +460,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             <div style={cardHint}>{error || 'Waiting for the video to reach the CDN before the transcoder picks it up.'}</div>
           )}
           {error && videoFile && (
-            <div style={{ marginTop: 12, fontSize: 12, color: control.danger, background: alpha(control.danger, 0.08), border: '1px solid alpha(control.danger,0.2)', padding: '10px 14px' }}>
+            <div style={{ marginTop: 12, fontSize: 12, color: control.danger, background: alpha(control.danger, 0.08), border: `1px solid ${alpha(control.danger, 0.2)}`, padding: '10px 14px' }}>
               {error}
             </div>
           )}

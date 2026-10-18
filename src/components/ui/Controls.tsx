@@ -41,7 +41,7 @@ export function Progress({ value, max = 100, color }: { value: number; max?: num
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div style={{ width: '100%', height: 4, background: control.track, borderRadius: radius.pill, overflow: 'hidden' }}>
-      <div style={{ width: `${pct}%`, height: '100%', background: color || control.on, borderRadius: radius.pill, transition: 'width 0.3s ease' }} />
+      <div style={{ width: '100%', height: '100%', background: color || control.on, transform: `scaleX(${pct / 100})`, transformOrigin: 'left', transition: 'transform 0.3s ease' }} />
     </div>
   );
 }

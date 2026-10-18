@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Info, Upload } from 'lucide-react';
 import { studioFetch, RevenueData, fmtKsh } from './studio';
-import { Card, SectionHead, Stat, PrimaryButton, Seal } from './primitives';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Seal } from '@/components/ui/Seal';
+import { Stat } from '@/components/ui/Stat';
 import { token, font, alpha } from '@/lib/tokens';
 
 // Revenue (spec §6) — rebuilt against the flat-rate model. KSh 45 published rate
@@ -22,7 +26,7 @@ export default function RevenueView({ onUpload }: { onUpload: () => void }) {
 
   return (
     <div style={{ maxWidth: 1140 }}>
-      <SectionHead
+      <PageHeader
         eyebrow="Studio"
         title="Revenue"
         sub="Your rate is simple — qualifying views at KSh 45, scaled by % watched."
@@ -109,7 +113,7 @@ export default function RevenueView({ onUpload }: { onUpload: () => void }) {
 
           {/* Upload CTA at the bottom */}
           <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
-            <PrimaryButton onClick={onUpload}><Upload size={14} /> Upload a film</PrimaryButton>
+            <Button onClick={onUpload}><Upload size={14} /> Upload a film</Button>
           </div>
         </div>
       )}

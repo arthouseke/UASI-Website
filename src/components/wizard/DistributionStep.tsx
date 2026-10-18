@@ -88,7 +88,7 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
         />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
           {COMMON_COUNTRIES.filter(c => !dist.countries.includes(c)).slice(0, 12).map(c => (
-            <button key={c} onClick={() => addCommon(c)} style={{ padding: '4px 10px', background: alpha(MUTED, 0.06), border: '1px solid alpha(MUTED,0.3)', color: alpha(TEXT, 0.6), cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", borderRadius: 999 }}>+ {c}</button>
+            <button key={c} onClick={() => addCommon(c)} style={{ padding: '4px 10px', background: alpha(MUTED, 0.06), border: `1px solid ${alpha(MUTED,0.3)}`, color: alpha(TEXT, 0.6), cursor: 'pointer', fontSize: 10, fontFamily: "'Hanken Grotesk', sans-serif", borderRadius: 999 }}>+ {c}</button>
           ))}
         </div>
       </div>

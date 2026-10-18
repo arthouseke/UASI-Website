@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, ExternalLink } from 'lucide-react';
 import { studioFetch, SettingsData } from './studio';
-import { Card, SectionHead } from './primitives';
+import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { Radio, Switch } from '@/components/ui/Selection';
 import { createClient } from '@/lib/supabase/client';
 import { token, font, alpha } from '@/lib/tokens';
@@ -142,7 +143,7 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <div style={{ maxWidth: 760 }}>
-      <SectionHead
+      <PageHeader
         eyebrow="Studio"
         title="Settings"
         sub="Profile, payouts, notifications and account security."

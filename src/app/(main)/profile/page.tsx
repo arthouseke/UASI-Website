@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Play, X, CreditCard, User, Camera, XCircle, Loader, Film as FilmIcon } from 'lucide-react';
 import { useWindowWidth } from '@/lib/data';
 import { getAllFilms } from '@/lib/films';
-import { font, token } from '@/lib/tokens';
+import { font, token, alpha, control, radius } from '@/lib/tokens';
 import type { Film } from '@/lib/allFilms';
 import type { Database } from '@/lib/supabase/types';
 import { createClient } from '@/lib/supabase/client';
@@ -18,22 +18,22 @@ interface WatchHistoryEntry {
   watched_at: string;
 }
 
-const SMOKE = '#9BA0AC';
+const SMOKE = token.muted;
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 12px',
-  background: 'rgba(155,160,172,0.06)',
-  border: '1px solid rgba(155,160,172,0.3)',
-  color: '#EDE6D6', fontSize: 13,
-  fontFamily: "'Hanken Grotesk', sans-serif",
+  background: control.fieldBg,
+  border: `1px solid ${control.fieldBorder}`,
+  color: token.text, fontSize: 13,
+  fontFamily: font.body,
  boxSizing: 'border-box',
   transition: 'border 0.2s, background 0.2s',
 };
 
 const inputFocusStyle: React.CSSProperties = {
   ...inputStyle,
-  border: '1px solid rgba(155,160,172,0.4)',
-  background: 'rgba(155,160,172,0.03)',
+  border: `1px solid ${alpha(token.muted, 0.4)}`,
+  background: alpha(token.muted, 0.03),
 };
 
 const COUNTRIES = [
@@ -277,7 +277,7 @@ export default function ProfilePage() {
   return (
     <div className="page-fade" style={{
       minHeight: '100vh', background: '1050505', color: '1EDE6D6',
-      fontFamily: "'Hanken Grotesk', sans-serif",
+      fontFamily: font.body,
       padding: `${isMobile ? 28 : 48}px ${pad}px 80px`,
     }}>
       <div style={{ marginBottom: 48 }}>
@@ -291,8 +291,8 @@ export default function ProfilePage() {
               background: 'linear-gradient(135deg, 1E8362F 0%, 12a1a00 60%, 1E8362F 100%)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 26, fontWeight: 800, color: '1EDE6D6',
-              border: '2px solid rgba(155,160,172,0.25)',
-              boxShadow: '0 4px 20px rgba(155,160,172,0.12)',
+              border: `2px solid ${alpha(token.muted, 0.25)}`,
+              boxShadow: `0 4px 20px ${alpha(token.muted, 0.12)}`,
               position: 'relative', overflow: 'hidden',
             }}>
               {avatarUrl ? (
@@ -306,14 +306,14 @@ export default function ProfilePage() {
               <h1 style={{
                 margin: '0 0 2px', fontSize: isMobile ? 26 : 34, fontWeight: 800,
                 letterSpacing: '-0.02em', color: '1EDE6D6', lineHeight: 1,
-                fontFamily: "'Syne', sans-serif",
+                fontFamily: font.display,
               }}>{greeting()}, {displayName || username}</h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '12D5FE8', border: '1px solid rgba(45,95,232,0.35)', padding: '3px 10px', fontFamily: "'IBM Plex Mono', monospace" }}>{subscription && subscription.status === 'active' ? (subscription.plan === 'standard' ? 'Standard' : subscription.plan) : 'Free'}</span>
+                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '12D5FE8', border: `1px solid ${alpha(token.apparatus, 0.35)}`, padding: '3px 10px', fontFamily: font.mono }}>{subscription && subscription.status === 'active' ? (subscription.plan === 'standard' ? 'Standard' : subscription.plan) : 'Free'}</span>
                 {country && <span style={{ fontSize: 11, color: '19BA0AC' }}>{country}</span>}
-                {country && <span style={{ color: 'rgba(155,160,172,0.3)', fontSize: 11 }}>·</span>}
+                {country && <span style={{ color: control.fieldBorder, fontSize: 11 }}>·</span>}
                 {watchHistory.length > 0 && <span style={{ fontSize: 11, color: '19BA0AC' }}>{watchHistory.length} film{watchHistory.length === 1 ? '' : 's'} watched</span>}
-                {watchHistory.length > 0 && <span style={{ color: 'rgba(155,160,172,0.3)', fontSize: 11 }}>·</span>}
+                {watchHistory.length > 0 && <span style={{ color: control.fieldBorder, fontSize: 11 }}>·</span>}
                 {memberSince && <span style={{ fontSize: 11, color: '19BA0AC' }}>Member since {memberSince}</span>}
               </div>
             </div>
@@ -321,14 +321,14 @@ export default function ProfilePage() {
           <button onClick={() => setEditOpen(true)}
             style={{
               padding: '9px 20px', background: 'transparent',
-              border: '1px solid rgba(155,160,172,0.4)',
+              border: `1px solid ${alpha(token.muted, 0.4)}`,
               color: SMOKE, fontSize: 11, fontWeight: 700,
               letterSpacing: '0.08em', textTransform: 'uppercase',
-              cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif",
+              cursor: 'pointer', fontFamily: font.body,
               transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 8,
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(155,160,172,0.08)'; e.currentTarget.style.borderColor = SMOKE; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.4)'; }}>
+            onMouseEnter={e => { e.currentTarget.style.background = alpha(token.muted, 0.08); e.currentTarget.style.borderColor = SMOKE; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = alpha(token.muted, 0.4); }}>
             <User size={13} /> Edit Profile
           </button>
         </div>
@@ -383,7 +383,7 @@ export default function ProfilePage() {
 
             <div style={{
               background: '1161616',
-              border: '1px solid rgba(155,160,172,0.06)',
+              border: `1px solid ${control.fieldBg}`,
               padding: isMobile ? 20 : 28,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
@@ -391,7 +391,7 @@ export default function ProfilePage() {
                 <span style={{ fontSize: 11, letterSpacing: '0.16em', color: SMOKE, textTransform: 'uppercase', fontWeight: 700 }}>Recently Watched</span>
               </div>
               {recentFilms.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '19BA0AC', fontFamily: "'Hanken Grotesk', sans-serif" }}>No recently watched films</div>
+                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '19BA0AC', fontFamily: font.body }}>No recently watched films</div>
               ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
                 {recentFilms.map((film, i) => {
@@ -409,12 +409,12 @@ export default function ProfilePage() {
                   <div key={film.id} role="link" tabIndex={0} onClick={() => goToFilm(film)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(film)} style={{
                     display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer',
                     padding: '14px 0',
-                    borderBottom: i < recentFilms.length - 1 ? '1px solid rgba(155,160,172,0.06)' : 'none',
+                    borderBottom: i < recentFilms.length - 1 ? `1px solid ${control.fieldBg}` : 'none',
                     transition: 'opacity 0.15s',
                   }}>
                     <div style={{
                       width: 44, height: 66, borderRadius: 1, overflow: 'hidden', flexShrink: 0,
-                      border: '1px solid rgba(255,255,255,0.05)',
+                      border: `1px solid ${alpha(token.text, 0.05)}`,
                     }}>
                       <img src={film.portrait} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
@@ -422,14 +422,14 @@ export default function ProfilePage() {
                       <div style={{ fontSize: 13, fontWeight: 600, color: '1EDE6D6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{film.title}</div>
                       <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span>{film.year}</span>
-                        <span style={{ color: 'rgba(155,160,172,0.2)' }}>·</span>
+                        <span style={{ color: alpha(token.muted, 0.2) }}>·</span>
                         <span>{dateStr}</span>
                       </div>
                       <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ flex: 1, maxWidth: 120, height: 2, background: 'rgba(155,160,172,0.3)' }}>
+                        <div style={{ flex: 1, maxWidth: 120, height: 2, background: control.fieldBorder }}>
                           <div style={{ width: `${film.progress}%`, height: '100%', background: SMOKE }} />
                         </div>
-                        <span style={{ fontSize: 9, color: 'rgba(155,160,172,0.6)' }}>{film.progress}%</span>
+                        <span style={{ fontSize: 9, color: alpha(token.muted, 0.6) }}>{film.progress}%</span>
                       </div>
                     </div>
                   </div>
@@ -446,13 +446,13 @@ export default function ProfilePage() {
         <>
           <div onClick={cancelCrop} style={{
             position: 'fixed', inset: 0, zIndex: 100,
-            background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)',
+            background: alpha(token.bg, 0.8), backdropFilter: 'blur(8px)',
           }} />
           <div style={{
             position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
             zIndex: 110, width: isMobile ? '94%' : 480, background: '11a1a1a',
-            border: '1px solid rgba(155,160,172,0.15)',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+            border: `1px solid ${alpha(token.muted, 0.15)}`,
+            boxShadow: `0 24px 64px ${alpha(token.bg, 0.6)}`,
             overflow: 'hidden',
           }}>
             <div style={{ position: 'relative', width: '100%', height: isMobile ? 300 : 380, background: '1000' }}>
@@ -480,16 +480,16 @@ export default function ProfilePage() {
                 <span style={{ fontSize: 10, color: SMOKE }}>Zoom</span>
                 <input type="range" min={1} max={3} step={0.05} value={zoom}
                   onChange={e => setZoom(Number(e.target.value))}
-                  style={{ flex: 1, height: 3, accentColor: '#E8362F', cursor: 'pointer' }} />
+                  style={{ flex: 1, height: 3, accentColor: token.accent, cursor: 'pointer' }} />
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={cancelCrop}
                   style={{
                     flex: 1, padding: '10px', background: 'transparent',
-                    border: '1px solid rgba(155,160,172,0.3)', color: SMOKE,
+                    border: `1px solid ${control.fieldBorder}`, color: SMOKE,
                     fontSize: 11, fontWeight: 600, letterSpacing: '0.1em',
                     textTransform: 'uppercase', cursor: 'pointer',
-                    fontFamily: "'Hanken Grotesk', sans-serif",
+                    fontFamily: font.body,
                   }}>Cancel</button>
                 <button onClick={applyCrop}
                   style={{
@@ -497,7 +497,7 @@ export default function ProfilePage() {
                     border: '1px solid 1E8362F', color: '1050505',
                     fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
                     textTransform: 'uppercase', cursor: 'pointer',
-                    fontFamily: "'Hanken Grotesk', sans-serif",
+                    fontFamily: font.body,
                   }}>Apply</button>
               </div>
             </div>
@@ -509,14 +509,14 @@ export default function ProfilePage() {
         <>
           <div onClick={() => setEditOpen(false)} style={{
             position: 'fixed', inset: 0, zIndex: 80,
-            background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(6px)',
+            background: alpha(token.bg, 0.6), backdropFilter: 'blur(6px)',
           }} />
           <div style={{
             position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
             zIndex: 90, width: isMobile ? '90%' : 440, maxHeight: '90vh', overflowY: 'auto',
             background: '11a1a1a',
-            border: '1px solid rgba(155,160,172,0.15)',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+            border: `1px solid ${alpha(token.muted, 0.15)}`,
+            boxShadow: `0 24px 64px ${alpha(token.bg, 0.6)}`,
             padding: isMobile ? 24 : 36,
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
@@ -532,7 +532,7 @@ export default function ProfilePage() {
                 background: 'linear-gradient(135deg, 1E8362F 0%, 12a1a00 60%, 1E8362F 100%)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 22, fontWeight: 800, color: '1EDE6D6',
-                border: '2px solid rgba(155,160,172,0.2)',
+                border: `2px solid ${alpha(token.muted, 0.2)}`,
                 position: 'relative', overflow: 'hidden',
               }}>
                 {(avatarPreview || avatarUrl) ? (
@@ -546,7 +546,7 @@ export default function ProfilePage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}
                   onClick={() => fileInputRef.current?.click()}>
                   <Camera size={13} color={SMOKE} />
-                  <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: '1px solid rgba(155,160,172,0.3)' }}>Change photo</span>
+                  <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: `1px solid ${control.fieldBorder}` }}>Change photo</span>
                 </div>
                 <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 4 }}>PNG or JPG. Max 2MB.</div>
                 <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg"
@@ -600,9 +600,9 @@ export default function ProfilePage() {
             </div>
 
             <div style={{
-              marginTop: 24, padding: '16px', background: 'rgba(155,160,172,0.03)',
-              border: '1px solid rgba(155,160,172,0.1)',
-              borderRadius: 8,
+              marginTop: 24, padding: '16px', background: alpha(token.muted, 0.03),
+              border: `1px solid ${alpha(token.muted, 0.1)}`,
+              borderRadius: radius.md,
             }}>
               {subscription && subscription.status === 'active' ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -612,7 +612,7 @@ export default function ProfilePage() {
                       {subscription.current_period_end ? `Renews ${new Date(subscription.current_period_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
                     </div>
                   </div>
-                  <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: '1px solid rgba(155,160,172,0.3)' }}
+                  <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: `1px solid ${control.fieldBorder}` }}
                     onClick={() => window.open('https://billing.stripe.com/p/login/test', '_blank')}>Manage</span>
                 </div>
               ) : (
@@ -635,7 +635,7 @@ export default function ProfilePage() {
                       if (json.url) window.location.href = json.url;
                     } catch {}
                     setSubscribing(false);
-                  }} disabled={subscribing} style={{ padding: '8px 18px', background: '1E8362F', border: 'none', color: '1050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'Hanken Grotesk', sans-serif" }}>
+                  }} disabled={subscribing} style={{ padding: '8px 18px', background: '1E8362F', border: 'none', color: '1050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: font.body }}>
                     {subscribing ? 'Loading...' : 'Subscribe'}
                   </button>
                 </div>
@@ -645,11 +645,11 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', gap: 12, marginTop: 28 }}>
               <button onClick={handleSave} disabled={saving}
                 style={{
-                  flex: 1, padding: '12px', background: '#E8362F',
-                  border: '1px solid #E8362F', color: '#050505',
+                  flex: 1, padding: '12px', background: token.accent,
+                  border: `1px solid ${token.accent}`, color: token.bg,
                   fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
                   textTransform: 'uppercase', cursor: saving ? 'not-allowed' : 'pointer',
-                  fontFamily: "'Hanken Grotesk', sans-serif", opacity: saving ? 0.6 : 1,
+                  fontFamily: font.body, opacity: saving ? 0.6 : 1,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
                 {saving ? <><Loader size={14} style={{ animation: 'spin 1s linear infinite' }} /> Saving...</> : 'Save Changes'}
@@ -657,12 +657,12 @@ export default function ProfilePage() {
               <button onClick={() => { setEditOpen(false); setAvatarPreview(null); setAvatarFile(null); }}
                 style={{
                   flex: 1, padding: '12px', background: 'transparent',
-                  border: '1px solid rgba(155,160,172,0.3)', color: SMOKE,
+                  border: `1px solid ${control.fieldBorder}`, color: SMOKE,
                   fontSize: 11, fontWeight: 600, letterSpacing: '0.1em',
                   textTransform: 'uppercase', cursor: 'pointer',
-                  fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.2s',
+                  fontFamily: font.body, transition: 'all 0.2s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(155,160,172,0.06)'; }}
+                onMouseEnter={e => { e.currentTarget.style.background = control.fieldBg; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>Cancel</button>
             </div>
 
@@ -671,13 +671,13 @@ export default function ProfilePage() {
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   width: '100%', marginTop: 16, padding: '10px',
-                  background: 'transparent', border: '1px solid rgba(255,255,255,0.06)',
+                  background: 'transparent', border: `1px solid ${alpha(token.text, 0.06)}`,
                   color: SMOKE, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
                   textTransform: 'uppercase', cursor: 'pointer', textDecoration: 'none',
-                  fontFamily: "'Hanken Grotesk', sans-serif", transition: 'all 0.2s',
+                  fontFamily: font.body, transition: 'all 0.2s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#EDE6D6'; e.currentTarget.style.borderColor = 'rgba(155,160,172,0.3)'; }}
-                onMouseLeave={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
+                onMouseEnter={e => { e.currentTarget.style.color = token.text; e.currentTarget.style.borderColor = control.fieldBorder; }}
+                onMouseLeave={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = alpha(token.text, 0.06); }}>
                 <FilmIcon size={12} /> Switch to Studio
               </Link>
             )}
@@ -686,7 +686,7 @@ export default function ProfilePage() {
               style={{
                 display: 'block', width: '100%', marginTop: 12, padding: '8px 0',
                 background: 'none', border: 'none', cursor: 'pointer',
-                color: '1444', fontSize: 11, fontFamily: "'Hanken Grotesk', sans-serif",
+                color: '1444', fontSize: 11, fontFamily: font.body,
                 textAlign: 'center', transition: 'color 0.2s',
               }}
               onMouseEnter={e => e.currentTarget.style.color = '1E8362F'}

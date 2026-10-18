@@ -5,7 +5,7 @@ import type { IngestState } from './useIngestStatus';
 import type { WizardMode } from './useFilmDraft';
 import EncodeProcessList from './EncodeProcessList';
 import { creatorPhase } from './phases';
-import { palette as p, control, alpha } from '@/lib/tokens';
+import { palette as p, alpha, token, radius } from '@/lib/tokens';
 import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 // Sticky progress strip shown on every wizard tab while a film is being
@@ -15,8 +15,8 @@ import { TEXT, ACCENT, MUTED } from './wizardStyles';
 function Bar({ pct, color = ACCENT }: { pct: number; color?: string }) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0));
   return (
-    <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden', flex: 1 }}>
-      <div style={{ width: `${v}%`, height: '100%', background: color, transition: 'width 0.25s ease' }} />
+    <div style={{ height: 4, background: token.hairline, borderRadius: radius.pill, overflow: 'hidden', flex: 1 }}>
+      <div style={{ width: '100%', height: '100%', background: color, transform: `scaleX(${v / 100})`, transformOrigin: 'left', transition: 'transform 0.25s ease' }} />
     </div>
   );
 }
@@ -55,7 +55,7 @@ export default function ProgressStrip({ title, uploading, uploadPct, ingest, mod
   const encode = ingest.stages?.encode;
 
   return (
-    <div style={{ position: 'sticky', top: 0, zIndex: 40, background: p.void, borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 18px', marginBottom: 20 }}>
+    <div style={{ position: 'sticky', top: 0, zIndex: 40, background: p.void, borderBottom: `1px solid ${token.hairline}`, padding: '12px 18px', marginBottom: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ width: 34, height: 34, borderRadius: '50%', background: failed ? alpha(ACCENT, 0.15) : done ? alpha(p.protest, 0.15) : alpha(MUTED, 0.15), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           {failed ? <X size={15} color={ACCENT} /> : done ? <Check size={15} color={p.protest} /> : <Film size={15} color={MUTED} />}

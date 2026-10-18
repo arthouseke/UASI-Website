@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, ChevronRight, ShieldAlert } from 'lucide-react';
 import Wordmark from '@/components/Wordmark';
-import { palette as p, token as t, font as f } from '@/lib/tokens';
+import { palette as p, token as t, font as f, alpha, control, radius } from '@/lib/tokens';
 
 export interface OnboardingPayout {
   method: 'mpesa' | 'bank';
@@ -29,12 +29,12 @@ const inputBase: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',
   padding: '13px 14px',
-  background: 'rgba(237,230,214,0.04)',
-  border: '1px solid rgba(237,230,214,0.18)',
+  background: alpha(t.text, 0.04),
+  border: `1px solid ${alpha(t.text, 0.18)}`,
   color: t.text,
   fontFamily: f.body,
   fontSize: 14,
-  borderRadius: 0,
+  borderRadius: radius.md,
 };
 
 const DEAL_FACTS: { big: string; small: string }[] = [
@@ -125,7 +125,7 @@ export default function CreatorOnboarding({
 
   return (
     <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: '1px solid rgba(237,230,214,0.08)' }}>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: `1px solid ${alpha(t.text, 0.08)}` }}>
         <Wordmark size={20} href="/" />
         <span style={{ fontFamily: f.mono, fontSize: 11, color: p.smoke }}>
           {email}
@@ -161,14 +161,14 @@ export default function CreatorOnboarding({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: t.accent, color: t.bg, border: 'none', padding: '17px 40px', fontFamily: f.body, fontSize: 15, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.15s ease' }}>
                 {activating ? 'Activating…' : 'Become a Creator'} <ChevronRight size={16} />
               </button>
-              {activateError && <div style={{ marginTop: 12, fontSize: 13, color: '#E05555' }}>{activateError}</div>}
+              {activateError && <div style={{ marginTop: 12, fontSize: 13, color: control.danger }}>{activateError}</div>}
               <div style={{ marginTop: 16, fontSize: 13, lineHeight: 1.6, color: p.smoke, maxWidth: 480 }}>
                 You&apos;ll land in Studio with an empty tray — ready for your first film. The deal and
                 payout setup below are optional; do them now or once your work is live.
               </div>
             </>
           ) : (
-            <div style={{ border: '1px solid rgba(45,95,232,0.45)', background: 'rgba(45,95,232,0.08)', padding: '20px 22px', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+            <div style={{ border: `1px solid ${alpha(t.apparatus, 0.45)}`, background: alpha(t.apparatus, 0.08), padding: '20px 22px', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
               <Check size={20} color={t.apparatus} style={{ marginTop: 2, flexShrink: 0 }} />
               <div>
                 <div style={{ fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 4 }}>You&apos;re a creator.</div>
@@ -187,8 +187,8 @@ export default function CreatorOnboarding({
         <section style={{ marginTop: 28 }}>
           <ToggleHead open={openPanel === 'deal'} label="The deal" hint="optional · ~10s" onToggle={() => setOpenPanel(openPanel === 'deal' ? null : 'deal')} />
           {openPanel === 'deal' && (
-            <div style={{ borderTop: '1px solid rgba(237,230,214,0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, padding: '20px 0', borderBottom: '1px solid rgba(237,230,214,0.1)' }}>
+            <div style={{ borderTop: `1px solid ${alpha(t.text, 0.1)}` }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, padding: '20px 0', borderBottom: `1px solid ${alpha(t.text, 0.1)}` }}>
                 <span style={{ fontFamily: f.display, fontWeight: 800, fontSize: 40, color: t.text, letterSpacing: '-0.02em' }}>KSh 45</span>
                 <span style={{ fontSize: 13, color: p.smoke }}>per qualifying view — no follower minimum, no payout minimum</span>
               </div>
@@ -204,7 +204,7 @@ export default function CreatorOnboarding({
             <div style={{ marginTop: 18 }}>
               <div style={{ display: 'flex', gap: 0 }}>
                 {(['mpesa', 'bank'] as const).map((m) => (
-                  <button key={m} onClick={() => setMethod(m)} style={{ flex: 1, padding: '12px 0', background: 'transparent', border: '1px solid', borderColor: method === m ? t.apparatus : 'rgba(237,230,214,0.2)', color: method === m ? t.text : p.smoke, fontFamily: f.body, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer' }}>
+                  <button key={m} onClick={() => setMethod(m)} style={{ flex: 1, padding: '12px 0', background: 'transparent', border: '1px solid', borderColor: method === m ? t.apparatus : alpha(t.text, 0.2), color: method === m ? t.text : p.smoke, fontFamily: f.body, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer' }}>
                     {m === 'mpesa' ? 'M-Pesa' : 'Bank transfer'}
                   </button>
                 ))}
@@ -223,7 +223,7 @@ export default function CreatorOnboarding({
               <div style={{ marginTop: 16 }}><Label>KRA PIN</Label><input value={kraPin} onChange={(e) => setKraPin(e.target.value)} placeholder="A123456789Z" aria-label="KRA PIN" style={inputBase} /></div>
 
               {/* Agreement — locked: needed before first payout, not before first upload */}
-              <div style={{ marginTop: 24, border: '1px solid rgba(237,230,214,0.12)', padding: '16px 18px', display: 'flex', alignItems: 'flex-start', gap: 12, background: 'rgba(237,230,214,0.02)' }}>
+              <div style={{ marginTop: 24, border: `1px solid ${alpha(t.text, 0.12)}`, padding: '16px 18px', display: 'flex', alignItems: 'flex-start', gap: 12, background: alpha(t.text, 0.02) }}>
                 <ShieldAlert size={18} color={agreementAvailable ? t.accent : p.smoke} style={{ marginTop: 2, flexShrink: 0 }} />
                 <div style={{ fontSize: 13, lineHeight: 1.6, color: p.smoke }}>
                   <b style={{ color: t.text }}>Creator Agreement</b> — {agreementAvailable
@@ -263,7 +263,7 @@ function ToggleHead({ open, label, hint, onToggle }: { open: boolean; label: str
 
 function FactRow({ big, small }: { big: string; small: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, padding: '20px 0', borderBottom: '1px solid rgba(237,230,214,0.1)' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, padding: '20px 0', borderBottom: `1px solid ${alpha(t.text, 0.1)}` }}>
       <div style={{ fontFamily: f.display, fontWeight: 700, fontSize: 17, color: t.text, minWidth: 200 }}>{big}</div>
       <div style={{ fontSize: 13, lineHeight: 1.5, color: p.smoke }}>{small}</div>
     </div>

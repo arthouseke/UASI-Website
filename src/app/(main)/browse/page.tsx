@@ -7,7 +7,7 @@ import { getAllFilms, getCollections } from '@/lib/films';
 import { useWindowWidth, useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import type { Film } from '@/lib/allFilms';
-import { fluid } from '@/lib/tokens';
+import { fluid, token, alpha, font } from '@/lib/tokens';
 
 interface Collection {
   title: string; description: string; films: Film[]; slug: string; cover?: string | null;
@@ -30,17 +30,17 @@ const AFRICA = [
 const STYLE = `
   .b-scroller { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
   .b-scroller::-webkit-scrollbar { display: none; }
-  .b-card { flex: 0 0 190px; background: #1a1a1a; border: 1px solid rgba(155,160,172,0.18); cursor: pointer; position: relative; transition: border-color 0.18s; }
-  .b-card:hover, .b-card:focus-visible { border-color: rgba(155,160,172,0.4); }
+  .b-card { flex: 0 0 190px; background: ${token.surface}; border: 1px solid ${alpha(token.muted, 0.18)}; cursor: pointer; position: relative; transition: border-color 0.18s; }
+  .b-card:hover, .b-card:focus-visible { border-color: ${alpha(token.muted, 0.4)}; }
   .b-frame { position: relative; aspect-ratio: 1 / 1; overflow: hidden; }
   .b-info { padding: 11px 12px 13px; }
-  .b-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13.5px; text-transform: uppercase; color: #EDE6D6; line-height: 1.2; }
-  .b-meta { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; color: #9BA0AC; margin-top: 5px; }
-  .essay-card { flex: 0 0 280px; background: #EDE6D6; color: #050505; padding: 22px 20px; cursor: pointer; border: 1px solid rgba(5,5,5,0.08); }
-  .essay-tag { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #E8362F; letter-spacing: 0.08em; text-transform: uppercase; }
-  .essay-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 19px; margin-top: 10px; line-height: 1.1; }
-  .essay-body { font-size: 12.5px; color: rgba(5,5,5,0.75); margin-top: 8px; line-height: 1.5; }
-  .essay-link { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; margin-top: 14px; color: #050505; border-top: 1px solid rgba(5,5,5,0.15); padding-top: 10px; }
+  .b-title { font-family: ${font.display}; font-weight: 700; font-size: 13.5px; text-transform: uppercase; color: ${token.text}; line-height: 1.2; }
+  .b-meta { font-family: ${font.mono}; font-size: 9.5px; color: ${token.muted}; margin-top: 5px; }
+  .essay-card { flex: 0 0 280px; background: ${token.text}; color: ${token.bg}; padding: 22px 20px; cursor: pointer; border: 1px solid ${alpha(token.bg, 0.08)}; }
+  .essay-tag { font-family: ${font.mono}; font-size: 10px; color: ${token.accent}; letter-spacing: 0.08em; text-transform: uppercase; }
+  .essay-title { font-family: ${font.display}; font-weight: 700; font-size: 19px; margin-top: 10px; line-height: 1.1; }
+  .essay-body { font-size: 12.5px; color: ${alpha(token.bg, 0.75)}; margin-top: 8px; line-height: 1.5; }
+  .essay-link { font-family: ${font.mono}; font-size: 10.5px; margin-top: 14px; color: ${token.bg}; border-top: 1px solid ${alpha(token.bg, 0.15)}; padding-top: 10px; }
 `;
 
 function BrowsePage() {
@@ -130,8 +130,8 @@ function BrowsePage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ color: 'rgba(237,230,214,0.2)', fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 12, letterSpacing: '0.1em' }}>Loading&hellip;</div>
+      <div style={{ minHeight: '100vh', background: token.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ color: alpha(token.text, 0.2), fontFamily: font.body, fontSize: 12, letterSpacing: '0.1em' }}>Loading&hellip;</div>
       </div>
     );
   }
@@ -139,35 +139,35 @@ function BrowsePage() {
   if (drillCollection) {
     const drillFilms = drillCollection.films;
     return (
-      <div className="page-fade" style={{ minHeight: '100vh', background: '#050505', color: '#EDE6D6' }}>
+      <div className="page-fade" style={{ minHeight: '100vh', background: token.bg, color: token.text }}>
         <div style={{ padding: `32px ${gutter} 0` }}>
           <button onClick={handleBackFromDrill}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 11, color: 'rgba(237,230,214,0.4)', letterSpacing: '0.06em', marginBottom: 16 }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: font.body, fontSize: 11, color: alpha(token.text, 0.4), letterSpacing: '0.06em', marginBottom: 16 }}>
             <ArrowLeft size={14} /> Back
           </button>
-          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.12em', color: '#E8362F', textTransform: 'uppercase', marginBottom: 10 }}>Curated Collection</div>
-          <h1 style={{ margin: '0 0 8px', fontSize: isMobile ? 32 : 42, fontWeight: 800, letterSpacing: '-0.02em', color: '#EDE6D6', lineHeight: 1, fontFamily: "'Syne', sans-serif" }}>{drillCollection.title}</h1>
+          <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', color: token.accent, textTransform: 'uppercase', marginBottom: 10 }}>Curated Collection</div>
+          <h1 style={{ margin: '0 0 8px', fontSize: isMobile ? 32 : 42, fontWeight: 800, letterSpacing: '-0.02em', color: token.text, lineHeight: 1, fontFamily: font.display }}>{drillCollection.title}</h1>
           {drillCollection.description && (
-            <p style={{ margin: '0 0 8px', fontSize: 13, color: 'rgba(237,230,214,0.6)', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.5, maxWidth: 600 }}>{drillCollection.description}</p>
+            <p style={{ margin: '0 0 8px', fontSize: 13, color: alpha(token.text, 0.6), fontFamily: font.body, lineHeight: 1.5, maxWidth: 600 }}>{drillCollection.description}</p>
           )}
         </div>
         <section style={{ padding: `32px ${gutter} 80px` }}>
-          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, color: '#9BA0AC', letterSpacing: '0.06em', marginBottom: 16 }}>{drillFilms.length} film{drillFilms.length !== 1 ? 's' : ''}</div>
+          <div style={{ fontFamily: font.mono, fontSize: 10, color: token.muted, letterSpacing: '0.06em', marginBottom: 16 }}>{drillFilms.length} film{drillFilms.length !== 1 ? 's' : ''}</div>
           {drillFilms.length === 0 ? (
             <div style={{ padding: '80px 0', textAlign: 'center' }}>
-              <div style={{ fontSize: 14, color: 'rgba(237,230,214,0.3)', fontFamily: "'Hanken Grotesk', sans-serif", letterSpacing: '0.04em' }}>No films in this collection yet.</div>
+              <div style={{ fontSize: 14, color: alpha(token.text, 0.3), fontFamily: font.body, letterSpacing: '0.04em' }}>No films in this collection yet.</div>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(auto-fill, minmax(140px, 1fr))' : 'repeat(auto-fill, minmax(170px, 1fr))', gap: isMobile ? 12 : 16 }}>
               {drillFilms.map(f => (
                 <div key={f.id} role="link" tabIndex={0} onClick={() => goToFilm(f)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(f)} onMouseEnter={() => setDrillHovered(f.id)} onMouseLeave={() => setDrillHovered(null)}
                   style={{ cursor: 'pointer', transition: 'transform 0.2s ease', transform: drillHovered === f.id ? 'translateY(-4px)' : 'translateY(0)' }}>
-                  <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: drillHovered === f.id ? '1.5px solid rgba(45,95,232,0.6)' : '1px solid rgba(255,255,255,0.06)', boxShadow: drillHovered === f.id ? '0 8px 30px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.2)', transition: 'border 0.2s, box-shadow 0.25s' }}>
+                  <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: drillHovered === f.id ? `1.5px solid ${alpha(token.apparatus, 0.6)}` : `1px solid ${alpha(token.text, 0.06)}`, boxShadow: drillHovered === f.id ? `0 8px 30px ${alpha(token.bg, 0.5)}` : `0 2px 8px ${alpha(token.bg, 0.2)}`, transition: 'border 0.2s, box-shadow 0.25s' }}>
                     <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s', transform: drillHovered === f.id ? 'scale(1.06)' : 'scale(1)' }} />
                   </div>
                   <div style={{ marginTop: 8, paddingLeft: 2 }}>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: drillHovered === f.id ? '#E8362F' : '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", lineHeight: 1.3, transition: 'color 0.2s' }}>{f.title}</div>
-                    <div style={{ fontSize: 10, color: '#9BA0AC', fontFamily: "'Hanken Grotesk', sans-serif", marginTop: 2 }}>{f.year}</div>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: drillHovered === f.id ? token.accent : token.muted, fontFamily: font.body, lineHeight: 1.3, transition: 'color 0.2s' }}>{f.title}</div>
+                    <div style={{ fontSize: 10, color: token.muted, fontFamily: font.body, marginTop: 2 }}>{f.year}</div>
                   </div>
                 </div>
               ))}
@@ -179,13 +179,13 @@ function BrowsePage() {
   }
 
   return (
-    <div className="page-fade" style={{ minHeight: '100vh', background: '#050505', color: '#EDE6D6' }}>
+    <div className="page-fade" style={{ minHeight: '100vh', background: token.bg, color: token.text }}>
       <style>{STYLE}</style>
 
       {/* Intro */}
       <div style={{ padding: `44px ${gutter} 10px` }}>
-        <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, textTransform: 'uppercase', fontSize: isMobile ? 26 : 'clamp(26px, 3.4vw, 42px)', color: '#EDE6D6', margin: 0 }}>Discover</h1>
-        <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: '#9BA0AC', marginTop: 10, letterSpacing: '0.02em' }}>
+        <h1 style={{ fontFamily: font.display, fontWeight: 800, textTransform: 'uppercase', fontSize: isMobile ? 26 : 'clamp(26px, 3.4vw, 42px)', color: token.text, margin: 0 }}>Discover</h1>
+        <p style={{ fontFamily: font.mono, fontSize: 11.5, color: token.muted, marginTop: 10, letterSpacing: '0.02em' }}>
           curated, not algorithmic &mdash; no &ldquo;because you watched,&rdquo; no trending shelf
         </p>
       </div>
@@ -195,10 +195,10 @@ function BrowsePage() {
         <section style={{ padding: `38px ${gutter}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#E8362F' }}>Curated Collections</div>
-              <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13.5, color: '#9BA0AC', marginTop: 6, maxWidth: 520 }}>Not algorithms. Someone actually chose these.</div>
+              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>Curated Collections</div>
+              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Not algorithms. Someone actually chose these.</div>
             </div>
-            <a href="/search" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#9BA0AC', textDecoration: 'none', whiteSpace: 'nowrap' }}>All collections &rarr;</a>
+            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All collections &rarr;</a>
           </div>
           <div className="b-scroller">
             {featuredCollections.map((col, ci) => (
@@ -221,10 +221,10 @@ function BrowsePage() {
         <section style={{ padding: `38px ${gutter}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#E8362F' }}>New Arrivals</div>
-              <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13.5, color: '#9BA0AC', marginTop: 6, maxWidth: 520 }}>Recently added to the library.</div>
+              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>New Arrivals</div>
+              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Recently added to the library.</div>
             </div>
-            <a href="/search" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#9BA0AC', textDecoration: 'none', whiteSpace: 'nowrap' }}>All new &rarr;</a>
+            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All new &rarr;</a>
           </div>
           <div className="b-scroller">
             {newArrivals.map(f => (
@@ -247,10 +247,10 @@ function BrowsePage() {
         <section style={{ padding: `38px ${gutter}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#E8362F' }}>Newcomers</div>
-              <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13.5, color: '#9BA0AC', marginTop: 6, maxWidth: 520 }}>Debut work. Nobody said yes before this.</div>
+              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>Newcomers</div>
+              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Debut work. Nobody said yes before this.</div>
             </div>
-            <a href="/search" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#9BA0AC', textDecoration: 'none', whiteSpace: 'nowrap' }}>All newcomers &rarr;</a>
+            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All newcomers &rarr;</a>
           </div>
           <div className="b-scroller">
             {newcomerFilms.map(f => (
@@ -273,10 +273,10 @@ function BrowsePage() {
         <section style={{ padding: `38px ${gutter}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#F2A93B' }}>The Continent</div>
-              <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13.5, color: '#9BA0AC', marginTop: 6, maxWidth: 520 }}>Films from Kenya and across Africa &mdash; the reason this platform exists.</div>
+              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.gold }}>The Continent</div>
+              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Films from Kenya and across Africa &mdash; the reason this platform exists.</div>
             </div>
-            <a href="/search" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#9BA0AC', textDecoration: 'none', whiteSpace: 'nowrap' }}>All regional &rarr;</a>
+            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All regional &rarr;</a>
           </div>
           <div className="b-scroller">
             {continentFilms.map(f => (
@@ -299,10 +299,10 @@ function BrowsePage() {
         <section style={{ padding: `38px ${gutter}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#E8362F' }}>From The First Draft</div>
-              <div style={{ fontFamily: "'Hanken Grotesk', sans-serif", fontSize: 13.5, color: '#9BA0AC', marginTop: 6, maxWidth: 520 }}>Essays that led us to a film, not the other way around.</div>
+              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>From The First Draft</div>
+              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Essays that led us to a film, not the other way around.</div>
             </div>
-            <a href="/first-draft" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#9BA0AC', textDecoration: 'none', whiteSpace: 'nowrap' }}>Read more &rarr;</a>
+            <a href="/first-draft" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>Read more &rarr;</a>
           </div>
           <div className="b-scroller">
             {essays.map(e => (
@@ -318,18 +318,13 @@ function BrowsePage() {
           </div>
         </section>
       )}
-
-      {/* Footer */}
-      <footer style={{ padding: `44px ${gutter} 60px`, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: '#9BA0AC' }}>
-        ARTHOUSE &mdash; DISCOVER &mdash; THE CURATED WALL
-      </footer>
     </div>
   );
 }
 
 export default function BrowsePageWrapper() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#050505' }} />}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: token.bg }} />}>
       <BrowsePage />
     </Suspense>
   );

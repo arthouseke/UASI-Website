@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { studioFetch, AnalyticsData, fmtPct } from './studio';
-import { Card, SectionHead } from './primitives';
+import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { token, font } from '@/lib/tokens';
 
 function H({ children }: { children: React.ReactNode }) {
@@ -13,7 +14,7 @@ function FunnelBar({ stage, value }: { stage: string; value: number }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
-        <div style={{ flex: 1, background: token.apparatus, borderRadius: '2px 2px 0 0', height: Math.max(value, 1) * 6 + 24, minHeight: 24 }} />
+        <div style={{ flex: 1, background: token.apparatus, height: Math.max(value, 1) * 6 + 24, minHeight: 24 }} />
         <div style={{ fontFamily: font.mono, fontSize: 24, fontWeight: 500, color: token.text, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
       </div>
       <div style={{ marginTop: 8, fontSize: 11, color: token.muted, lineHeight: 1.4 }}>{stage}</div>
@@ -77,7 +78,7 @@ export default function AnalyticsView() {
 
   return (
     <div style={{ maxWidth: 1140 }}>
-      <SectionHead
+      <PageHeader
         eyebrow="Studio"
         title="Analytics"
         sub="Engagement and audience behavior — deliberately separate from money."
@@ -133,7 +134,7 @@ export default function AnalyticsView() {
                 const h = Math.round((t.qualifying_views / max) * 100);
                 return (
                   <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                    <div style={{ width: '100%', height: Math.max(h, 3) + '%', background: token.apparatus, minHeight: 3, borderRadius: '2px 2px 0 0' }} />
+                    <div style={{ width: '100%', height: Math.max(h, 3) + '%', background: token.apparatus, minHeight: 3 }} />
                     <span style={{ fontFamily: font.mono, fontSize: 8, color: token.muted }}>{t.day.slice(5)}</span>
                   </div>
                 );

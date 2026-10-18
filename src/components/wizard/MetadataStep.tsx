@@ -1,6 +1,7 @@
 'use client';
 
 import { card, cardTitle, cardHint, TEXT } from './wizardStyles';
+import { token, alpha, radius } from '@/lib/tokens';
 
 // Read-only technical readout of the source file (Stage 0 probe / film_assets
 // 'source' row). Rendered inside the Source step once probing completes. This is
@@ -48,8 +49,8 @@ function audioLabel(ch: unknown): string {
 
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
-      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: 'rgba(237,230,214,0.35)', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
+    <div style={{ padding: '12px 14px', background: alpha(token.text, 0.02), border: `1px solid ${alpha(token.text, 0.06)}`, borderRadius: radius.md }}>
+      <div style={{ fontSize: 9, letterSpacing: '0.12em', color: alpha(token.text, 0.35), textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
       <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{value || '—'}</div>
     </div>
   );

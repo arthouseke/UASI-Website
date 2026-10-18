@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, TrendingDown, TrendingUp } from 'lucide-react';
-import { token as t, font as f, palette as p, alpha as a } from '@/lib/tokens';
+import { token as t, font as f, palette as p, alpha as a, control, radius } from '@/lib/tokens';
 
 interface Delta {
   dir: 'up' | 'down' | 'flat';
@@ -38,9 +38,9 @@ function ksh(n: number): string {
 }
 
 const cardStyle = {
-  border: '1px solid rgba(255,255,255,0.08)',
+  border: `1px solid ${t.hairline}`,
   background: t.surface,
-  borderRadius: 8 as const,
+  borderRadius: radius.md,
   padding: '16px 20px',
 } as const;
 
@@ -49,14 +49,14 @@ const eyebrow = { fontSize: 9, letterSpacing: '0.16em', color: t.accent, textTra
 function DeltaChip({ delta }: { delta: Delta }) {
   if (delta.dir === 'up' && delta.pct != null) {
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: f.mono, fontSize: 11, fontWeight: 700, color: t.apparatus, background: a(p.protest, 0.12), borderRadius: 4, padding: '2px 8px' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: f.mono, fontSize: 11, fontWeight: 700, color: t.apparatus, background: a(p.protest, 0.12), borderRadius: radius.md, padding: '2px 8px' }}>
         <TrendingUp size={12} /> {delta.pct}%
       </span>
     );
   }
   if (delta.dir === 'down' && delta.pct != null) {
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: f.mono, fontSize: 11, fontWeight: 700, color: p.smoke, background: 'rgba(155,160,172,0.12)', borderRadius: 4, padding: '2px 8px' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: f.mono, fontSize: 11, fontWeight: 700, color: p.smoke, background: a(t.muted, 0.12), borderRadius: radius.md, padding: '2px 8px' }}>
         <TrendingDown size={12} /> {delta.pct}%
       </span>
     );
@@ -71,7 +71,7 @@ function KpiCard({ label, value, delta, trend }: { label: string; value: string;
       <div style={{ fontFamily: f.mono, fontSize: 26, color: t.text, marginBottom: 8 }}>{value}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <DeltaChip delta={delta} />
-        <span style={{ fontSize: 11, color: 'rgba(237,230,214,0.5)' }}>{trend}</span>
+        <span style={{ fontSize: 11, color: a(t.text, 0.5) }}>{trend}</span>
       </div>
     </div>
   );
@@ -79,7 +79,7 @@ function KpiCard({ label, value, delta, trend }: { label: string; value: string;
 
 function ViewsChart({ series }: { series: SeriesPoint[] }) {
   if (series.length < 2) {
-    return <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)', padding: '48px 0' }}>Not enough data yet.</div>;
+    return <div style={{ fontSize: 13, color: a(t.text, 0.4), padding: '48px 0' }}>Not enough data yet.</div>;
   }
   const W = 720;
   const H = 240;
@@ -102,7 +102,7 @@ function ViewsChart({ series }: { series: SeriesPoint[] }) {
       {gridYs.map((y, i) => (
         <line key={`g${i}`} x1={padL} x2={padL + innerW} y1={y} y2={y} stroke={a(p.protest, 0.16)} strokeWidth="1" />
       ))}
-      <polygon points={area} fill="rgba(45,95,232,0.10)" />
+      <polygon points={area} fill={a(t.apparatus, 0.1)} />
       <polyline points={pts} fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       {series.map((s, i) => (
         <circle key={`pt${i}`} cx={px(i)} cy={py(s.count)} r="2.4" fill={a(p.newsprint, 0.7)} />
@@ -144,17 +144,17 @@ export default function OverviewView() {
           <div style={eyebrow}>Overview</div>
           <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 24, margin: '6px 0 0' }}>Platform Dashboard</h2>
         </div>
-        <Link href="/admin/films" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '11px 18px', fontFamily: f.body, fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none', borderRadius: 8 }}>
+        <Link href="/admin/films" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '11px 18px', fontFamily: f.body, fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none', borderRadius: radius.md }}>
           <Plus size={15} /> New Film
         </Link>
       </div>
 
       {error && (
-        <div style={{ fontSize: 12, color: '#E05555', background: 'rgba(224,85,85,0.08)', border: '1px solid rgba(224,85,85,0.2)', padding: '10px 14px', marginBottom: 16 }}>{error}</div>
+        <div style={{ fontSize: 12, color: control.danger, background: control.dangerBg, border: `1px solid ${control.dangerBorder}`, padding: '10px 14px', marginBottom: 16 }}>{error}</div>
       )}
 
       {!data ? (
-        !error && <div style={{ fontSize: 13, color: 'rgba(237,230,214,0.4)' }}>Loading…</div>
+        !error && <div style={{ fontSize: 13, color: a(t.text, 0.4) }}>Loading…</div>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 16 }}>
@@ -170,7 +170,7 @@ export default function OverviewView() {
                 <div style={eyebrow}>Views</div>
                 <div style={{ fontFamily: f.display, fontWeight: 700, fontSize: 16, color: t.text, margin: '4px 0 0' }}>Last {months} months</div>
               </div>
-              <div style={{ display: 'inline-flex', borderRadius: 6, border: '1px solid rgba(237,230,214,0.2)' }}>
+              <div style={{ display: 'inline-flex', borderRadius: radius.md, border: `1px solid ${a(t.text, 0.2)}` }}>
                 {([3, 6] as const).map((m) => (
                   <button key={m} onClick={() => setMonths(m)} aria-pressed={months === m}
                     style={{ padding: '6px 12px', background: months === m ? a(p.protest, 0.14) : 'transparent', border: 'none', color: months === m ? t.text : p.smoke, fontFamily: f.mono, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>

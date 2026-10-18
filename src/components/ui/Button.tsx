@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     boxSizing: 'border-box', transition: 'all 0.2s ease', width: full ? '100%' : 'auto', opacity: disabled ? 0.5 : 1,
     ...SIZES[size], ...VARIANTS[variant], ...style,
   };
-  const spinner = <span style={{ width: 12, height: 12, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: variant === 'primary' ? token.bg : '#fff', animation: 'ah-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />;
+  const spinner = <span style={{ width: 12, height: 12, borderRadius: '50%', border: `2px solid ${alpha(token.text, 0.3)}`, borderTopColor: variant === 'primary' ? token.bg : token.text, animation: 'ah-spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }} />;
   const inner = <>{loading ? spinner : children}</>;
   if (href) {
     return <Link href={href} onClick={onClick} title={title} style={base}>{inner}</Link>;
@@ -62,4 +62,4 @@ export function focusRing(on: boolean | undefined): React.CSSProperties {
 }
 
 /** Faint fill used by custom on-state controls (chip, radio-check). */
-export const onFill = alpha('#E8362F', 0.05);
+export const onFill = alpha(token.accent, 0.05);
