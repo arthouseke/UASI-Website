@@ -3,6 +3,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getServerActor, actorCan } from '@/lib/serverAuth';
+import { requireAal2 } from '@/lib/adminMfa';
 
 const run = promisify(execFile);
 
@@ -52,6 +53,11 @@ export async function POST(request: NextRequest) {
   const actor = await getServerActor(supabase, userId);
   if (!actorCan(actor, 'content.films') && film?.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  if (actorCan(actor, 'content.films')) {
+    const mfaGate = await requireAal2(request, userId);
+    if (mfaGate) return mfaGate;
   }
 
   if (!job.status?.startsWith('failed')) {

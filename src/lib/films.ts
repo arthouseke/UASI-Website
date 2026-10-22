@@ -321,21 +321,6 @@ export async function getFilmBySlug(slug: string): Promise<Film | null> {
   return fallback ? enrichFallback(fallback) : null;
 }
 
-// All films including drafts/submitted ones — scoped to the admin tab only.
-// The admin anon-key client reads every row via the "Films admin all" policy,
-// so this is safe to call from the admin UI. Never used on public pages.
-export async function getAdminFilms(): Promise<Film[]> {
-  try {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from('films')
-      .select(FILM_QUERY)
-      .order('id') as unknown as { data: FilmWithJoins[] | null };
-    if (data && data.length > 0) return data.map(mapRowToFilm);
-  } catch {}
-  return [];
-}
-
 export async function getFilmsByTitles(titles: string[]): Promise<Film[]> {
   if (titles.length === 0) return [];
   try {
@@ -421,6 +406,7 @@ export interface EditorialSection {
   key: string;
   title: string;
   eyebrow: string;
+  placement: 'home' | 'discover';
   source: 'curated' | 'algorithm';
   section_type: 'row' | 'themes' | 'director';
   meta: {
@@ -432,6 +418,9 @@ export interface EditorialSection {
     person_id?: number;
     stats?: string[];
     themes?: EditorialTheme[];
+    note?: string;
+    system?: boolean;
+    accent?: string;
     [k: string]: unknown;
   };
   film_ids: number[];
@@ -442,14 +431,15 @@ export interface EditorialSection {
 }
 
 let cachedSections: EditorialSection[] | null = null;
+let cachedDiscoverSections: EditorialSection[] | null = null;
 
-export async function getEditorialSections(): Promise<EditorialSection[]> {
-  if (cachedSections) return cachedSections;
+async function loadEditorialSections(placement: 'home' | 'discover'): Promise<EditorialSection[]> {
   try {
     const supabase = createClient();
     const { data } = await (supabase.from('editorial_sections') as any)
       .select('*')
       .eq('enabled', true)
+      .eq('placement', placement)
       .order('sort_order') as { data: any[] | null };
     if (data && data.length > 0) {
       const allFilms = await getAllFilms();
@@ -465,7 +455,7 @@ export async function getEditorialSections(): Promise<EditorialSection[]> {
           .in('id', personIds) as { data: any[] | null };
         if (peopleRows) for (const p of peopleRows) peopleMap.set(p.id, p);
       }
-      cachedSections = data.map(row => {
+      return data.map(row => {
         const meta = row.meta || {};
         const personId = Number(meta.person_id);
         return {
@@ -473,6 +463,7 @@ export async function getEditorialSections(): Promise<EditorialSection[]> {
           key: row.key,
           title: row.title,
           eyebrow: row.eyebrow || '',
+          placement,
           source: row.source === 'algorithm' ? 'algorithm' : 'curated',
           section_type: (row.section_type === 'themes' || row.section_type === 'director' ? row.section_type : 'row'),
           meta,
@@ -483,10 +474,21 @@ export async function getEditorialSections(): Promise<EditorialSection[]> {
           person: personId && peopleMap.has(personId) ? peopleMap.get(personId) : undefined,
         };
       });
-      return cachedSections;
     }
   } catch {}
   return [];
+}
+
+export async function getEditorialSections(): Promise<EditorialSection[]> {
+  if (cachedSections) return cachedSections;
+  cachedSections = await loadEditorialSections('home');
+  return cachedSections;
+}
+
+export async function getDiscoverSections(): Promise<EditorialSection[]> {
+  if (cachedDiscoverSections) return cachedDiscoverSections;
+  cachedDiscoverSections = await loadEditorialSections('discover');
+  return cachedDiscoverSections;
 }
 
 export async function searchFilms(query: string): Promise<Film[]> {
@@ -528,4 +530,5 @@ export function clearCache() {
   cachedFilms = null;
   cachedCollections = null;
   cachedSections = null;
+  cachedDiscoverSections = null;
 }

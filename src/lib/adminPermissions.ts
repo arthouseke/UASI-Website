@@ -31,8 +31,8 @@ export type AdminPermissionKey = (typeof PERMISSION_KEYS)[number];
 
 export const PERMISSION_LABELS: Record<string, string> = {
   'overview.dashboard': 'Dashboard',
-  'content.hero_landing': 'Hero & Landing',
-  'content.homepage_sections': 'Homepage Sections',
+  'content.hero_landing': 'Homepage Hero (legacy)',
+  'content.homepage_sections': 'Homepage & Discover',
   'content.collections': 'Collections',
   'content.films': 'Films',
   'content.first_draft': 'The First Draft',
@@ -63,8 +63,8 @@ export const ADMIN_NAV: { category: string; items: AdminNavItem[] }[] = [
   {
     category: 'Content',
     items: [
-      { href: '/admin/hero', label: 'Hero & Landing', permission: 'content.hero_landing' },
-      { href: '/admin/homepage', label: 'Homepage Sections', permission: 'content.homepage_sections' },
+      { href: '/admin/homepage', label: 'Homepage', permission: 'content.homepage_sections' },
+      { href: '/admin/discover', label: 'Discover', permission: 'content.homepage_sections' },
       { href: '/admin/collections', label: 'Collections', permission: 'content.collections' },
       { href: '/admin/films', label: 'Films', permission: 'content.films' },
       { href: '/admin/first-draft', label: 'The First Draft', permission: 'content.first_draft' },

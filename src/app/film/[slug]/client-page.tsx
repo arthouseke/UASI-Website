@@ -7,7 +7,7 @@ import { Play, Plus, Check, ArrowLeft, Film, ChevronLeft, ChevronRight, External
 import { getFilmBySlug, getAllFilms, getCollections } from '@/lib/films';
 import type { Film as FilmType } from '@/lib/allFilms';
 import SiteHeader, { HEADER_HEIGHT } from '@/components/chrome/SiteHeader';
-import { alpha, font, radius, token } from '@/lib/tokens';
+import { alpha, control, font, radius, token } from '@/lib/tokens';
 import { useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { legacyToExtras } from '@/lib/media';
@@ -112,10 +112,10 @@ export default function FilmDetailClient() {
     } catch {}
   };
 
-  const tabs: { key: Tab; label: string; disabled?: boolean }[] = [
+  const tabs: { key: Tab; label: string }[] = [
     { key: 'suggested', label: 'Suggested' },
-    { key: 'extras', label: 'Extras', disabled: !hasExtras },
-    { key: 'crew', label: 'Cast & Crew', disabled: film.crew.length === 0 && film.cast.length === 0 },
+    ...(hasExtras ? [{ key: 'extras' as Tab, label: 'Extras' }] : []),
+    ...(film.crew.length > 0 || film.cast.length > 0 ? [{ key: 'crew' as Tab, label: 'Cast & Crew' }] : []),
     { key: 'details', label: 'Details' },
   ];
 
@@ -157,10 +157,10 @@ export default function FilmDetailClient() {
           </div>
           <p style={{ fontSize: 14, color: alpha(token.text, 0.7), lineHeight: 1.6, margin: '0 0 20px', maxWidth: 520, fontFamily: font.body, fontWeight: 300 }}>{film.synopsis}</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={() => router.push(`/watch/${film.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 28px', background: token.accent, border: `1px solid ${token.accent}`, borderRadius: radius.md, fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: token.text, textTransform: 'uppercase', cursor: 'pointer' }}
+            <button onClick={() => router.push(`/watch/${film.id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 28px', background: token.accent, border: `1px solid ${token.accent}`, borderRadius: radius.md, fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: control.onText, textTransform: 'uppercase', cursor: 'pointer' }}
               onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; }}
               onMouseLeave={e => { e.currentTarget.style.opacity = '1'; }}>
-              <Play size={14} fill={token.text} color={token.text} /> Watch Now
+              <Play size={14} fill={control.onText} color={control.onText} /> Watch Now
             </button>
             <button onClick={() => film.trailerUrl && openPlayer(film.trailerUrl, `${film.title} — Official Trailer`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 20px', background: alpha(token.bg, 0.4), backdropFilter: 'blur(8px)', border: `1px solid ${alpha(token.text, 0.15)}`, borderRadius: radius.md, fontFamily: font.body, fontWeight: 600, fontSize: 11, letterSpacing: '0.1em', color: alpha(token.text, 0.7), textTransform: 'uppercase', cursor: film.trailerUrl ? 'pointer' : 'default' }}>
               <Film size={13} /> Trailer
@@ -177,8 +177,8 @@ export default function FilmDetailClient() {
         {tabs.map(t => {
           const active = tab === t.key;
           return (
-            <button key={t.key} disabled={t.disabled} onClick={() => setTab(t.key)}
-              style={{ position: 'relative', padding: '0 24px', height: '100%', background: 'none', border: 'none', cursor: t.disabled ? 'default' : 'pointer', fontFamily: font.body, fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: t.disabled ? alpha(token.text, 0.15) : active ? token.text : alpha(token.text, 0.4) }}>
+            <button key={t.key} onClick={() => setTab(t.key)}
+              style={{ position: 'relative', padding: '0 24px', height: '100%', background: 'none', border: 'none', cursor: 'pointer', fontFamily: font.body, fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: active ? token.text : token.muted }}>
               {t.label}
               {active && <div style={{ position: 'absolute', bottom: 0, left: '20%', right: '20%', height: 2, background: token.accent }} />}
             </button>

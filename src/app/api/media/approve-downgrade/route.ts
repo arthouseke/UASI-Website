@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getServerActor, actorCan } from '@/lib/serverAuth';
+import { requireAal2 } from '@/lib/adminMfa';
 
 export async function POST(request: NextRequest) {
   const supabase = createServiceClient();
@@ -19,6 +20,9 @@ export async function POST(request: NextRequest) {
   if (!actorCan(actor, 'content.films')) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+
+  const mfaGate = await requireAal2(request, userId);
+  if (mfaGate) return mfaGate;
 
   let body: { film_id?: number };
   try {

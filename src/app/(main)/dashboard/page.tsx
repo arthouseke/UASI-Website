@@ -243,9 +243,9 @@ export default function DashboardPage() {
             </div>
             <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 36 : isTablet ? 48 : 56, lineHeight: 0.92, letterSpacing: '-0.03em', color: t.text, margin: '0 0 12px' }}>{active.title}</h1>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20 }}>
-              <span style={{ fontSize: 11, color: alpha(t.text, 0.45), letterSpacing: '0.06em' }}>{active.year}</span>
+              <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{active.year}</span>
               <div style={{ width: 16, height: 1, background: t.accent }} />
-              <span style={{ fontSize: 11, color: alpha(t.text, 0.45), letterSpacing: '0.06em' }}>{active.genre}</span>
+              <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{active.genre}</span>
             </div>
             {active.isContinue ? (
               <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: t.apparatus, marginBottom: 16 }}>
@@ -276,13 +276,15 @@ export default function DashboardPage() {
           </div>
 
           {/* Mono counter + clickable segments (interaction only) */}
-          <div style={{ position: 'absolute', bottom: 24, left: pad, zIndex: 10, fontFamily: font.mono, fontSize: 11, letterSpacing: '0.14em', color: alpha(t.text, 0.5) }}>
+          <div style={{ position: 'absolute', bottom: 24, left: pad, zIndex: 10, fontFamily: font.mono, fontSize: 11, letterSpacing: '0.14em', color: alpha(t.text, 0.7) }}>
             {String(heroIdxClamped + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
           </div>
           <div style={{ position: 'absolute', bottom: 28, right: pad, zIndex: 10, display: 'flex', gap: 6 }}>
             {heroSlides.map((s, i) => (
               <button key={s.id} onClick={() => setHeroIdx(i)} aria-label={`Slide ${i + 1}: ${s.title}`}
-                style={{ width: i === heroIdxClamped ? 28 : 14, height: 3, background: i === heroIdxClamped ? t.accent : alpha(t.text, 0.2), border: 'none', cursor: 'pointer', transition: 'all 0.3s ease' }} />
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: 0, background: 'none', border: 'none', cursor: 'pointer' }}>
+                <span style={{ display: 'block', width: i === heroIdxClamped ? 28 : 14, height: 3, background: i === heroIdxClamped ? t.accent : alpha(t.text, 0.2), transition: 'all 0.3s ease' }} />
+              </button>
             ))}
           </div>
         </section>
@@ -329,9 +331,9 @@ export default function DashboardPage() {
                   <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: t.text, margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
                   {(s.meta.role || s.meta.location) && (
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
-                      {s.meta.role && <span style={{ fontSize: 11, color: alpha(t.text, 0.5), letterSpacing: '0.06em' }}>{s.meta.role}</span>}
+                      {s.meta.role && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{s.meta.role}</span>}
                       {s.meta.role && s.meta.location && <span style={{ width: 1, height: 12, background: t.accent }} />}
-                      {s.meta.location && <span style={{ fontSize: 11, color: alpha(t.text, 0.5), letterSpacing: '0.06em' }}>{s.meta.location}</span>}
+                      {s.meta.location && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{s.meta.location}</span>}
                     </div>
                   )}
                   {(s.person?.bio || s.meta.bio) && (

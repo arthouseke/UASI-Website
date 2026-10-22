@@ -47,16 +47,17 @@ export interface TextFieldProps extends CommonFieldProps {
   /** Optional adornment rendered inside the field at the right (e.g. eye toggle). */
   rightSlot?: React.ReactNode;
   inputMode?: 'text' | 'email' | 'numeric' | 'tel' | 'search';
+  autoComplete?: string;
 }
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { id, label, required, hint, error, disabled, type = 'text', value, onChange, placeholder, autoFocus, rightSlot, inputMode }, ref
+  { id, label, required, hint, error, disabled, type = 'text', value, onChange, placeholder, autoFocus, rightSlot, inputMode, autoComplete }, ref
 ) {
   return (
     <FieldShell label={label} required={required} hint={hint} error={error} htmlFor={id}>
       <div style={{ position: 'relative' }}>
         <input
-          id={id} ref={ref} type={type} inputMode={inputMode} value={value} autoFocus={autoFocus} disabled={disabled}
+          id={id} ref={ref} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} autoFocus={autoFocus} disabled={disabled}
           onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label || undefined}
           style={{ ...fieldBase, paddingRight: rightSlot ? 44 : 14 }} onFocus={(e) => (e.currentTarget.style.borderColor = control.fieldBorderFocus)} onBlur={(e) => (e.currentTarget.style.borderColor = control.fieldBorder)}
         />

@@ -12,7 +12,7 @@ interface Person {
 }
 
 const card: CSSProperties = { background: t.surface, border: `1px solid ${alpha(t.text, 0.07)}`, borderRadius: radius.md, padding: 14 };
-const lbl: CSSProperties = { fontSize: 9, letterSpacing: '0.12em', color: alpha(t.text, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 4 };
+const lbl: CSSProperties = { fontSize: 9, letterSpacing: '0.12em', color: t.muted, textTransform: 'uppercase', display: 'block', marginBottom: 4 };
 const inp: CSSProperties = { width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: t.text, fontSize: 12, fontFamily: f.body, borderRadius: radius.md, boxSizing: 'border-box' };
 const ghostBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.4)}`, color: t.muted, padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer', borderRadius: radius.md };
 const primaryBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: radius.md, letterSpacing: '0.08em', textTransform: 'uppercase' };
@@ -117,22 +117,22 @@ export default function PeopleView() {
     <div>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Content</div>
+          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: t.text, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Content</div>
           <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 24, margin: 0 }}>People</h2>
-          <div style={{ fontSize: 12, color: alpha(t.text, 0.4), marginTop: 4 }}>Cast &amp; crew — name, photo and bio live here once, then flow to film credits and the Filmmaker Highlight.</div>
+          <div style={{ fontSize: 12, color: t.muted, marginTop: 4 }}>Cast &amp; crew — name, photo and bio live here once, then flow to film credits and the Filmmaker Highlight.</div>
         </div>
         <button onClick={startNew} style={primaryBtn}><Plus size={13} /> Add person</button>
       </div>
 
       <div style={{ marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: 1, maxWidth: 420 }}>
-          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: alpha(t.text, 0.35) }} />
+          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: t.muted }} />
           <input value={q} onChange={e => onSearch(e.target.value)} placeholder="Search people…" style={{ ...inp, paddingLeft: 32 }} />
         </div>
-        <span style={{ fontFamily: f.mono, fontSize: 11, color: alpha(t.text, 0.35) }}>{total} person{total === 1 ? '' : 's'}</span>
+        <span style={{ fontFamily: f.mono, fontSize: 11, color: t.muted }}>{total} person{total === 1 ? '' : 's'}</span>
       </div>
       {loading ? (
-        <div style={{ fontSize: 13, color: alpha(t.text, 0.4) }}>Loading…</div>
+        <div style={{ fontSize: 13, color: t.muted }}>Loading…</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {people.map(p => (
@@ -140,17 +140,17 @@ export default function PeopleView() {
               {p.photo_url ? (
                 <img src={p.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: radius.md, objectFit: 'cover', flexShrink: 0 }} />
               ) : (
-                <span style={{ width: 44, height: 44, borderRadius: radius.md, background: alpha(t.muted, 0.2), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: alpha(t.text, 0.5), flexShrink: 0 }}>{p.name.slice(0, 2).toUpperCase()}</span>
+                <span style={{ width: 44, height: 44, borderRadius: radius.md, background: alpha(t.muted, 0.2), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: t.muted, flexShrink: 0 }}>{p.name.slice(0, 2).toUpperCase()}</span>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{p.name}</div>
-                <div style={{ fontSize: 12, color: alpha(t.text, 0.4), lineHeight: 1.5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.bio || 'No bio yet'}</div>
+                <div style={{ fontSize: 12, color: t.muted, lineHeight: 1.5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.bio || 'No bio yet'}</div>
               </div>
               <button onClick={() => startEdit(p)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.25)}`, borderRadius: radius.md, padding: '6px 12px', cursor: 'pointer', color: alpha(t.text, 0.6), fontSize: 11, fontFamily: f.body }}>Edit</button>
-              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.25)}`, borderRadius: radius.md, cursor: 'pointer', color: alpha(t.text, 0.4) }}><Trash2 size={13} /></button>
+              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.25)}`, borderRadius: radius.md, cursor: 'pointer', color: t.muted }}><Trash2 size={13} /></button>
             </div>
           ))}
-          {people.length === 0 && <div style={{ fontSize: 12, color: alpha(t.text, 0.25), textAlign: 'center', padding: 40 }}>No people match.</div>}
+          {people.length === 0 && <div style={{ fontSize: 12, color: t.muted, textAlign: 'center', padding: 40 }}>No people match.</div>}
           {hasMore && (
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <button onClick={loadMore} disabled={loadingMore} style={ghostBtn}>{loadingMore ? 'Loading…' : 'Load more'}</button>
@@ -164,7 +164,7 @@ export default function PeopleView() {
           <div style={{ ...card, width: '100%', maxWidth: 480, padding: 20 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div style={{ fontSize: 14, fontWeight: 700 }}>{editing === 'new' ? 'Add person' : 'Edit person'}</div>
-              <button onClick={() => setEditing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: alpha(t.text, 0.5) }}><X size={16} /></button>
+              <button onClick={() => setEditing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted }}><X size={16} /></button>
             </div>
             {error && <div style={{ padding: '10px 14px', background: control.dangerBg, border: `1px solid ${control.danger}`, color: control.danger, fontSize: 12, marginBottom: 12 }}>{error}</div>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -193,7 +193,7 @@ export default function PeopleView() {
         <div style={{ position: 'fixed', inset: 0, background: alpha(t.bg, 0.7), display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: 16 }}>
           <div style={{ ...card, width: '100%', maxWidth: 440, padding: 20 }}>
             <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Delete {confirming.name}?</div>
-            <p style={{ fontSize: 12, lineHeight: 1.6, color: alpha(t.text, 0.5), margin: 0 }}>
+            <p style={{ fontSize: 12, lineHeight: 1.6, color: t.muted, margin: 0 }}>
               This removes the person and their cast/crew credits across all films. This can&apos;t be undone.
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>

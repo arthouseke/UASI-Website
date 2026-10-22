@@ -1,700 +1,270 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import Cropper, { type Area } from 'react-easy-crop';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Play, X, CreditCard, User, Camera, XCircle, Loader, Film as FilmIcon } from 'lucide-react';
-import { useWindowWidth } from '@/lib/data';
-import { getAllFilms } from '@/lib/films';
-import { font, token, alpha, control, radius } from '@/lib/tokens';
-import type { Film } from '@/lib/allFilms';
-import type { Database } from '@/lib/supabase/types';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, Bookmark, Clock, Film, LogOut, Play, Settings } from 'lucide-react';
+import { useBreakpoint } from '@/lib/data';
+import { token as t, font as f, palette as p, alpha as a, radius } from '@/lib/tokens';
 import { createClient } from '@/lib/supabase/client';
+import ProfileAccountModal from '@/components/profile/ProfileAccountModal';
+import type { ProfileBundle, ProfileFilm } from '@/lib/profile';
 
-interface WatchHistoryEntry {
-  film_id: number;
-  progress: number;
-  watched_at: string;
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
 }
 
-const SMOKE = token.muted;
+function minutesLabel(runtime: number | null): string {
+  if (!runtime || runtime <= 0) return '';
+  const h = Math.floor(runtime / 60);
+  const m = runtime % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
 
-const inputStyle: React.CSSProperties = {
-  width: '100%', padding: '10px 12px',
-  background: control.fieldBg,
-  border: `1px solid ${control.fieldBorder}`,
-  color: token.text, fontSize: 13,
-  fontFamily: font.body,
- boxSizing: 'border-box',
-  transition: 'border 0.2s, background 0.2s',
-};
+function PosterCard({ film, progress, href, meta }: { film: ProfileFilm; progress?: number; href: string; meta?: string }) {
+  return (
+    <Link href={href} style={{ display: 'block', textDecoration: 'none', color: t.text, minWidth: 0 }}>
+      <div style={{ position: 'relative', aspectRatio: '2 / 3', borderRadius: radius.md, overflow: 'hidden', background: t.surface, border: `1px solid ${a(t.text, 0.08)}` }}>
+        {film.poster ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={film.poster} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ) : (
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: t.muted }}><Film size={22} /></div>
+        )}
+        {typeof progress === 'number' && (
+          <>
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(5,5,5,0.78) 0%, rgba(5,5,5,0) 42%)' }} />
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: a(p.newsprint, 0.18) }}>
+              <div style={{ width: `${Math.min(progress, 100)}%`, height: '100%', background: p.protest }} />
+            </div>
+            <div style={{ position: 'absolute', left: 10, bottom: 10, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: f.mono, fontSize: 10, color: t.text }}>
+              <Play size={10} fill={t.text} /> {Math.round(progress)}%
+            </div>
+          </>
+        )}
+      </div>
+      <div style={{ marginTop: 9 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{film.title}</div>
+        <div style={{ fontFamily: f.mono, fontSize: 10, color: t.muted, marginTop: 3 }}>
+          {meta || [film.year, minutesLabel(film.runtime)].filter(Boolean).join(' · ')}
+        </div>
+      </div>
+    </Link>
+  );
+}
 
-const inputFocusStyle: React.CSSProperties = {
-  ...inputStyle,
-  border: `1px solid ${alpha(token.muted, 0.4)}`,
-  background: alpha(token.muted, 0.03),
-};
-
-const COUNTRIES = [
-  'Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'Colombia', 'Denmark',
-  'Egypt', 'Finland', 'France', 'Germany', 'Ghana', 'Greece', 'India',
-  'Indonesia', 'Iran', 'Ireland', 'Israel', 'Italy', 'Japan', 'Jordan',
-  'Kenya', 'Lebanon', 'Malaysia', 'Mexico', 'Morocco', 'Netherlands',
-  'New Zealand', 'Nigeria', 'Norway', 'Pakistan', 'Peru', 'Philippines',
-  'Poland', 'Portugal', 'Romania', 'Senegal', 'Serbia', 'Singapore',
-  'South Africa', 'South Korea', 'Spain', 'Sweden', 'Switzerland',
-  'Tanzania', 'Thailand', 'Turkey', 'Uganda', 'United Arab Emirates',
-  'United Kingdom', 'United States', 'Vietnam', 'Zambia', 'Zimbabwe',
-];
-
-const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
+function Rail({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(176px, 210px)', gap: 16, overflowX: 'auto', paddingBottom: 8, scrollSnapType: 'x proximity' }}>
+      {children}
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const router = useRouter();
-  const w = useWindowWidth();
-  const isMobile = w < 768;
-  const pad = isMobile ? 24 : 64;
-  const supabase = createClient();
-
-  const [hoveredWL, setHoveredWL] = useState<number | null>(null);
-  const [films, setFilms] = useState<Film[]>([]);
-  const [watchlistFilmIds, setWatchlistFilmIds] = useState<number[]>([]);
-  const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>([]);
-  const [recentFilms, setRecentFilms] = useState<(Film & { progress: number; watched_at: string })[]>([]);
-  const [editOpen, setEditOpen] = useState(false);
-  const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [gender, setGender] = useState('');
-  const [dob, setDob] = useState('');
-  const [country, setCountry] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { isMobile, isTablet } = useBreakpoint();
+  const [data, setData] = useState<ProfileBundle | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cropOpen, setCropOpen] = useState(false);
-  const [cropImage, setCropImage] = useState<string | null>(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [subscription, setSubscription] = useState<{ plan: string; status: string; current_period_end: string } | null>(null);
-  const [memberSince, setMemberSince] = useState<string | null>(null);
-  const [subscribing, setSubscribing] = useState(false);
-  const [isCreator, setIsCreator] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setEmail(user.email ?? '');
-        const { data: profile } = await (supabase.from('profiles') as any)
-          .select('*')
-          .eq('id', user.id)
-          .single() as { data: Database['public']['Tables']['profiles']['Row'] | null; error: any };
-        if (profile) {
-          setDisplayName(profile.display_name || '');
-          setAvatarUrl(profile.avatar_url);
-          setGender(profile.gender || '');
-          setDob(profile.date_of_birth || '');
-          setCountry(profile.country || '');
-          setUsername(profile.display_name || user.email?.split('@')[0] || '');
-          setIsCreator(profile.is_creator === true);
-          if (profile.created_at) setMemberSince(String(new Date(profile.created_at).getFullYear()));
-        } else {
-          setUsername(user.email?.split('@')[0] || '');
-        }
-      }
-      const allFilms = await getAllFilms();
-      setFilms(allFilms);
-      let ids: number[] = [];
-      try {
-        const res = await fetch('/api/watchlist');
-        const json = await res.json();
-        if (json.watchlist && json.watchlist.length > 0) {
-          ids = json.watchlist.map((w: any) => w.film_id);
-        }
-      } catch {}
-      try {
-        const stored = JSON.parse(localStorage.getItem('arthouse_watchlist') || '[]');
-        if (stored.length > 0) {
-          const localIds = stored.map((f: any) => f.id).filter(Boolean);
-          localIds.forEach((id: number) => { if (!ids.includes(id)) ids.push(id); });
-        }
-      } catch {}
-
-      setWatchlistFilmIds(ids);
-
-      try {
-        const histRes = await fetch('/api/watch-history');
-        const histJson = await histRes.json();
-        if (histJson.history && histJson.history.length > 0) {
-          setWatchHistory(histJson.history);
-        }
-      } catch {}
-
-      const { data: subData } = await (supabase.from('subscriptions') as any)
-        .select('plan, status, current_period_end')
-        .eq('user_id', user?.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (subData) setSubscription(subData);
-
+  const load = async () => {
+    try {
+      const res = await fetch('/api/profile', { cache: 'no-store' });
+      if (res.status === 401) { router.replace('/login'); return; }
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(j.error || 'Could not load your profile.'); return; }
+      setData(j);
+    } catch {
+      setError('Could not load your profile.');
+    } finally {
       setLoading(false);
-    })();
-  }, []);
-
-  useEffect(() => {
-    if (films.length > 0 && watchHistory.length > 0) {
-      const derived = watchHistory
-        .map(entry => {
-          const film = films.find(f => f.id === entry.film_id);
-          if (!film) return null;
-          return { ...film, progress: entry.progress, watched_at: entry.watched_at };
-        })
-        .filter((f): f is Film & { progress: number; watched_at: string } => !!f);
-      setRecentFilms(derived);
     }
-  }, [films, watchHistory]);
-
-  const greeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
   };
 
-  const goToFilm = (film: Film) => router.push(`/film/${film.id}`);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await fetch('/api/profile', { cache: 'no-store' });
+      if (cancelled) return;
+      if (res.status === 401) { router.replace('/login'); return; }
+      const j = await res.json().catch(() => ({}));
+      if (cancelled) return;
+      if (!res.ok) { setError(j.error || 'Could not load your profile.'); setLoading(false); return; }
+      setData(j);
+      setLoading(false);
+    })().catch(() => {
+      if (!cancelled) { setError('Could not load your profile.'); setLoading(false); }
+    });
+    return () => { cancelled = true; };
+  }, [router]);
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
+  const signOut = async () => {
+    await createClient().auth.signOut();
     router.push('/');
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') { alert('Only image files are allowed.'); return; }
-    if (file.size > 2 * 1024 * 1024) { alert('File too large. Max 2MB.'); return; }
-    setAvatarFile(file);
-    const reader = new FileReader();
-    reader.onload = () => {
-      setCropImage(reader.result as string);
-      setCropOpen(true);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const uploadAvatar = async (): Promise<string | null> => {
-    if (!avatarFile) return avatarUrl;
-    const ext = avatarFile.name.split('.').pop();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
-    const filePath = `${user.id}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage
-      .from('avatars')
-      .upload(filePath, avatarFile, { upsert: true });
-    if (error) { console.error('Upload error:', error); return null; }
-    const { data: { publicUrl } } = supabase.storage
-      .from('avatars')
-      .getPublicUrl(filePath);
-    return publicUrl;
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setSaving(false); return; }
-    const url = await uploadAvatar();
-      const { error } = await (supabase.from('profiles') as any)
-        .upsert({
-          id: user.id,
-          display_name: displayName || username,
-          avatar_url: url,
-          gender,
-          date_of_birth: dob,
-          country,
-        });
-    if (error) console.error('Save error:', error);
-    else { setAvatarUrl(url); setAvatarFile(null); setAvatarPreview(null); }
-    setSaving(false);
-    setEditOpen(false);
-  };
-
-  const onCropComplete = useCallback((_croppedArea: Area, croppedPixels: Area) => {
-    setCroppedAreaPixels(croppedPixels);
-  }, []);
-
-  const createImage = (url: string): Promise<HTMLImageElement> =>
-    new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = url;
-    });
-
-  const applyCrop = async () => {
-    if (!cropImage || !croppedAreaPixels || !avatarFile) return;
-    const image = await createImage(cropImage);
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const { x, y, width, height } = croppedAreaPixels;
-    canvas.width = width;
-    canvas.height = height;
-    ctx.drawImage(image, x, y, width, height, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, avatarFile.type));
-    if (!blob) return;
-    const croppedFile = new File([blob], avatarFile.name, { type: avatarFile.type });
-    setAvatarFile(croppedFile);
-    setAvatarPreview(URL.createObjectURL(blob));
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    setCropOpen(false);
-    setCropImage(null);
-    setZoom(1);
-  };
-
-  const cancelCrop = () => {
-    setCropOpen(false);
-    setCropImage(null);
-    setAvatarFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const avatarInitial = (displayName || username || '?').charAt(0).toUpperCase();
+  const pad = isMobile ? 20 : isTablet ? 32 : 56;
+  const firstName = (data?.profile.display_name || data?.email.split('@')[0] || '').split(' ')[0];
+  const initial = (data?.profile.display_name || data?.email || '?').charAt(0).toUpperCase();
+  const memberYear = data?.profile.created_at ? new Date(data.profile.created_at).getFullYear() : null;
+  const planLabel = data?.subscription && data.subscription.status === 'active'
+    ? data.subscription.plan.charAt(0).toUpperCase() + data.subscription.plan.slice(1)
+    : 'Member';
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '1050505', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Loader size={24} color="12D5FE8" style={{ animation: 'spin 1s linear infinite' }} />
+      <div style={{ padding: `48px ${pad}px 80px` }}>
+        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+          <div style={{ width: 220, height: 12, background: a(p.newsprint, 0.06), borderRadius: radius.pill }} />
+          <div style={{ width: '60%', height: 52, background: a(p.newsprint, 0.05), borderRadius: radius.md, marginTop: 18 }} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 40 }}>
+            {[0, 1, 2, 3].map((i) => <div key={i} style={{ height: 72, background: a(p.newsprint, 0.04), borderRadius: radius.md }} />)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div style={{ padding: `64px ${pad}px` }}>
+        <div role="alert" style={{ maxWidth: 560, color: t.text, fontSize: 13 }}>
+          {error || 'Your profile is unavailable.'}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="page-fade" style={{
-      minHeight: '100vh', background: '1050505', color: '1EDE6D6',
-      fontFamily: font.body,
-      padding: `${isMobile ? 28 : 48}px ${pad}px 80px`,
-    }}>
-      <div style={{ marginBottom: 48 }}>
-        <div style={{
-          display: 'flex', alignItems: isMobile ? 'flex-start' : 'center',
-          justifyContent: 'space-between', gap: 24, flexWrap: 'wrap',
-        }}>
-          <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-            <div style={{
-              width: 80, height: 80, borderRadius: '50%', flexShrink: 0,
-              background: 'linear-gradient(135deg, 1E8362F 0%, 12a1a00 60%, 1E8362F 100%)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 26, fontWeight: 800, color: '1EDE6D6',
-              border: `2px solid ${alpha(token.muted, 0.25)}`,
-              boxShadow: `0 4px 20px ${alpha(token.muted, 0.12)}`,
-              position: 'relative', overflow: 'hidden',
-            }}>
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="avatar"
-                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+    <div style={{ padding: `${isMobile ? 32 : 52}px ${pad}px 90px` }}>
+      <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 24, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: isMobile ? 18 : 28, alignItems: 'center', minWidth: 0 }}>
+            <div style={{ width: isMobile ? 76 : 112, height: isMobile ? 76 : 112, borderRadius: '50%', overflow: 'hidden', background: a(p.protest, 0.14), border: `1px solid ${a(p.newsprint, 0.16)}`, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {data.profile.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={data.profile.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <span style={{ fontSize: 28, fontWeight: 800, color: '1EDE6D6' }}>{avatarInitial}</span>
+                <span style={{ fontFamily: f.mono, fontSize: isMobile ? 26 : 36, fontWeight: 700, color: t.text }}>{initial}</span>
               )}
             </div>
-            <div>
-              <h1 style={{
-                margin: '0 0 2px', fontSize: isMobile ? 26 : 34, fontWeight: 800,
-                letterSpacing: '-0.02em', color: '1EDE6D6', lineHeight: 1,
-                fontFamily: font.display,
-              }}>{greeting()}, {displayName || username}</h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: '12D5FE8', border: `1px solid ${alpha(token.apparatus, 0.35)}`, padding: '3px 10px', fontFamily: font.mono }}>{subscription && subscription.status === 'active' ? (subscription.plan === 'standard' ? 'Standard' : subscription.plan) : 'Free'}</span>
-                {country && <span style={{ fontSize: 11, color: '19BA0AC' }}>{country}</span>}
-                {country && <span style={{ color: control.fieldBorder, fontSize: 11 }}>·</span>}
-                {watchHistory.length > 0 && <span style={{ fontSize: 11, color: '19BA0AC' }}>{watchHistory.length} film{watchHistory.length === 1 ? '' : 's'} watched</span>}
-                {watchHistory.length > 0 && <span style={{ color: control.fieldBorder, fontSize: 11 }}>·</span>}
-                {memberSince && <span style={{ fontSize: 11, color: '19BA0AC' }}>Member since {memberSince}</span>}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>
+                {greeting()}
+              </div>
+              <h1 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 'clamp(32px, 4.6vw, 58px)', lineHeight: 1.02, letterSpacing: '-0.02em', margin: '8px 0 0' }}>
+                {firstName || 'Your profile'}
+              </h1>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10, fontFamily: f.mono, fontSize: 10, color: t.muted }}>
+                <span style={{ color: t.text }}>{planLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{data.email}</span>
+                {memberYear && <><span aria-hidden="true">·</span><span>Since {memberYear}</span></>}
+                {data.profile.is_creator && <><span aria-hidden="true">·</span><Link href="/studio" style={{ color: t.text, textDecoration: 'underline', minHeight: 24, display: 'inline-flex', alignItems: 'center' }}>Switch to Studio</Link></>}
               </div>
             </div>
           </div>
-          <button onClick={() => setEditOpen(true)}
-            style={{
-              padding: '9px 20px', background: 'transparent',
-              border: `1px solid ${alpha(token.muted, 0.4)}`,
-              color: SMOKE, fontSize: 11, fontWeight: 700,
-              letterSpacing: '0.08em', textTransform: 'uppercase',
-              cursor: 'pointer', fontFamily: font.body,
-              transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 8,
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = alpha(token.muted, 0.08); e.currentTarget.style.borderColor = SMOKE; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = alpha(token.muted, 0.4); }}>
-            <User size={13} /> Edit Profile
-          </button>
-        </div>
-      </div>
-
-        {(() => {
-          const watchlistFilms = films.filter(f => watchlistFilmIds.includes(f.id));
-          return (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: isMobile ? '1fr' : '1.3fr 1fr',
-            gap: isMobile ? 24 : 40,
-            alignItems: 'start',
-          }}>
-            <div style={{
-              background: token.surface,
-              border: `1px solid ${token.line}`,
-              padding: isMobile ? 20 : 28,
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                <div style={{ width: 3, height: 22, background: token.muted }} />
-                <span style={{ fontSize: 11, letterSpacing: '0.16em', color: token.muted, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body }}>My List</span>
-                <span style={{ fontSize: 10, color: token.muted, fontFamily: font.mono, marginLeft: 'auto' }}>{watchlistFilms.length} films</span>
-              </div>
-              {watchlistFilms.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: token.muted, fontFamily: font.body }}>Your watchlist is empty. Tap the + icon on any film to save it here.</div>
-              ) : (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 90 : 110}px, 1fr))`,
-                gap: 14,
-              }}>
-                {watchlistFilms.map(film => (
-                  <Link
-                    key={film.id}
-                    href={`/film/${film.id}`}
-                    aria-label={`${film.title} (${film.year})`}
-                    style={{ textDecoration: 'none', display: 'block' }}
-                  >
-                    <div style={{ width: '100%', aspectRatio: '2/3', overflow: 'hidden', background: token.bg, border: `1px solid ${token.hairline}` }}>
-                      <img src={film.portrait} alt={film.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </div>
-                    <div style={{ marginTop: 6 }}>
-                      <div style={{ fontFamily: font.display, fontWeight: 700, fontSize: 10.5, textTransform: 'uppercase', color: token.text, lineHeight: 1.2 }}>{film.title}</div>
-                      <div style={{ fontFamily: font.mono, fontSize: 9, color: token.muted, marginTop: 3 }}>{film.year}</div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-              )}
-            </div>
-
-            <div style={{
-              background: '1161616',
-              border: `1px solid ${control.fieldBg}`,
-              padding: isMobile ? 20 : 28,
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                <div style={{ width: 3, height: 22, background: SMOKE }} />
-                <span style={{ fontSize: 11, letterSpacing: '0.16em', color: SMOKE, textTransform: 'uppercase', fontWeight: 700 }}>Recently Watched</span>
-              </div>
-              {recentFilms.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', fontSize: 12, color: '19BA0AC', fontFamily: font.body }}>No recently watched films</div>
-              ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                {recentFilms.map((film, i) => {
-                  const dateStr = (() => {
-                    const d = new Date(film.watched_at);
-                    const diff = Date.now() - d.getTime();
-                    const days = Math.floor(diff / 86400000);
-                    if (days === 0) return 'Today';
-                    if (days === 1) return 'Yesterday';
-                    if (days < 7) return `${days} days ago`;
-                    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-                    return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                  })();
-                  return (
-                  <div key={film.id} role="link" tabIndex={0} onClick={() => goToFilm(film)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(film)} style={{
-                    display: 'flex', alignItems: 'center', gap: 16, cursor: 'pointer',
-                    padding: '14px 0',
-                    borderBottom: i < recentFilms.length - 1 ? `1px solid ${control.fieldBg}` : 'none',
-                    transition: 'opacity 0.15s',
-                  }}>
-                    <div style={{
-                      width: 44, height: 66, borderRadius: 1, overflow: 'hidden', flexShrink: 0,
-                      border: `1px solid ${alpha(token.text, 0.05)}`,
-                    }}>
-                      <img src={film.portrait} alt={film.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '1EDE6D6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{film.title}</div>
-                      <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span>{film.year}</span>
-                        <span style={{ color: alpha(token.muted, 0.2) }}>·</span>
-                        <span>{dateStr}</span>
-                      </div>
-                      <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ flex: 1, maxWidth: 120, height: 2, background: control.fieldBorder }}>
-                          <div style={{ width: `${film.progress}%`, height: '100%', background: SMOKE }} />
-                        </div>
-                        <span style={{ fontSize: 9, color: alpha(token.muted, 0.6) }}>{film.progress}%</span>
-                      </div>
-                    </div>
-                  </div>
-                  );
-                })}
-              </div>
-              )}
-            </div>
-          </div>
-          );
-        })()}
-
-      {cropOpen && (
-        <>
-          <div onClick={cancelCrop} style={{
-            position: 'fixed', inset: 0, zIndex: 100,
-            background: alpha(token.bg, 0.8), backdropFilter: 'blur(8px)',
-          }} />
-          <div style={{
-            position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-            zIndex: 110, width: isMobile ? '94%' : 480, background: '11a1a1a',
-            border: `1px solid ${alpha(token.muted, 0.15)}`,
-            boxShadow: `0 24px 64px ${alpha(token.bg, 0.6)}`,
-            overflow: 'hidden',
-          }}>
-            <div style={{ position: 'relative', width: '100%', height: isMobile ? 300 : 380, background: '1000' }}>
-              {cropImage && (
-                <Cropper
-                  image={cropImage}
-                  crop={crop}
-                  zoom={zoom}
-                  aspect={1}
-                  cropShape="round"
-                  showGrid={false}
-                  onCropChange={setCrop}
-                  onZoomChange={setZoom}
-                  onCropComplete={onCropComplete}
-                  style={{ containerStyle: { background: '1000' } }}
-                />
-              )}
-            </div>
-            <div style={{ padding: '16px 20px 20px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                <span style={{ fontSize: 9, letterSpacing: '0.18em', color: SMOKE, textTransform: 'uppercase', fontWeight: 600 }}>Crop Avatar</span>
-                <span style={{ fontSize: 10, color: '19BA0AC', marginLeft: 'auto' }}>Drag to adjust · Scroll to zoom</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <span style={{ fontSize: 10, color: SMOKE }}>Zoom</span>
-                <input type="range" min={1} max={3} step={0.05} value={zoom}
-                  onChange={e => setZoom(Number(e.target.value))}
-                  style={{ flex: 1, height: 3, accentColor: token.accent, cursor: 'pointer' }} />
-              </div>
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button onClick={cancelCrop}
-                  style={{
-                    flex: 1, padding: '10px', background: 'transparent',
-                    border: `1px solid ${control.fieldBorder}`, color: SMOKE,
-                    fontSize: 11, fontWeight: 600, letterSpacing: '0.1em',
-                    textTransform: 'uppercase', cursor: 'pointer',
-                    fontFamily: font.body,
-                  }}>Cancel</button>
-                <button onClick={applyCrop}
-                  style={{
-                    flex: 1, padding: '10px', background: '1E8362F',
-                    border: '1px solid 1E8362F', color: '1050505',
-                    fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
-                    textTransform: 'uppercase', cursor: 'pointer',
-                    fontFamily: font.body,
-                  }}>Apply</button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-      {editOpen && (
-        <>
-          <div onClick={() => setEditOpen(false)} style={{
-            position: 'fixed', inset: 0, zIndex: 80,
-            background: alpha(token.bg, 0.6), backdropFilter: 'blur(6px)',
-          }} />
-          <div style={{
-            position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-            zIndex: 90, width: isMobile ? '90%' : 440, maxHeight: '90vh', overflowY: 'auto',
-            background: '11a1a1a',
-            border: `1px solid ${alpha(token.muted, 0.15)}`,
-            boxShadow: `0 24px 64px ${alpha(token.bg, 0.6)}`,
-            padding: isMobile ? 24 : 36,
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
-              <span style={{ fontSize: 9, letterSpacing: '0.18em', color: SMOKE, textTransform: 'uppercase', fontWeight: 600 }}>Edit Profile</span>
-              <button onClick={() => setEditOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '19BA0AC', padding: 0, display: 'flex' }}>
-                <XCircle size={18} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 28 }}>
-              <div style={{
-                width: 68, height: 68, borderRadius: '50%', flexShrink: 0,
-                background: 'linear-gradient(135deg, 1E8362F 0%, 12a1a00 60%, 1E8362F 100%)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 22, fontWeight: 800, color: '1EDE6D6',
-                border: `2px solid ${alpha(token.muted, 0.2)}`,
-                position: 'relative', overflow: 'hidden',
-              }}>
-                {(avatarPreview || avatarUrl) ? (
-                  <img src={avatarPreview || avatarUrl!} alt="avatar"
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
-                ) : (
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '1EDE6D6' }}>{avatarInitial}</span>
-                )}
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                  onClick={() => fileInputRef.current?.click()}>
-                  <Camera size={13} color={SMOKE} />
-                  <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: `1px solid ${control.fieldBorder}` }}>Change photo</span>
-                </div>
-                <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 4 }}>PNG or JPG. Max 2MB.</div>
-                <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg"
-                  style={{ display: 'none' }} onChange={handleFileSelect} />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Display Name</label>
-                <input type="text" value={displayName} onChange={e => setDisplayName(e.target.value)}
-                  style={inputStyle}
-                  onFocus={e => Object.assign(e.target.style, inputFocusStyle)}
-                  onBlur={e => Object.assign(e.target.style, inputStyle)} />
-              </div>
-              <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Username</label>
-                <input type="text" value={username} onChange={e => setUsername(e.target.value)}
-                  style={inputStyle}
-                  onFocus={e => Object.assign(e.target.style, inputFocusStyle)}
-                  onBlur={e => Object.assign(e.target.style, inputStyle)} />
-              </div>
-              <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Email</label>
-                <input type="email" value={email} readOnly
-                  style={{ ...inputStyle, opacity: 0.5, cursor: 'not-allowed' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Gender</label>
-                <select value={gender} onChange={e => setGender(e.target.value)}
-                  style={{ ...inputStyle, cursor: 'pointer', appearance: 'none' }}>
-                  <option value="">Select gender</option>
-                  {GENDERS.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Date of Birth</label>
-                <input type="date" value={dob} onChange={e => setDob(e.target.value)}
-                  style={{ ...inputStyle, colorScheme: 'dark' }}
-                  onFocus={e => Object.assign(e.target.style, inputFocusStyle)}
-                  onBlur={e => Object.assign(e.target.style, inputStyle)} />
-              </div>
-              <div>
-                <label style={{ fontSize: 10, letterSpacing: '0.1em', color: '19BA0AC', textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 500 }}>Country</label>
-                <select value={country} onChange={e => setCountry(e.target.value)}
-                  style={{ ...inputStyle, cursor: 'pointer', appearance: 'none' }}>
-                  <option value="">Select country</option>
-                  {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-
-            <div style={{
-              marginTop: 24, padding: '16px', background: alpha(token.muted, 0.03),
-              border: `1px solid ${alpha(token.muted, 0.1)}`,
-              borderRadius: radius.md,
-            }}>
-              {subscription && subscription.status === 'active' ? (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '1EDE6D6' }}>{subscription.plan === 'standard' ? 'Standard Plan' : subscription.plan} · Active</div>
-                    <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 2 }}>
-                      {subscription.current_period_end ? `Renews ${new Date(subscription.current_period_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
-                    </div>
-                  </div>
-                  <span style={{ fontSize: 11, color: SMOKE, cursor: 'pointer', borderBottom: `1px solid ${control.fieldBorder}` }}
-                    onClick={() => window.open('https://billing.stripe.com/p/login/test', '_blank')}>Manage</span>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '1EDE6D6' }}>No Active Plan</div>
-                    <div style={{ fontSize: 10, color: '19BA0AC', marginTop: 2 }}>Subscribe to unlock unlimited streaming</div>
-                  </div>
-                  <button onClick={async () => {
-                    const { data: { user } } = await supabase.auth.getUser();
-                    if (!user) { router.push('/login'); return; }
-                    setSubscribing(true);
-                    try {
-                      const res = await fetch('/api/stripe/checkout', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ priceId: 'price_standard_monthly' }),
-                      });
-                      const json = await res.json();
-                      if (json.url) window.location.href = json.url;
-                    } catch {}
-                    setSubscribing(false);
-                  }} disabled={subscribing} style={{ padding: '8px 18px', background: '1E8362F', border: 'none', color: '1050505', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: font.body }}>
-                    {subscribing ? 'Loading...' : 'Subscribe'}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 12, marginTop: 28 }}>
-              <button onClick={handleSave} disabled={saving}
-                style={{
-                  flex: 1, padding: '12px', background: token.accent,
-                  border: `1px solid ${token.accent}`, color: token.bg,
-                  fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
-                  textTransform: 'uppercase', cursor: saving ? 'not-allowed' : 'pointer',
-                  fontFamily: font.body, opacity: saving ? 0.6 : 1,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                }}>
-                {saving ? <><Loader size={14} style={{ animation: 'spin 1s linear infinite' }} /> Saving...</> : 'Save Changes'}
-              </button>
-              <button onClick={() => { setEditOpen(false); setAvatarPreview(null); setAvatarFile(null); }}
-                style={{
-                  flex: 1, padding: '12px', background: 'transparent',
-                  border: `1px solid ${control.fieldBorder}`, color: SMOKE,
-                  fontSize: 11, fontWeight: 600, letterSpacing: '0.1em',
-                  textTransform: 'uppercase', cursor: 'pointer',
-                  fontFamily: font.body, transition: 'all 0.2s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = control.fieldBg; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}>Cancel</button>
-            </div>
-
-            {isCreator && (
-              <Link href="/studio"
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  width: '100%', marginTop: 16, padding: '10px',
-                  background: 'transparent', border: `1px solid ${alpha(token.text, 0.06)}`,
-                  color: SMOKE, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em',
-                  textTransform: 'uppercase', cursor: 'pointer', textDecoration: 'none',
-                  fontFamily: font.body, transition: 'all 0.2s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.color = token.text; e.currentTarget.style.borderColor = control.fieldBorder; }}
-                onMouseLeave={e => { e.currentTarget.style.color = SMOKE; e.currentTarget.style.borderColor = alpha(token.text, 0.06); }}>
-                <FilmIcon size={12} /> Switch to Studio
-              </Link>
-            )}
-
-            <button onClick={handleSignOut}
-              style={{
-                display: 'block', width: '100%', marginTop: 12, padding: '8px 0',
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: '1444', fontSize: 11, fontFamily: font.body,
-                textAlign: 'center', transition: 'color 0.2s',
-              }}
-              onMouseEnter={e => e.currentTarget.style.color = '1E8362F'}
-              onMouseLeave={e => e.currentTarget.style.color = '1444'}>
-              Sign Out
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setAccountOpen(true)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 40, padding: '0 16px', background: 'transparent', color: t.text, border: `1px solid ${a(p.newsprint, 0.24)}`, borderRadius: radius.md, fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+            >
+              <Settings size={13} /> Edit account
+            </button>
+            <button
+              onClick={signOut}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 40, padding: '0 12px', background: 'transparent', color: t.muted, border: 'none', borderRadius: radius.md, fontFamily: f.body, fontSize: 12, cursor: 'pointer' }}
+            >
+              <LogOut size={13} /> Sign out
             </button>
           </div>
-        </>
+        </header>
+
+        <section aria-label="Your viewing statistics" style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 0, marginTop: 38, borderTop: `1px solid ${a(t.text, 0.1)}`, borderBottom: `1px solid ${a(t.text, 0.1)}` }}>
+          {[
+            { label: 'Films started', value: data.stats.started },
+            { label: 'Completed', value: data.stats.completed },
+            { label: 'In my list', value: data.stats.list },
+            { label: 'Hours watched', value: data.stats.hours },
+          ].map((stat, index) => (
+            <div key={stat.label} style={{ padding: isMobile ? '18px 12px 18px 0' : '22px 20px 22px 0', borderLeft: index === 0 ? 'none' : `1px solid ${a(t.text, 0.08)}`, paddingLeft: index === 0 ? 0 : (isMobile ? 14 : 22) }}>
+              <div style={{ fontFamily: f.mono, fontSize: isMobile ? 22 : 28, lineHeight: 1 }}>{stat.value}</div>
+              <div style={{ fontFamily: f.display, fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: t.muted, marginTop: 7, maxWidth: 90 }}>{stat.label}</div>
+            </div>
+          ))}
+        </section>
+
+        <section style={{ marginTop: 46 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
+            <div>
+              <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Pick up where you left off</div>
+              <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: isMobile ? 22 : 28, margin: '6px 0 0' }}>Continue watching</h2>
+            </div>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: f.mono, fontSize: 10, color: t.muted }}><Clock size={11} /> {data.continueWatching.length} in progress</span>
+          </div>
+          {data.continueWatching.length > 0 ? (
+            <Rail>
+              {data.continueWatching.map((film) => (
+                <div key={film.id} style={{ scrollSnapAlign: 'start' }}>
+                  <PosterCard film={film} progress={film.progress} href={`/watch/${film.id}`} meta={film.progress ? `${Math.round(film.progress)}% watched` : undefined} />
+                </div>
+              ))}
+            </Rail>
+          ) : (
+            <div style={{ border: `1px solid ${a(t.text, 0.1)}`, borderRadius: radius.md, padding: '22px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>Nothing in progress.</div>
+                <div style={{ fontSize: 12, color: t.muted, marginTop: 4 }}>Start a film and it will wait for you here.</div>
+              </div>
+              <Link href="/browse" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', border: `1px solid ${a(p.newsprint, 0.24)}`, borderRadius: radius.md, color: t.text, textDecoration: 'none', fontSize: 12, fontWeight: 600 }}>
+                Browse films <ArrowRight size={13} />
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <section style={{ marginTop: 48 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
+            <div>
+              <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Saved for later</div>
+              <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: isMobile ? 22 : 28, margin: '6px 0 0' }}>My list</h2>
+            </div>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: f.mono, fontSize: 10, color: t.muted }}><Bookmark size={11} /> {data.stats.list} saved</span>
+          </div>
+          {data.myList.length > 0 ? (
+            <Rail>
+              {data.myList.map((film) => (
+                <div key={film.id} style={{ scrollSnapAlign: 'start' }}>
+                  <PosterCard film={film} href={`/film/${film.id}`} />
+                </div>
+              ))}
+            </Rail>
+          ) : (
+            <div style={{ border: `1px solid ${a(t.text, 0.1)}`, borderRadius: radius.md, padding: '22px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>Your list is empty.</div>
+                <div style={{ fontSize: 12, color: t.muted, marginTop: 4 }}>Save a film from its page and it will appear here.</div>
+              </div>
+              <Link href="/browse" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', border: `1px solid ${a(p.newsprint, 0.24)}`, borderRadius: radius.md, color: t.text, textDecoration: 'none', fontSize: 12, fontWeight: 600 }}>
+                Find something <ArrowRight size={13} />
+              </Link>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {accountOpen && (
+        <ProfileAccountModal
+          open={accountOpen}
+          data={data}
+          onClose={() => setAccountOpen(false)}
+          onSaved={load}
+        />
       )}
     </div>
   );

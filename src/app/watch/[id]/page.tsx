@@ -95,14 +95,14 @@ export default function WatchPage() {
       }}>
         <button
           onClick={() => router.push(`/film/${film.id}`)}
-          style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(237,230,214,0.75)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: "'Hanken Grotesk', sans-serif" }}
+          style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(237,230,214,0.75)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', minHeight: 24, fontFamily: "'Hanken Grotesk', sans-serif" }}
         >
           <ArrowLeft size={14} /> Back
         </button>
         <div style={{ flex: 1 }} />
         <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT, letterSpacing: '0.02em', opacity: 0.9 }}>{film.title}</span>
         <div style={{ flex: 1 }} />
-        <Link href={`/film/${film.id}`} style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, color: 'rgba(237,230,214,0.55)', textDecoration: 'none', fontSize: 11, letterSpacing: '0.05em' }}>
+        <Link href={`/film/${film.id}`} style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 24, color: 'rgba(237,230,214,0.55)', textDecoration: 'none', fontSize: 11, letterSpacing: '0.05em' }}>
           <Info size={14} /> Details
         </Link>
       </div>
@@ -118,8 +118,8 @@ export default function WatchPage() {
           />
         ) : (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-            <div style={{ fontSize: 14, color: 'rgba(237,230,214,0.4)', marginBottom: 12 }}>Video not available yet</div>
-            <p style={{ fontSize: 12, color: 'rgba(237,230,214,0.25)', maxWidth: 400, margin: '0 auto', lineHeight: 1.6, textAlign: 'center' }}>
+            <div style={{ fontSize: 14, color: token.muted, marginBottom: 12 }}>Video not available yet</div>
+            <p style={{ fontSize: 12, color: token.muted, maxWidth: 400, margin: '0 auto', lineHeight: 1.6, textAlign: 'center' }}>
               This film hasn&apos;t been uploaded for streaming. Check back later.
             </p>
           </div>

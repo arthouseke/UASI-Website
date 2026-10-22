@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getServerActor, actorCan } from '@/lib/serverAuth';
+import { requireAal2 } from '@/lib/adminMfa';
 
 // POST { job_id }
 // Retry a promotion-only failure. The CMAF output already sits at its permanent
@@ -45,6 +46,11 @@ export async function POST(request: NextRequest) {
   const actor = await getServerActor(supabase, userId);
   if (!actorCan(actor, 'content.films') && film?.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  if (actorCan(actor, 'content.films')) {
+    const mfaGate = await requireAal2(request, userId);
+    if (mfaGate) return mfaGate;
   }
 
   if (job.status !== 'failed_promotion') {

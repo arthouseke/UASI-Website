@@ -25,7 +25,7 @@ function FilterChip({ active, label, onClick }: { active: boolean; label: string
         letterSpacing: '0.04em',
         background: active ? alpha(token.accent, 0.12) : control.fieldBg,
         border: active ? `1px solid ${alpha(token.accent, 0.35)}` : `1px solid ${control.fieldBorder}`,
-        color: active ? token.text : alpha(token.text, 0.5),
+        color: active ? token.text : token.muted,
         borderRadius: radius.md,
         cursor: 'pointer',
         transition: 'border 0.15s, background 0.15s, color 0.15s',
@@ -48,7 +48,7 @@ function FilterSection({ title, children, defaultOpen }: { title: string; childr
           background: 'none', border: 'none', cursor: 'pointer', padding: 0,
           fontFamily: font.body, fontSize: 10, fontWeight: 600,
           letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase',
-          width: '100%', marginBottom: open ? 10 : 0,
+          width: '100%', minHeight: 24, marginBottom: open ? 10 : 0,
         }}
       >
         <ChevronDown size={10} style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.15s' }} />
@@ -263,7 +263,7 @@ function SearchPage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', background: token.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: alpha(token.text, 0.2) }}>Loading films…</div>
+        <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: token.muted }}>Loading films…</div>
       </div>
     );
   }

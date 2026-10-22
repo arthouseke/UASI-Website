@@ -49,7 +49,7 @@ export default function PayoutsView() {
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 10, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Money</div>
+        <div style={{ fontSize: 10, letterSpacing: '0.16em', color: t.text, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Money</div>
         <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 24, margin: 0 }}>Payouts</h2>
       </div>
 
@@ -60,28 +60,28 @@ export default function PayoutsView() {
       )}
 
       {!data ? (
-        !error && <div style={{ fontSize: 13, color: alpha(t.text, 0.4) }}>Loading…</div>
+        !error && <div style={{ fontSize: 13, color: t.muted }}>Loading…</div>
       ) : (
         <div>
           {data.config && (
-            <div style={{ fontFamily: f.mono, fontSize: 11, color: alpha(t.text, 0.45), marginBottom: 20 }}>
+            <div style={{ fontFamily: f.mono, fontSize: 11, color: t.muted, marginBottom: 20 }}>
               rate {ksh(data.config.published_rate_ksh)} · creator pool {Math.round(data.config.creator_pool_pct * 100)}% · proration trigger {Math.round(data.config.proration_trigger_pct * 100)}%
             </div>
           )}
 
           {data.rows.length === 0 ? (
-            <div style={{ border: `1px dashed ${control.chrome}`, padding: '48px 32px', textAlign: 'center', color: alpha(t.text, 0.3), fontSize: 13 }}>
+            <div style={{ border: `1px dashed ${control.chrome}`, padding: '48px 32px', textAlign: 'center', color: t.muted, fontSize: 13 }}>
               No payouts settled yet — run the month-end batch with <span style={{ fontFamily: f.mono }}>node scripts/settle-payouts.mts</span>.
             </div>
           ) : (
             <div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 16 }}>
                 <span style={{ fontFamily: f.mono, fontSize: 18, color: t.text }}>{ksh(data.summary.total)}</span>
-                <span style={{ fontSize: 12, color: alpha(t.text, 0.4) }}>across {data.summary.creators} creator{data.summary.creators === 1 ? '' : 's'} · {data.period} · {coverageNote(data.summary.coveragePct)}</span>
+                <span style={{ fontSize: 12, color: t.muted }}>across {data.summary.creators} creator{data.summary.creators === 1 ? '' : 's'} · {data.period} · {coverageNote(data.summary.coveragePct)}</span>
               </div>
 
               <div style={{ border: `1px solid ${t.hairline}`, background: t.surface, borderRadius: radius.md }}>
-                <div style={{ display: 'flex', padding: '10px 16px', borderBottom: `1px solid ${alpha(t.text, 0.06)}`, fontSize: 9, letterSpacing: '0.14em', color: alpha(t.text, 0.35), textTransform: 'uppercase', fontWeight: 600 }}>
+                <div style={{ display: 'flex', padding: '10px 16px', borderBottom: `1px solid ${alpha(t.text, 0.06)}`, fontSize: 9, letterSpacing: '0.14em', color: t.muted, textTransform: 'uppercase', fontWeight: 600 }}>
                   <span style={{ flex: 1 }}>Creator</span>
                   <span style={{ width: 120, textAlign: 'right' }}>Streaming</span>
                   <span style={{ width: 110, textAlign: 'right' }}>Prorated</span>
@@ -96,7 +96,7 @@ export default function PayoutsView() {
                     <span style={{ width: 110, textAlign: 'right', fontFamily: f.mono, color: alpha(t.text, 0.6) }}>{ksh(r.prorated_earnings_ksh)}</span>
                     <span style={{ width: 90, textAlign: 'right', fontFamily: f.mono, color: alpha(t.text, 0.6) }}>{ksh(r.rental_revenue)}</span>
                     <span style={{ width: 110, textAlign: 'right', fontFamily: f.mono, color: t.text }}>{ksh(r.total_amount)}</span>
-                    <span style={{ width: 90, textAlign: 'right', color: alpha(t.text, 0.4) }}>{r.status}</span>
+                    <span style={{ width: 90, textAlign: 'right', color: t.muted }}>{r.status}</span>
                   </div>
                 ))}
               </div>

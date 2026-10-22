@@ -47,6 +47,8 @@ const SQL = [
   '00041_people_permission.sql',
   '00042_creator_onboarding.sql',
   '00043_admin_pin.sql',
+  '00044_editorial_placement.sql',
+  '00045_admin_mfa.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

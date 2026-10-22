@@ -3,11 +3,11 @@
 import { Suspense, useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { getAllFilms, getCollections } from '@/lib/films';
+import { getAllFilms, getCollections, getDiscoverSections, type EditorialSection } from '@/lib/films';
 import { useWindowWidth, useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import type { Film } from '@/lib/allFilms';
-import { fluid, token, alpha, font } from '@/lib/tokens';
+import { fluid, token, alpha, font, palette } from '@/lib/tokens';
 
 interface Collection {
   title: string; description: string; films: Film[]; slug: string; cover?: string | null;
@@ -27,6 +27,26 @@ const AFRICA = [
   'Zambia', 'Mozambique', 'Madagascar', 'Mali', 'Burkina Faso', 'Ivory Coast', 'Côte d\'Ivoire',
 ];
 
+interface DiscoverRowModel {
+  key: string;
+  eyebrow: string;
+  note: string;
+  accent: 'riso' | 'gold';
+  href: string;
+  linkLabel: string;
+  kind: 'collections' | 'films' | 'essays';
+  films: Film[];
+  meta: (f: Film) => string;
+}
+
+const DEFAULT_ROWS: { key: string; title: string; eyebrow: string; note: string; accent: 'riso' | 'gold'; href: string; linkLabel: string }[] = [
+  { key: 'discover-collections', title: 'Curated Collections', eyebrow: 'Curated Collections', note: 'Not algorithms. Someone actually chose these.', accent: 'riso', href: '/search', linkLabel: 'All collections →' },
+  { key: 'discover-new-arrivals', title: 'New Arrivals', eyebrow: 'New Arrivals', note: 'Recently added to the library.', accent: 'riso', href: '/search', linkLabel: 'All new →' },
+  { key: 'discover-newcomers', title: 'Newcomers', eyebrow: 'Newcomers', note: 'Debut work. Nobody said yes before this.', accent: 'riso', href: '/search', linkLabel: 'All newcomers →' },
+  { key: 'discover-continent', title: 'The Continent', eyebrow: 'The Continent', note: 'Films from Kenya and across Africa — the reason this platform exists.', accent: 'gold', href: '/search', linkLabel: 'All regional →' },
+  { key: 'discover-first-draft', title: 'From The First Draft', eyebrow: 'From The First Draft', note: 'Essays that led us to a film, not the other way around.', accent: 'riso', href: '/first-draft', linkLabel: 'Read more →' },
+];
+
 const STYLE = `
   .b-scroller { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
   .b-scroller::-webkit-scrollbar { display: none; }
@@ -37,7 +57,7 @@ const STYLE = `
   .b-title { font-family: ${font.display}; font-weight: 700; font-size: 13.5px; text-transform: uppercase; color: ${token.text}; line-height: 1.2; }
   .b-meta { font-family: ${font.mono}; font-size: 9.5px; color: ${token.muted}; margin-top: 5px; }
   .essay-card { flex: 0 0 280px; background: ${token.text}; color: ${token.bg}; padding: 22px 20px; cursor: pointer; border: 1px solid ${alpha(token.bg, 0.08)}; }
-  .essay-tag { font-family: ${font.mono}; font-size: 10px; color: ${token.accent}; letter-spacing: 0.08em; text-transform: uppercase; }
+  .essay-tag { font-family: ${font.mono}; font-size: 10px; color: ${palette.risoDeep}; letter-spacing: 0.08em; text-transform: uppercase; }
   .essay-title { font-family: ${font.display}; font-weight: 700; font-size: 19px; margin-top: 10px; line-height: 1.1; }
   .essay-body { font-size: 12.5px; color: ${alpha(token.bg, 0.75)}; margin-top: 8px; line-height: 1.5; }
   .essay-link { font-family: ${font.mono}; font-size: 10.5px; margin-top: 14px; color: ${token.bg}; border-top: 1px solid ${alpha(token.bg, 0.15)}; padding-top: 10px; }
@@ -52,6 +72,7 @@ function BrowsePage() {
 
   const [films, setFilms] = useState<Film[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [sections, setSections] = useState<EditorialSection[]>([]);
   const [essays, setEssays] = useState<{ id: number; tag: string; title: string; body: string; filmId: number; filmTitle: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [drillCollection, setDrillCollection] = useState<Collection | null>(null);
@@ -80,6 +101,11 @@ function BrowsePage() {
       } catch {
         setFilms(allFilms);
         setCollections([]);
+      }
+      try {
+        setSections(await getDiscoverSections());
+      } catch {
+        setSections([]);
       }
       try {
         const supabase = createClient();
@@ -127,6 +153,36 @@ function BrowsePage() {
   }, [films]);
   const newcomerFilms = useMemo(() => films.filter(f => f.isDebut), [films]);
   const continentFilms = useMemo(() => films.filter(f => AFRICA.includes(f.originCountry)), [films]);
+
+  const rows = useMemo<DiscoverRowModel[]>(() => {
+    const configured = sections.length > 0
+      ? sections.map(s => ({
+          key: s.key,
+          eyebrow: s.eyebrow || s.title,
+          note: String(s.meta?.note || ''),
+          accent: (s.meta?.accent === 'gold' ? 'gold' : 'riso') as 'riso' | 'gold',
+          href: '/search',
+          linkLabel: 'View all →',
+          customFilms: s.films,
+        }))
+      : DEFAULT_ROWS.map(r => ({ ...r, customFilms: [] as Film[] }));
+    return configured.map((row): DiscoverRowModel => {
+      switch (row.key) {
+        case 'discover-collections':
+          return { ...row, kind: 'collections', films: [], meta: () => '' };
+        case 'discover-new-arrivals':
+          return { ...row, kind: 'films', films: newArrivals, meta: f => `${f.year}${f.genres?.[0] ? ` · ${f.genres[0]}` : ''}` };
+        case 'discover-newcomers':
+          return { ...row, kind: 'films', films: newcomerFilms, meta: f => `Debut · ${f.year}` };
+        case 'discover-continent':
+          return { ...row, kind: 'films', films: continentFilms, meta: f => `${f.originCountry} · ${f.year}` };
+        case 'discover-first-draft':
+          return { ...row, kind: 'essays', films: [], meta: () => '' };
+        default:
+          return { ...row, kind: 'films', films: row.customFilms, meta: f => `${f.year}${f.genres?.[0] ? ` · ${f.genres[0]}` : ''}` };
+      }
+    }).filter(row => row.kind === 'collections' ? featuredCollections.length > 0 : row.kind === 'essays' ? essays.length > 0 : row.films.length > 0);
+  }, [sections, featuredCollections, newArrivals, newcomerFilms, continentFilms, essays]);
 
   if (loading) {
     return (
@@ -190,18 +246,17 @@ function BrowsePage() {
         </p>
       </div>
 
-      {/* Row: Curated Collections */}
-      {featuredCollections.length > 0 && (
-        <section style={{ padding: `38px ${gutter}` }}>
+      {rows.map(row => (
+        <section key={row.key} style={{ padding: `38px ${gutter}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>Curated Collections</div>
-              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Not algorithms. Someone actually chose these.</div>
+              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: row.accent === 'gold' ? token.gold : token.accent }}>{row.eyebrow}</div>
+              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>{row.note}</div>
             </div>
-            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All collections &rarr;</a>
+            <a href={row.href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 24, fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>{row.linkLabel}</a>
           </div>
           <div className="b-scroller">
-            {featuredCollections.map((col, ci) => (
+            {row.kind === 'collections' && featuredCollections.map((col, ci) => (
               <div key={ci} className="b-card" role="link" tabIndex={0} onClick={() => handleCollection(col)} onKeyDown={(e) => e.key === 'Enter' && handleCollection(col)}>
                 <div className="b-frame">
                   <img src={col.cover || col.films[0]?.portrait || ''} alt={col.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -212,100 +267,18 @@ function BrowsePage() {
                 </div>
               </div>
             ))}
-          </div>
-        </section>
-      )}
-
-      {/* Row: New Arrivals */}
-      {newArrivals.length > 0 && (
-        <section style={{ padding: `38px ${gutter}` }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
-            <div>
-              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>New Arrivals</div>
-              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Recently added to the library.</div>
-            </div>
-            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All new &rarr;</a>
-          </div>
-          <div className="b-scroller">
-            {newArrivals.map(f => (
+            {row.kind === 'films' && row.films.map(f => (
               <div key={f.id} className="b-card" role="link" tabIndex={0} onClick={() => goToFilm(f)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(f)}>
                 <div className="b-frame">
                   <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
                 <div className="b-info">
                   <div className="b-title">{f.title}</div>
-                  <div className="b-meta">{f.year} &middot; {f.genres?.[0] || ''}</div>
+                  <div className="b-meta">{row.meta(f)}</div>
                 </div>
               </div>
             ))}
-          </div>
-        </section>
-      )}
-
-      {/* Row: Newcomers — debut work */}
-      {newcomerFilms.length > 0 && (
-        <section style={{ padding: `38px ${gutter}` }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
-            <div>
-              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>Newcomers</div>
-              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Debut work. Nobody said yes before this.</div>
-            </div>
-            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All newcomers &rarr;</a>
-          </div>
-          <div className="b-scroller">
-            {newcomerFilms.map(f => (
-              <div key={f.id} className="b-card" role="link" tabIndex={0} onClick={() => goToFilm(f)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(f)}>
-                <div className="b-frame">
-                  <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <div className="b-info">
-                  <div className="b-title">{f.title}</div>
-                  <div className="b-meta">Debut &middot; {f.year}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Row: The Continent (gold) */}
-      {continentFilms.length > 0 && (
-        <section style={{ padding: `38px ${gutter}` }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
-            <div>
-              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.gold }}>The Continent</div>
-              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Films from Kenya and across Africa &mdash; the reason this platform exists.</div>
-            </div>
-            <a href="/search" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>All regional &rarr;</a>
-          </div>
-          <div className="b-scroller">
-            {continentFilms.map(f => (
-              <div key={f.id} className="b-card" role="link" tabIndex={0} onClick={() => goToFilm(f)} onKeyDown={(e) => e.key === 'Enter' && goToFilm(f)}>
-                <div className="b-frame">
-                  <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <div className="b-info">
-                  <div className="b-title">{f.title}</div>
-                  <div className="b-meta">{f.originCountry} &middot; {f.year}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Row: From The First Draft */}
-      {essays.length > 0 && (
-        <section style={{ padding: `38px ${gutter}` }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
-            <div>
-              <div style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: token.accent }}>From The First Draft</div>
-              <div style={{ fontFamily: font.body, fontSize: 13.5, color: token.muted, marginTop: 6, maxWidth: 520 }}>Essays that led us to a film, not the other way around.</div>
-            </div>
-            <a href="/first-draft" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted, textDecoration: 'none', whiteSpace: 'nowrap' }}>Read more &rarr;</a>
-          </div>
-          <div className="b-scroller">
-            {essays.map(e => (
+            {row.kind === 'essays' && essays.map(e => (
               <div key={e.id} className="essay-card" role="link" tabIndex={0} onClick={() => router.push(`/first-draft?article=${e.id}`)} onKeyDown={(ev) => ev.key === 'Enter' && router.push(`/first-draft?article=${e.id}`)}>
                 <div className="essay-tag">{e.tag}</div>
                 <div className="essay-title">{e.title}</div>
@@ -317,7 +290,7 @@ function BrowsePage() {
             ))}
           </div>
         </section>
-      )}
+      ))}
     </div>
   );
 }

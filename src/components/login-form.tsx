@@ -117,7 +117,7 @@ export function LoginForm({
                   <button
                     type="button"
                     onClick={forgotPassword}
-                    className="ml-auto cursor-pointer text-sm underline-offset-4 hover:underline"
+                    className="ml-auto inline-flex min-h-6 items-center cursor-pointer text-sm underline-offset-4 hover:underline"
                   >
                     Forgot your password?
                   </button>

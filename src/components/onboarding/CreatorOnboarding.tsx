@@ -130,7 +130,7 @@ export default function CreatorOnboarding({
         <span style={{ fontFamily: f.mono, fontSize: 11, color: p.smoke }}>
           {email}
           {'\u00a0\u00b7\u00a0'}
-          <button onClick={signOut} disabled={signingOut} style={{ background: 'none', border: 'none', padding: 0, fontFamily: f.body, fontSize: 12, color: p.smoke, textDecoration: 'underline', cursor: 'pointer' }}>
+          <button onClick={signOut} disabled={signingOut} style={{ background: 'none', border: 'none', padding: '0 2px', minHeight: 24, display: 'inline-flex', alignItems: 'center', fontFamily: f.body, fontSize: 12, color: p.smoke, textDecoration: 'underline', cursor: 'pointer' }}>
             {signingOut ? 'Signing out…' : 'Sign out'}
           </button>
         </span>

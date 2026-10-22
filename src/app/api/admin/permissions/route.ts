@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { PERMISSION_KEYS } from '@/lib/adminPermissions';
+import { requireAal2 } from '@/lib/adminMfa';
 
 // Grant/revoke permissions + list the admin team. super_admin only. Reads identify
 // the caller via the cookie session (anon client); writes use the service role so
@@ -91,6 +92,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const { user, admin } = await requireSuperAdmin();
   if (!user || !admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  const mfaGate = await requireAal2(request, user.id);
+  if (mfaGate) return mfaGate;
 
   const body = await request.json().catch(() => ({}));
   const action = body.action;

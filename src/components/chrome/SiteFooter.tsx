@@ -15,9 +15,9 @@ export default function SiteFooter() {
       flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 14 : 0,
       justifyContent: 'space-between',
     }}>
-      <Wordmark size={16} style={{ opacity: 0.4 }} />
-      <div style={{ fontFamily: font.body, fontWeight: 300, fontSize: 11, color: alpha(token.text, 0.15), letterSpacing: '0.06em' }}>Inspire. Entertain. Provoke.</div>
-      <div style={{ fontFamily: font.body, fontSize: 11, color: alpha(token.text, 0.25), letterSpacing: '0.06em' }}>&copy; {new Date().getFullYear()} Arthouse.</div>
+      <Wordmark size={16} style={{ opacity: 0.55 }} />
+      <div style={{ fontFamily: font.body, fontWeight: 300, fontSize: 11, color: token.muted, letterSpacing: '0.06em' }}>Inspire. Entertain. Provoke.</div>
+      <div style={{ fontFamily: font.body, fontSize: 11, color: token.muted, letterSpacing: '0.06em' }}>&copy; {new Date().getFullYear()} Arthouse.</div>
     </footer>
   );
 }

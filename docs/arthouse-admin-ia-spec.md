@@ -25,22 +25,30 @@ boundaries.
 
 ## Content
 
-**`content.hero_landing`**
+**`content.hero_landing`** — legacy key, folded into Homepage
 - Controls the Subscriber homepage hero — the featured-film rotation
   (poster, editorial pull-quote, Watch Now / Read Essay actions).
 - **Full slide CRUD, not edit-in-place on a fixed set:** add, remove, and
   reorder slides. Currently 3 live slides; a 4th (Continue Watching) is
   pending watch-history tracking and will be system-generated, not
   curator-authored — the other 3+ remain manually editable here.
+- The standalone **Hero & Landing** page and its dead `landing_config`
+  editor were removed; hero editing now lives in **Homepage → Hero slides**.
+  Existing `content.hero_landing` grants still open `/admin/homepage`, and
+  `/admin/hero` redirects there.
 
-**`content.homepage_sections`**
-- Controls which curated rows appear on the Subscriber homepage
-  (currently: hero, From the Vault, Filmmaker Highlight) and their order.
-- **Becomes a real row-builder, not just reorder/toggle on a fixed set:**
-  a curator can create a new row from scratch — title/eyebrow copy,
-  placement, and one required choice:
+**`content.homepage_sections`** — Homepage + Discover
+- Controls which curated rows appear on the Subscriber homepage and on the
+  Discover page (`/browse`), and their order. The two placements share one
+  permission (and one row editor) — editorial rails are one job.
+- **Real row-builder, not just reorder/toggle on a fixed set:** a curator
+  can create a new row from scratch — title/eyebrow copy, placement, and
+  one required choice:
   - **Curated** — curator manually selects and orders what's in the row.
   - **Algorithm-driven** — content selected by some automated logic.
+- **System rows** (Collections, New Arrivals, Newcomers, The Continent,
+  From The First Draft) keep their automatic content; the admin owns the
+  eyebrow, supporting note, visibility and order.
 - **Hard rule, not optional styling:** any algorithm-driven row must be
   visibly labeled as such in its eyebrow/heading — never dressed up in
   curatorial voice pretending a human picked it. Same transparency
@@ -128,6 +136,18 @@ boundaries.
   it's inherent to the `super_admin` flag. Its own nav slot, not nested
   under People — People is creator/subscriber support, not platform staff
   management.
+
+## Account & security — self-service, no `permission_key`
+
+- Every admin reaches `/admin/account` from the bottom-left account row.
+- Identity/avatar, email, password, personal gate PIN, authenticator (TOTP)
+  enrol/verify, one-time recovery codes, global sign-out, and the admin's own
+  audit trail.
+- Sensitive writes require an AAL2 session once TOTP is enrolled. The client
+  intercepts `403 mfa_required`, verifies the six-digit code, and replays the
+  original request. Recovery codes are single-use and cannot mint AAL2 — they
+  remove the verified factor and force re-enrolment.
+- Admin removal is never self-service; another super admin handles it.
 
 ## Deferred — placeholder only, not designed this pass
 

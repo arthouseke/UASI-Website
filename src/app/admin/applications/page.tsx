@@ -45,14 +45,14 @@ export default function ApplicationsPage() {
   if (selectedApp) {
     return (
       <div style={{ minHeight: '100vh', background: token.bg, color: token.text, fontFamily: font.body, padding: 32 }}>
-        <button onClick={() => setSelectedApp(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', color: alpha(token.text, 0.4), fontSize: 11, fontFamily: font.body, padding: 0, marginBottom: 24 }}>
+        <button onClick={() => setSelectedApp(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, padding: 0, marginBottom: 24 }}>
           <ArrowLeft size={14} /> Back to Applications
         </button>
         <div style={{ maxWidth: 640 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <div>
               <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 28, margin: '0 0 4px' }}>{selectedApp.name || 'Unknown'}</h2>
-              <div style={{ fontSize: 12, color: alpha(token.text, 0.35) }}>{selectedApp.email} · Applied {new Date(selectedApp.created_at).toLocaleDateString()}</div>
+              <div style={{ fontSize: 12, color: token.muted }}>{selectedApp.email} · Applied {new Date(selectedApp.created_at).toLocaleDateString()}</div>
             </div>
             <span style={{ padding: '4px 10px', fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: font.mono, background: selectedApp.status === 'pending' ? alpha(token.text, 0.08) : alpha(token.apparatus, 0.15), color: selectedApp.status === 'pending' ? alpha(token.text, 0.4) : token.apparatus }}>{selectedApp.status}</span>
           </div>
@@ -100,14 +100,14 @@ export default function ApplicationsPage() {
   return (
     <div style={{ minHeight: '100vh', background: token.bg, color: token.text, fontFamily: font.body, padding: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-        <Link href="/admin" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: alpha(token.text, 0.4), textDecoration: 'none' }}><ArrowLeft size={14} /> Admin</Link>
+        <Link href="/admin" style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 24, fontSize: 11, color: token.muted, textDecoration: 'none' }}><ArrowLeft size={14} /> Admin</Link>
       </div>
       <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, margin: '0 0 4px' }}>Creator Applications</h2>
-      <p style={{ fontSize: 12, color: alpha(token.text, 0.35), marginBottom: 24 }}>{pending} pending review</p>
+      <p style={{ fontSize: 12, color: token.muted, marginBottom: 24 }}>{pending} pending review</p>
 
       {applications.length === 0 ? (
         <div style={{ border: `1px dashed ${token.hairline}`, padding: '60px 40px', textAlign: 'center' }}>
-          <div style={{ fontSize: 13, color: alpha(token.text, 0.2) }}>No applications yet</div>
+          <div style={{ fontSize: 13, color: token.muted }}>No applications yet</div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -116,10 +116,10 @@ export default function ApplicationsPage() {
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', background: alpha(token.text, 0.02), border: hoveredId === app.id ? `1px solid ${alpha(token.muted, 0.25)}` : `1px solid ${alpha(token.text, 0.06)}`, cursor: 'pointer' }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{app.name || 'Unknown'}</div>
-                <div style={{ fontSize: 10, color: alpha(token.text, 0.3) }}>{app.email} · {new Date(app.created_at).toLocaleDateString()}</div>
+                <div style={{ fontSize: 10, color: token.muted }}>{app.email} · {new Date(app.created_at).toLocaleDateString()}</div>
               </div>
               <span style={{ padding: '2px 8px', fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: font.mono, background: app.status === 'pending' ? alpha(token.text, 0.08) : alpha(token.apparatus, 0.15), color: app.status === 'pending' ? alpha(token.text, 0.4) : token.apparatus }}>{app.status}</span>
-              <Eye size={14} color={alpha(token.text, 0.3)} />
+              <Eye size={14} color={token.muted} />
             </div>
           ))}
         </div>

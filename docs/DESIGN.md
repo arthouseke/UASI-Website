@@ -132,6 +132,12 @@ weight, or spacing — not with a new use of that color.
   acceptable.
 - If a palette color fails these thresholds in a given context, change its
   role or usage — do not lower the standard.
+- Hit areas are at least 24×24 for pointers and touch (inline links inside a
+  sentence are the WCAG 2.5.8 exception). Visually-hidden inputs (choice
+  boxes, toggles) project the focus ring onto their visible control.
+- The focus ring is never suppressed: a field's own `outline: none` reset
+  must not remove the Blue `:focus-visible` ring (`globals.css` enforces it
+  for `input`/`textarea`/`select`).
 
 ## 9. Components
 
@@ -150,6 +156,11 @@ weight, or spacing — not with a new use of that color.
   outline + a border-lighten if the page needs it.
 - Approved/featured items may carry the seal mark (Section 10) small, in
   one corner. Never across the full thumbnail.
+- **Raised surfaces:** on the `#1a1a1a` card surface, Riso Red (4.15:1) and
+  Protest Blue (3.24:1) fail the § 8 text minimum. Small labels, eyebrows,
+  statuses and links on a raised card use Newsprint or Smoke; red and blue
+  stay graphic there (2px rules, fills, borders, dots). Both are free to be
+  text on Void, where they clear 4.5:1.
 
 **Buttons**
 

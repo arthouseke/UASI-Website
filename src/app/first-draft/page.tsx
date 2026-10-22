@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Clock, ArrowRight, Search } from 'lucide-react';
 import { useBreakpoint } from '@/lib/data';
-import { token, font, alpha } from '@/lib/tokens';
+import { token, font, alpha, palette } from '@/lib/tokens';
 import { blocksToHtml } from '@/lib/articleBody';
 import Wordmark from '@/components/Wordmark';
 
@@ -76,7 +76,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
         <img src={article.hero} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.22)' }} />
         <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(to top, ${alpha(token.bg, 0.7)} 0%, transparent 50%)` }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: `0 ${pad}px ${isMobile ? 32 : 48}px`, maxWidth: 960 }}>
-          <span style={{ fontSize: 9, letterSpacing: '0.16em', fontWeight: 700, textTransform: 'uppercase', color: token.accent, fontFamily: font.mono }}>
+          <span style={{ fontSize: 9, letterSpacing: '0.16em', fontWeight: 700, textTransform: 'uppercase', color: palette.risoDeep, fontFamily: font.mono }}>
             {TYPE_STAMP[article.type]?.label || article.type}
           </span>
           <h1 style={{ margin: '14px 0 0', fontSize: isMobile ? 26 : 36, fontWeight: 800, lineHeight: 1.08, letterSpacing: '-0.02em', color: token.text, fontFamily: font.display }}>
@@ -87,7 +87,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
           </p>
         </div>
       </div>
-      <div style={{ borderBottom: `2px solid ${token.bg}`, borderTop: `1px solid ${alpha(token.bg, 0.15)}`, padding: `${isMobile ? 14 : 18}px ${pad}px`, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', fontFamily: font.mono, fontSize: 10, letterSpacing: '0.08em', color: alpha(token.bg, 0.55) }}>
+      <div style={{ borderBottom: `2px solid ${token.bg}`, borderTop: `1px solid ${alpha(token.bg, 0.15)}`, padding: `${isMobile ? 14 : 18}px ${pad}px`, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', fontFamily: font.mono, fontSize: 10, letterSpacing: '0.08em', color: alpha(token.bg, 0.62) }}>
         <span style={{ fontWeight: 600, color: token.bg }}>{article.author}</span>
         <span style={{ width: 1, height: 10, background: alpha(token.bg, 0.2) }} />
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={10} /> {article.readTime}</span>
@@ -106,7 +106,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
             .ah-article-prose ul, .ah-article-prose ol { margin: 0 0 24px; padding-left: 22px; }
             .ah-article-prose li { font-size: 16px; line-height: 1.75; color: ${alpha(token.bg, 0.82)}; margin-bottom: 8px; }
             .ah-article-prose blockquote { border-left: 2px solid ${alpha(token.bg, 0.3)}; margin: 0 0 24px; padding: 4px 0 4px 18px; font-family: var(--font-syne), 'Syne', sans-serif; font-size: 18px; line-height: 1.5; color: ${token.bg}; }
-            .ah-article-prose a { color: ${token.accent}; text-decoration: underline; }
+            .ah-article-prose a { color: ${palette.risoDeep}; text-decoration: underline; }
             .ah-article-prose strong { font-weight: 600; color: ${token.bg}; }
           `}</style>
           <div className="ah-article-prose" dangerouslySetInnerHTML={{ __html: blocksToHtml(article.body) }} />
@@ -131,20 +131,20 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
           </div>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: token.bg }}>{article.author}</div>
-            <div style={{ fontSize: 9, color: alpha(token.bg, 0.4), marginTop: 2, fontFamily: font.mono, letterSpacing: '0.06em' }}>CONTRIBUTING WRITER · THE FIRST DRAFT</div>
+            <div style={{ fontSize: 9, color: alpha(token.bg, 0.62), marginTop: 2, fontFamily: font.mono, letterSpacing: '0.06em' }}>CONTRIBUTING WRITER · THE FIRST DRAFT</div>
           </div>
         </div>
       </div>
       {related.length > 0 && (
         <div style={{ borderTop: `2px solid ${token.bg}`, padding: `${isMobile ? 40 : 56}px ${pad}px 64px` }}>
           <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-            <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.12em', color: token.accent, marginBottom: 24 }}>ALSO IN THIS ISSUE</div>
+            <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.12em', color: palette.risoDeep, marginBottom: 24 }}>ALSO IN THIS ISSUE</div>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 16 }}>
               {related.map(a => (
                 <div key={a.id} onClick={() => onArticleClick(a)} style={{ cursor: 'pointer', border: `1px solid ${alpha(token.bg, 0.12)}`, padding: 20 }}>
-                  <div style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.1em', color: token.accent, fontWeight: 600, marginBottom: 8 }}>{TYPE_STAMP[a.type]?.label || a.type}</div>
+                  <div style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.1em', color: palette.risoDeep, fontWeight: 600, marginBottom: 8 }}>{TYPE_STAMP[a.type]?.label || a.type}</div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: token.bg, lineHeight: 1.35, marginBottom: 10, fontFamily: font.display }}>{a.title}</div>
-                  <div style={{ fontSize: 10, color: alpha(token.bg, 0.45), fontFamily: font.mono }}>{a.author} · {a.readTime}</div>
+                  <div style={{ fontSize: 10, color: alpha(token.bg, 0.62), fontFamily: font.mono }}>{a.author} · {a.readTime}</div>
                 </div>
               ))}
             </div>
@@ -152,7 +152,7 @@ function ArticlePage({ article, articles, onBack, onArticleClick }: {
         </div>
       )}
       <div style={{ borderTop: `1px solid ${alpha(token.bg, 0.1)}`, padding: '20px 24px', textAlign: 'center' }}>
-        <span style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.1em', color: alpha(token.bg, 0.3) }}>THE FIRST DRAFT · A PUBLICATION BY ARTHOUSE</span>
+        <span style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.1em', color: alpha(token.bg, 0.62) }}>THE FIRST DRAFT · A PUBLICATION BY ARTHOUSE</span>
       </div>
     </div>
   );
@@ -250,7 +250,7 @@ export default function FirstDraftPage() {
       <div style={{ minHeight: '100vh', background: token.paper, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, textAlign: 'center', padding: '0 24px', fontFamily: font.body, position: 'relative' }}>
         <div className="newsprint-dots" />
         <h1 style={{ margin: 0, fontSize: 40, fontWeight: 800, letterSpacing: '-0.03em', fontFamily: font.display, color: token.bg }}>The First Draft</h1>
-        <p style={{ fontSize: 11, color: alpha(token.bg, 0.4), fontFamily: font.mono, letterSpacing: '0.08em' }}>{searchQuery.trim() ? 'NO ARTICLES MATCH YOUR SEARCH' : 'NO PUBLISHED ARTICLES YET'}</p>
+        <p style={{ fontSize: 11, color: alpha(token.bg, 0.62), fontFamily: font.mono, letterSpacing: '0.08em' }}>{searchQuery.trim() ? 'NO ARTICLES MATCH YOUR SEARCH' : 'NO PUBLISHED ARTICLES YET'}</p>
       </div>
     );
   }
@@ -267,11 +267,11 @@ export default function FirstDraftPage() {
       <header style={{ padding: `${isMobile ? 48 : 64}px ${pad}px 0` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isMobile ? 20 : 28, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em' }}>
           <Wordmark color={token.bg} size={14} href="/" style={{ marginBottom: 2 }} />
-          <span style={{ color: alpha(token.bg, 0.35) }}>EDITORIAL DESK</span>
+          <span style={{ color: alpha(token.bg, 0.62) }}>EDITORIAL DESK</span>
         </div>
         <div className="rough-rule" style={{ marginBottom: isMobile ? 20 : 28 }} />
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.18em', color: alpha(token.bg, 0.35), marginBottom: isMobile ? 16 : 20 }}>
+          <div style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.18em', color: alpha(token.bg, 0.62), marginBottom: isMobile ? 16 : 20 }}>
             A PUBLICATION BY ARTHOUSE
           </div>
           <h1 style={{
@@ -281,7 +281,7 @@ export default function FirstDraftPage() {
           }}>
             The First<br />Draft
           </h1>
-          <div style={{ marginTop: isMobile ? 14 : 20, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.12em', color: alpha(token.bg, 0.45) }}>
+          <div style={{ marginTop: isMobile ? 14 : 20, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.12em', color: alpha(token.bg, 0.62) }}>
             ISSUE Nº {Math.max(...articles.map(a => a.issue), 1)} · {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase()}
           </div>
         </div>
@@ -291,7 +291,7 @@ export default function FirstDraftPage() {
 {/* --- Search --- */}
       <div style={{ padding: `${isMobile ? 12 : 16}px ${pad}px`, borderBottom: `1px solid ${alpha(token.bg, 0.1)}`, display: 'flex', justifyContent: 'center' }}>
         <div style={{ position: 'relative', width: '100%', maxWidth: 520 }}>
-          <Search size={14} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: alpha(token.bg, 0.4) }} />
+          <Search size={14} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: alpha(token.bg, 0.62) }} />
           <input
             type="text"
             value={searchQuery}
@@ -312,10 +312,10 @@ export default function FirstDraftPage() {
           const isActive = type === 'All' ? !activeType : activeType === type;
           return (
             <button key={type} onClick={() => setActiveType(type === 'All' ? null : type)} style={{
-              background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0',
+              background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', minHeight: 24, minWidth: 24,
               fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
               fontWeight: isActive ? 700 : 400, whiteSpace: 'nowrap',
-              color: isActive ? token.bg : alpha(token.bg, 0.4),
+              color: isActive ? token.bg : alpha(token.bg, 0.62),
               borderBottom: isActive ? `2px solid ${token.bg}` : '2px solid transparent',
             }}>{type}</button>
           );
@@ -328,17 +328,17 @@ export default function FirstDraftPage() {
           <img src={featured.hero} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         </div>
         <div style={{ padding: isMobile ? '32px 24px' : '56px 48px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span style={{ fontSize: 9, letterSpacing: '0.16em', fontWeight: 700, textTransform: 'uppercase', color: token.accent, fontFamily: font.mono }}>
+          <span style={{ fontSize: 9, letterSpacing: '0.16em', fontWeight: 700, textTransform: 'uppercase', color: palette.risoDeep, fontFamily: font.mono }}>
             {TYPE_STAMP[featured.type]?.label || featured.type}
-            <span style={{ marginLeft: 12, color: alpha(token.bg, 0.35), fontWeight: 400 }}>· FEATURED</span>
+            <span style={{ marginLeft: 12, color: alpha(token.bg, 0.62), fontWeight: 400 }}>· FEATURED</span>
           </span>
           <h2 style={{ margin: '16px 0 12px', fontSize: isMobile ? 24 : 32, fontWeight: 800, lineHeight: 1.12, letterSpacing: '-0.02em', color: token.bg, fontFamily: font.display }}>
             {featured.title}
           </h2>
-          <p style={{ margin: '0 0 24px', fontSize: isMobile ? 13 : 15, color: alpha(token.bg, 0.55), lineHeight: 1.65, fontWeight: 400 }}>
+          <p style={{ margin: '0 0 24px', fontSize: isMobile ? 13 : 15, color: alpha(token.bg, 0.62), lineHeight: 1.65, fontWeight: 400 }}>
             {featured.subtitle}
           </p>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: alpha(token.bg, 0.45) }}>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: alpha(token.bg, 0.62) }}>
             <span style={{ color: token.bg, fontWeight: 600 }}>{featured.author}</span>
             <span style={{ width: 1, height: 8, background: alpha(token.bg, 0.15) }} />
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={10} /> {featured.readTime}</span>
@@ -356,13 +356,13 @@ export default function FirstDraftPage() {
       {/* --- More Articles Grid --- */}
       <div style={{ padding: `${isMobile ? 40 : 56}px ${pad}px 64px` }}>
         {grid.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "40px 0", fontFamily: font.mono, fontSize: 11, letterSpacing: "0.08em", color: alpha(token.bg, 0.35) }}>
+          <div style={{ textAlign: "center", padding: "40px 0", fontFamily: font.mono, fontSize: 11, letterSpacing: "0.08em", color: alpha(token.bg, 0.62) }}>
               {searchQuery.trim() ? 'NO ARTICLES MATCH YOUR SEARCH' : 'NO ARTICLES IN THIS CATEGORY'}
             </div>
         ) : (
           <>
             <div className="rough-rule" style={{ marginBottom: isMobile ? 28 : 36 }} />
-            <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.14em", color: token.accent, marginBottom: 24 }}>MORE FROM THIS ISSUE</div>
+            <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.14em", color: palette.risoDeep, marginBottom: 24 }}>MORE FROM THIS ISSUE</div>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : isTablet ? "repeat(2, 1fr)" : "repeat(3, 1fr)", gap: isMobile ? 20 : 24 }}>
               {grid.map(article => (
                 <div key={article.id} onClick={() => setSelectedArticle(article)} style={{ cursor: "pointer" }}>
@@ -370,14 +370,14 @@ export default function FirstDraftPage() {
                     <img src={article.hero} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   </div>
                   <div style={{ border: `1px solid ${alpha(token.bg, 0.12)}`, borderTop: "none", padding: isMobile ? 16 : 20 }}>
-                    <span style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase", color: token.accent, display: "block", marginBottom: 10 }}>
+                    <span style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase", color: palette.risoDeep, display: "block", marginBottom: 10 }}>
                       {TYPE_STAMP[article.type]?.label || article.type}
-                      <span style={{ marginLeft: 10, color: alpha(token.bg, 0.3), fontWeight: 400 }}>· ISS {article.issue}</span>
+                      <span style={{ marginLeft: 10, color: alpha(token.bg, 0.62), fontWeight: 400 }}>· ISS {article.issue}</span>
                     </span>
                     <h3 style={{ margin: "0 0 10px", fontSize: isMobile ? 15 : 17, fontWeight: 700, lineHeight: 1.3, letterSpacing: "-0.01em", color: token.bg, fontFamily: font.display }}>{article.title}</h3>
-                    <p style={{ margin: "0 0 16px", fontSize: isMobile ? 11 : 12, color: alpha(token.bg, 0.5), lineHeight: 1.55, fontWeight: 400, display: "-webkit-box", WebkitLineClamp: isMobile ? 2 : 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{article.subtitle}</p>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: font.mono, fontSize: 10, color: alpha(token.bg, 0.4), letterSpacing: "0.04em" }}>
-                      <span style={{ fontWeight: 600, color: alpha(token.bg, 0.55) }}>{article.author}</span>
+                    <p style={{ margin: "0 0 16px", fontSize: isMobile ? 11 : 12, color: alpha(token.bg, 0.62), lineHeight: 1.55, fontWeight: 400, display: "-webkit-box", WebkitLineClamp: isMobile ? 2 : 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{article.subtitle}</p>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: font.mono, fontSize: 10, color: alpha(token.bg, 0.62), letterSpacing: "0.04em" }}>
+                      <span style={{ fontWeight: 600, color: alpha(token.bg, 0.62) }}>{article.author}</span>
                       <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Clock size={10} /> {article.readTime}</span>
                     </div>
                   </div>
@@ -392,12 +392,12 @@ export default function FirstDraftPage() {
       <div style={{ borderTop: `2px solid ${token.bg}`, padding: `${isMobile ? 48 : 64}px ${pad}px`, position: "relative" }}>
         <div className="perf-line" style={{ marginBottom: isMobile ? 32 : 40 }} />
         <div style={{ maxWidth: 480, margin: "0 auto", textAlign: "center" }}>
-          <span style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.16em", color: token.accent, textTransform: "uppercase", fontWeight: 600 }}>THE FIRST DRAFT · NEWSLETTER</span>
+          <span style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.16em", color: palette.risoDeep, textTransform: "uppercase", fontWeight: 600 }}>THE FIRST DRAFT · NEWSLETTER</span>
           <h3 style={{ margin: "12px 0 10px", fontSize: isMobile ? 18 : 22, fontWeight: 800, color: token.bg, fontFamily: font.display, letterSpacing: "-0.01em" }}>Delivered Every Issue</h3>
-          <p style={{ fontSize: 12, color: alpha(token.bg, 0.5), marginBottom: 20, lineHeight: 1.6 }}>New essays, interviews, and criticism — straight to your inbox. No algorithms, no feeds, just cinema.</p>
+          <p style={{ fontSize: 12, color: alpha(token.bg, 0.62), marginBottom: 20, lineHeight: 1.6 }}>New essays, interviews, and criticism — straight to your inbox. No algorithms, no feeds, just cinema.</p>
           <form onSubmit={e => e.preventDefault()} style={{ display: "flex", justifyContent: "center" }}>
             <input type="email" placeholder="your@email.com" style={{ border: `1px solid ${alpha(token.bg, 0.2)}`, borderRight: "none", padding: "10px 16px", fontFamily: font.body, fontSize: 12, width: isMobile ? 180 : 240, boxSizing: "border-box", background: token.paper, color: token.bg }} />
-            <button type="submit" style={{ padding: "10px 20px", background: token.accent, border: `1px solid ${token.accent}`, color: token.paper, fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", fontFamily: font.mono }}>Subscribe</button>
+            <button type="submit" style={{ padding: "10px 20px", background: token.accent, border: `1px solid ${token.accent}`, color: token.bg, fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", fontFamily: font.mono }}>Subscribe</button>
           </form>
         </div>
         <div className="perf-line" style={{ marginTop: isMobile ? 32 : 40 }} />
@@ -405,7 +405,7 @@ export default function FirstDraftPage() {
 
       {/* --- Footer --- */}
       <footer style={{ borderTop: `1px solid ${alpha(token.bg, 0.1)}`, padding: `${isMobile ? 24 : 32}px ${pad}px` }}>
-        <div style={{ display: "flex", alignItems: "center", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 8 : 0, justifyContent: "space-between", fontFamily: font.mono, fontSize: 9, letterSpacing: "0.08em", color: alpha(token.bg, 0.3) }}>
+        <div style={{ display: "flex", alignItems: "center", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 8 : 0, justifyContent: "space-between", fontFamily: font.mono, fontSize: 9, letterSpacing: "0.08em", color: alpha(token.bg, 0.62) }}>
           <span>© {new Date().getFullYear()} ARTHOUSE · THE FIRST DRAFT</span>
           <span>INSPIRE. ENTERTAIN. PROVOKE.</span>
         </div>

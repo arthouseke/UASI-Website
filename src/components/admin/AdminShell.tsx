@@ -4,18 +4,19 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Film, FileText, Inbox, KeyRound, Layout, LayoutDashboard, LogOut,
-  Menu, PanelLeft, Settings, ShieldCheck, Star, UserRound, Users, Wallet, X,
+  Compass, Film, FileText, Inbox, KeyRound, Layout, LayoutDashboard, LogOut,
+  Menu, PanelLeft, Settings, ShieldCheck, UserRound, Users, Wallet, X,
 } from 'lucide-react';
 import { useBreakpoint } from '@/lib/data';
 import { ADMIN_NAV, ADMIN_CATEGORIES, ADMIN_NAV_FLAT } from '@/lib/adminPermissions';
 import { token as t, font as f, alpha as a, palette as p, radius } from '@/lib/tokens';
 import Wordmark from '@/components/Wordmark';
+import AdminMfaProvider from '@/components/admin/AdminMfaProvider';
 
 const ICONS: Record<string, ReactNode> = {
   '/admin/overview': <LayoutDashboard size={14} />,
-  '/admin/hero': <Star size={14} />,
   '/admin/homepage': <Settings size={14} />,
+  '/admin/discover': <Compass size={14} />,
   '/admin/collections': <Layout size={14} />,
   '/admin/films': <Film size={14} />,
   '/admin/people': <Users size={14} />,
@@ -63,7 +64,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
     background: active(href) ? a(p.protest, 0.14) : 'transparent',
     borderRadius: radius.md,
     fontFamily: f.body, fontSize: 13, fontWeight: active(href) ? 600 : 400,
-    color: active(href) ? t.text : a(p.newsprint, 0.45), textAlign: 'left',
+    color: active(href) ? t.text : t.muted, textAlign: 'left',
     textDecoration: 'none', boxSizing: 'border-box',
   });
 
@@ -71,7 +72,7 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
     display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 40,
     background: active(href) ? a(p.protest, 0.14) : 'transparent',
     borderRadius: radius.md,
-    color: active(href) ? t.text : a(p.newsprint, 0.45), textDecoration: 'none',
+    color: active(href) ? t.text : t.muted, textDecoration: 'none',
   });
 
   const signOut = async () => {
@@ -116,19 +117,20 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
         return (
           <div key={cat.category}>
             {items.map((i) => (
-              <Link key={i.href} href={i.href} title={i.label} style={itemStyleRail(i.href)}>{ICONS[i.href]}</Link>
+              <Link key={i.href} href={i.href} title={i.label} aria-label={i.label} style={itemStyleRail(i.href)}>{ICONS[i.href]}</Link>
             ))}
           </div>
         );
       })}
       {superAdmin && (
-        <Link href="/admin/team" title="Team & Access" style={itemStyleRail('/admin/team')}><ShieldCheck size={14} /></Link>
+        <Link href="/admin/team" title="Team & Access" aria-label="Team & Access" style={itemStyleRail('/admin/team')}><ShieldCheck size={14} /></Link>
       )}
     </>
   );
 
   if (isMobile) {
     return (
+      <AdminMfaProvider>
       <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 60, padding: '0 16px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
           <AdminWordmark size={20} />
@@ -146,10 +148,12 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
         )}
         <div style={{ padding: '16px' }}>{children}</div>
       </div>
+      </AdminMfaProvider>
     );
   }
 
   return (
+    <AdminMfaProvider>
     <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
       {/* Sidebar / collapsible rail */}
       <div style={{ width: collapsed ? 64 : 220, flexShrink: 0, borderRight: `1px solid ${a(t.text, 0.06)}`, display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
@@ -161,18 +165,18 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
         <div style={{ flex: 1, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
         <div style={{ padding: collapsed ? '8px' : '12px 20px', borderTop: `1px solid ${a(t.text, 0.06)}`, textAlign: collapsed ? 'center' : 'left' }}>
           {collapsed ? (
-            <Link href="/admin/account" title="Account & security" style={itemStyleRail('/admin/account')}><KeyRound size={14} /></Link>
+            <Link href="/admin/account" title="Account & security" aria-label="Account & security" style={itemStyleRail('/admin/account')}><KeyRound size={14} /></Link>
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, background: a(p.protest, 0.18), color: t.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, fontFamily: f.mono }}>{(email[0] || 'A').toUpperCase()}</span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 11, color: a(p.newsprint, 0.85), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || 'Admin'}</div>
-                  <div style={{ fontSize: 9, letterSpacing: '0.08em', color: a(p.newsprint, 0.35), textTransform: 'uppercase' }}>{scope}</div>
+                  <div style={{ fontSize: 9, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase' }}>{scope}</div>
                 </div>
-                <Link href="/admin/account" title="Account & security" style={{ display: 'inline-flex', color: a(p.newsprint, 0.5), textDecoration: 'none' }}><KeyRound size={13} /></Link>
+                <Link href="/admin/account" title="Account & security" aria-label="Account & security" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, minHeight: 24, color: t.muted, textDecoration: 'none' }}><KeyRound size={13} /></Link>
               </div>
-              <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.4), fontSize: 11, fontFamily: f.body, padding: 0 }}><LogOut size={13} /> Sign Out</button>
+              <button onClick={signOut} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24, background: 'none', border: 'none', cursor: 'pointer', color: t.muted, fontSize: 11, fontFamily: f.body, padding: 0 }}><LogOut size={13} /> Sign Out</button>
             </>
           )}
         </div>
@@ -188,5 +192,6 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
         <div style={{ flex: 1, overflow: 'auto', padding: '24px clamp(24px, 4vw, 60px)' }}>{children}</div>
       </div>
     </div>
+    </AdminMfaProvider>
   );
 }

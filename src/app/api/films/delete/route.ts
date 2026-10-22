@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getServerActor, actorCan } from '@/lib/serverAuth';
+import { requireAal2 } from '@/lib/adminMfa';
 import { createR2ServerClient, r2Bucket } from '@/lib/uploadServer';
 
 // POST { film_id: number }
@@ -49,6 +50,11 @@ export async function POST(request: NextRequest) {
 
   if (!isAdmin && film.creator_id !== userId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  if (isAdmin) {
+    const mfaGate = await requireAal2(request, userId);
+    if (mfaGate) return mfaGate;
   }
 
   // ---------------------------------------------------------------------------

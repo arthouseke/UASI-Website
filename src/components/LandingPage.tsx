@@ -104,7 +104,7 @@ export default function LandingPage() {
 
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', position: 'sticky', top: 0, zIndex: 40, background: t.bg, borderBottom: `1px solid ${alpha(p.newsprint, 0.08)}` }}>
         <Wordmark size={20} href="/" />
-        <Link href="/login" style={{ fontFamily: f.body, fontSize: 13, fontWeight: 600, color: alpha(p.newsprint, 0.85), textDecoration: 'none' }}>Sign in</Link>
+        <Link href="/login" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 24, fontFamily: f.body, fontSize: 13, fontWeight: 600, color: alpha(p.newsprint, 0.85), textDecoration: 'none' }}>Sign in</Link>
       </header>
 
       <main style={{ position: 'relative', zIndex: 1, flex: 1, maxWidth: 1080, margin: '0 auto', padding: '120px 24px 140px' }}>
@@ -121,7 +121,7 @@ export default function LandingPage() {
         </Link>
 
         <div style={{ marginTop: 22, fontFamily: f.body, fontSize: 13, color: alpha(p.newsprint, 0.6) }}>
-          <Link href="/create" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: alpha(p.newsprint, 0.8), textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          <Link href="/create" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 24, color: alpha(p.newsprint, 0.8), textDecoration: 'underline', textUnderlineOffset: 3 }}>
             For filmmakers <ChevronRight size={13} />
           </Link>
         </div>
@@ -131,10 +131,10 @@ export default function LandingPage() {
         <Wordmark size={16} href="/" />
         <div style={{ display: 'flex', gap: 28 }}>
           {['About', 'Press', 'Careers', 'Privacy', 'Terms'].map((item) => (
-            <a key={item} href="#" style={{ fontFamily: f.body, fontSize: 11, color: alpha(p.newsprint, 0.45), textDecoration: 'none' }}>{item}</a>
+            <span key={item} style={{ fontFamily: f.body, fontSize: 11, color: t.muted }}>{item}</span>
           ))}
         </div>
-        <div style={{ fontFamily: f.body, fontSize: 11, color: alpha(p.newsprint, 0.35) }}>&copy; {new Date().getFullYear()} Arthouse.</div>
+        <div style={{ fontFamily: f.body, fontSize: 11, color: t.muted }}>&copy; {new Date().getFullYear()} Arthouse.</div>
       </footer>
     </div>
   );

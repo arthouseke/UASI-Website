@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { requireAal2 } from '@/lib/adminMfa';
 
 // Creator application review (people.creators permission or super_admin).
 // Writes run as the service role so the profiles privilege columns
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
   if (!isSuper && !canReview) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+
+  const mfaGate = await requireAal2(request, user.id);
+  if (mfaGate) return mfaGate;
 
   const body = await request.json().catch(() => ({}));
   const applicationId = Number(body.applicationId);

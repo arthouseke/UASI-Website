@@ -181,10 +181,10 @@ export const control = {
   fieldBorder: "rgba(155,160,172,0.3)",
   /** Field border on focus (Protest Blue — the global focus color). */
   fieldBorderFocus: palette.protest,
-  /** Placeholder + faint helper text. */
-  placeholder: "rgba(237,230,214,0.35)",
-  /** Helper text. */
-  helper: "rgba(237,230,214,0.45)",
+  /** Placeholder — clears 4.5:1 on raised cards (No. 9). */
+  placeholder: alpha(palette.newsprint, 0.62),
+  /** Helper text — Smoke, never a sub-4.5:1 alpha. */
+  helper: palette.smoke,
   /** Error voice (kept as the system's error ramp). */
   danger: "#E05555",
   dangerBg: "rgba(224,85,85,0.08)",

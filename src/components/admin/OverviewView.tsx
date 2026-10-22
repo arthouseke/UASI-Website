@@ -39,12 +39,13 @@ function ksh(n: number): string {
 
 const cardStyle = {
   border: `1px solid ${t.hairline}`,
+  borderLeft: `2px solid ${t.accent}`,
   background: t.surface,
   borderRadius: radius.md,
   padding: '16px 20px',
 } as const;
 
-const eyebrow = { fontSize: 9, letterSpacing: '0.16em', color: t.accent, textTransform: 'uppercase', fontWeight: 600 } as const;
+const eyebrow = { fontSize: 9, letterSpacing: '0.16em', color: t.muted, textTransform: 'uppercase', fontWeight: 600 } as const;
 
 function DeltaChip({ delta }: { delta: Delta }) {
   if (delta.dir === 'up' && delta.pct != null) {
@@ -71,7 +72,7 @@ function KpiCard({ label, value, delta, trend }: { label: string; value: string;
       <div style={{ fontFamily: f.mono, fontSize: 26, color: t.text, marginBottom: 8 }}>{value}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <DeltaChip delta={delta} />
-        <span style={{ fontSize: 11, color: a(t.text, 0.5) }}>{trend}</span>
+        <span style={{ fontSize: 11, color: t.muted }}>{trend}</span>
       </div>
     </div>
   );
@@ -79,7 +80,7 @@ function KpiCard({ label, value, delta, trend }: { label: string; value: string;
 
 function ViewsChart({ series }: { series: SeriesPoint[] }) {
   if (series.length < 2) {
-    return <div style={{ fontSize: 13, color: a(t.text, 0.4), padding: '48px 0' }}>Not enough data yet.</div>;
+    return <div style={{ fontSize: 13, color: t.muted, padding: '48px 0' }}>Not enough data yet.</div>;
   }
   const W = 720;
   const H = 240;
@@ -154,7 +155,7 @@ export default function OverviewView() {
       )}
 
       {!data ? (
-        !error && <div style={{ fontSize: 13, color: a(t.text, 0.4) }}>Loading…</div>
+        !error && <div style={{ fontSize: 13, color: t.muted }}>Loading…</div>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 16 }}>
