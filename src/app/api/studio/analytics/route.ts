@@ -12,11 +12,12 @@ export async function GET(request: NextRequest) {
   const caller = await requireStudioCaller(request);
   if (caller instanceof Response) return caller;
 
-  const range = request.nextUrl.searchParams.get('range');
+  const requestedRange = request.nextUrl.searchParams.get('range');
+  const range = requestedRange === '7d' || requestedRange === 'month' || requestedRange === 'all' ? requestedRange : 'all';
   const { since } = rangeWindow(range);
   const now = new Date();
 
-  // Own films (or all for admin)
+  // Own films
   const { data: films } = await filmScopeQuery(supabase, caller, 'id,title,runtime')
     .order('created_at', { ascending: false });
   const ids = (films || []).map((f: any) => f.id);
@@ -32,8 +33,12 @@ export async function GET(request: NextRequest) {
   const qvList: any[] = qvs || [];
 
   const totalPlays = playsList.length;
-  const qualifyingViews = qvList.length;
-  const fullCompletions = qvList.filter((v: any) => isFullCompletion(Number(v.completion_pct))).length;
+  // Keep the funnel monotonic even if historical/session data is inconsistent.
+  const qualifyingViews = Math.min(qvList.length, totalPlays);
+  const fullCompletions = Math.min(
+    qvList.filter((v: any) => isFullCompletion(Number(v.completion_pct))).length,
+    qualifyingViews,
+  );
 
   // Drop-off percentages between funnel stages (labeled in Red on the UI).
   const playsToQualifyDrop = totalPlays > 0 ? Math.round(((totalPlays - qualifyingViews) / totalPlays) * 100) : 0;

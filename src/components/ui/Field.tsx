@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { control, font, radius, token } from '@/lib/tokens';
 
 interface CommonFieldProps {
@@ -24,7 +24,7 @@ export function FieldShell({ label, required, hint, error, children, htmlFor }: 
     <div style={{ width: '100%' }}>
       {label && (
         <label htmlFor={htmlFor} style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 600, fontFamily: font.body }}>
-          {label} {required && <span style={{ color: token.accent }}>*</span>}
+          {label} {required && <span aria-hidden style={{ color: token.text }}>*</span>}
         </label>
       )}
       {children}
@@ -53,11 +53,13 @@ export interface TextFieldProps extends CommonFieldProps {
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
   { id, label, required, hint, error, disabled, type = 'text', value, onChange, placeholder, autoFocus, rightSlot, inputMode, autoComplete }, ref
 ) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
   return (
-    <FieldShell label={label} required={required} hint={hint} error={error} htmlFor={id}>
+    <FieldShell label={label} required={required} hint={hint} error={error} htmlFor={inputId}>
       <div style={{ position: 'relative' }}>
         <input
-          id={id} ref={ref} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} autoFocus={autoFocus} disabled={disabled}
+          id={inputId} ref={ref} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} autoFocus={autoFocus} disabled={disabled} required={required}
           onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label || undefined}
           style={{ ...fieldBase, paddingRight: rightSlot ? 44 : 14 }} onFocus={(e) => (e.currentTarget.style.borderColor = control.fieldBorderFocus)} onBlur={(e) => (e.currentTarget.style.borderColor = control.fieldBorder)}
         />
@@ -76,10 +78,12 @@ export interface TextareaProps extends CommonFieldProps {
 }
 
 export function Textarea({ id, label, required, hint, error, disabled, value, onChange, placeholder, rows = 4 }: TextareaProps) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
   return (
-    <FieldShell label={label} required={required} hint={hint} error={error} htmlFor={id}>
+    <FieldShell label={label} required={required} hint={hint} error={error} htmlFor={inputId}>
       <textarea
-        id={id} value={value} rows={rows} disabled={disabled} placeholder={placeholder}
+        id={inputId} value={value} rows={rows} disabled={disabled} required={required} placeholder={placeholder} aria-label={label || undefined}
         onChange={(e) => onChange(e.target.value)} style={{ ...fieldBase, resize: 'vertical', lineHeight: 1.6 }}
         onFocus={(e) => (e.currentTarget.style.borderColor = control.fieldBorderFocus)} onBlur={(e) => (e.currentTarget.style.borderColor = control.fieldBorder)}
       />

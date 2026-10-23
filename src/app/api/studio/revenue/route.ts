@@ -3,9 +3,9 @@ import { requireStudioCaller, monthStart, filmScopeQuery, getPublishedRate } fro
 import { createServiceClient } from '@/lib/supabase/server';
 
 // GET /api/studio/revenue
-// Flat-rate revenue model (spec §6): KSh 45 per qualifying view scaled by %
-// watched, rounded to the nearest shilling. Money-only stats. No pool-share
-// or creator-score concepts.
+// Flat-rate revenue model (spec §6): the configured published rate per
+// qualifying view, scaled by % watched. Money-only stats. No pool-share or
+// creator-score concepts.
 export async function GET(request: NextRequest) {
   const supabase = createServiceClient();
   const caller = await requireStudioCaller(request);
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const start = monthStart();
   const now = new Date();
 
-  // Own films (or all for admin)
+  // Own films
   const { data: films } = await filmScopeQuery(supabase, caller, 'id,title,poster_url,arthouse')
     .order('created_at', { ascending: false });
   const ids = (films || []).map((f: any) => f.id);
@@ -35,13 +35,14 @@ export async function GET(request: NextRequest) {
   const { data: rentals } = await supabase
     .from('rentals')
     .select('amount, film:films(creator_id, distribution_model)')
+    .in('film_id', idIn)
     .gte('created_at', start.toISOString())
     .lt('created_at', now.toISOString());
   let streamingTotal = 0;
   let rentalTotal = 0;
   let premiereTotal = 0;
   for (const r of (rentals || []) as any[]) {
-    if (!caller.isAdmin && r.film?.creator_id !== caller.userId) continue;
+    if (r.film?.creator_id !== caller.userId) continue;
     const amt = Number(r.amount || 0);
     if (r.film?.distribution_model === 'premiere') { premiereTotal += amt * 0.8; }
     else { rentalTotal += amt * 0.75; }

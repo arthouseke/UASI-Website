@@ -11,15 +11,15 @@
 //   node scripts/recover-job.mjs encode    <jobId> <rung>      re-encode ONE video rung (480p_h264|720p_h264|1080p_hevc|1080p_vp9|4k_hevc|4k_vp9)
 //   node scripts/recover-job.mjs resume    <jobId>             snapshots budget, then flips the job to the claimable status
 //                                                              so the live worker auto-resumes packaging -> promotion
-//   node scripts/recover-job.mjs reconcile <jobId>             after promotion: undo the stale pre-upload budget charge
+//   node scripts/recover-job.mjs reconcile <jobId>             legacy only: undo a stale pre-upload budget charge
 //
 // Why resume uses status 'queued_for_encode' and not 'packaging':
-//   claim_transcode_job (migration 00029) only returns rows whose status is in
-//   ('queued','queued_for_encode','stage123_complete','stage4_complete'), and
-//   processJob routes into Stage 4 only from 'packaging'. Claiming a job at
-//   'queued_for_encode' whose stage1/2/3 are already 'complete' makes the SAME
-//   processJob invocation skip the encodes, advance to 'packaging', run Stage 4
-//   and promote — one uninterrupted pass.
+//   claim_transcode_job claims queued/queued_for_encode/encoding/packaging/
+//   promoting, plus stale probing and due promotion retries. processJob routes
+//   into Stage 4 only from 'packaging'. Claiming a job at 'queued_for_encode'
+//   whose stage1/2/3 are already 'complete' makes the SAME processJob
+//   invocation skip the encodes, advance to 'packaging', run Stage 4 and
+//   promote — one uninterrupted pass.
 //
 import { join } from 'path';
 import { existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'fs';
@@ -328,7 +328,7 @@ async function encodeRung(supabase, job, rungName) {
 }
 
 // ---------------------------------------------------------------------------
-// resume: budget snapshot + flip job to the claimable resume status
+// resume: snapshot legacy reconcile state + flip job to claimable status
 // ---------------------------------------------------------------------------
 async function resumeJob(supabase, job) {
   const work = workDirFor(job);
@@ -348,7 +348,8 @@ async function resumeJob(supabase, job) {
     process.exit(2);
   }
 
-  // Snapshot budget + stale pre-upload charge for later reconciliation.
+  // Snapshot budget for legacy reconciliation. New jobs charge atomically in
+  // finalize_transcode_stage4, so this is only a fallback for old failures.
   const { data: budget } = await supabase.from('storage_budget').select('used_bytes').eq('id', 1).single();
   const snapshot = {
     jobId: job.id,
@@ -386,18 +387,23 @@ async function resumeJob(supabase, job) {
 
   console.log(`[recover] job ${job.id} -> 'queued_for_encode' (stage1/2/3 complete)`);
   console.log(`[recover] live worker should claim within ~5s; stage4 will re-package, re-upload and promote.`);
-  console.log(`[recover] after promotion, reconcile the budget:  node scripts/recover-job.mjs reconcile ${job.id}`);
+  console.log(`[recover] budget reconcile is only needed for legacy jobs (budget_charged_bytes = 0).`);
 }
 
 // ---------------------------------------------------------------------------
-// reconcile: undo the stale pre-upload charge once the job is promoted.
+// reconcile: legacy recovery for jobs that charged before the atomic RPC.
 //   Before resume: used = U0_true + A_stale (one failed charge)
 //   After resume:  used = U0_true + A_stale + A_new (stage4 charged a NEW time)
 //   Target:        U0_true + A_new  =  snapshot.used - snapshot.cmaf + actual_bytes
+// New jobs return early because budget_charged_bytes > 0.
 // ---------------------------------------------------------------------------
 async function reconcileJob(supabase, job) {
   if (job.status !== 'promoted') {
     throw new Error(`job ${job.id} status is '${job.status}' - reconcile only after promotion`);
+  }
+  if (Number(job.budget_charged_bytes || 0) > 0) {
+    console.log(`[recover] job ${job.id} was charged atomically - reconcile not needed`);
+    return;
   }
   const state = readState(job);
   const newBytes = job.actual_bytes;

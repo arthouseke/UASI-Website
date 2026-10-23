@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getServerActor } from '@/lib/serverAuth';
 
+export { isFullCompletion, monthStart, rangeWindow } from '@/lib/analytics';
+
 /**
  * Studio server helpers — auth + shared query shapes for the creator-facing
  * Oveview / Films / Analytics / Revenue surface (spec §1–§6).
@@ -9,8 +11,9 @@ import { getServerActor } from '@/lib/serverAuth';
 
 export interface StudioCaller {
   userId: string;
+  email: string | null;
+  /** Admin access is enough to enter Studio, but never widens its film scope. */
   isAdmin: boolean;
-  /** If false (creator), scope to own films; if true (admin), all films. */
 }
 
 export type StudioCallerResult = StudioCaller | Response;
@@ -40,31 +43,15 @@ export async function requireStudioCaller(request: NextRequest): Promise<StudioC
   if (!isAdmin && !isCreator) {
     return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
   }
-  return { userId, isAdmin };
+  return { userId, email: userData.user.email || null, isAdmin };
 }
 
-/** Inclusive start of current month (UTC). */
-export function monthStart(now = new Date()): Date {
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
-}
-
-/** Convert a range param into `{ since: Date | null }`. */
-export function rangeWindow(range: string | null, now = new Date()): { since: Date | null } {
-  if (range === '7d') return { since: new Date(now.getTime() - 7 * 24 * 3600 * 1000) };
-  if (range === 'month') return { since: monthStart(now) };
-  return { since: null }; // all
-}
-
-/** Film rows scoped to the caller (creator → own, admin → all). */
+/**
+ * Film rows scoped to the caller. Studio is the creator surface, so this is
+ * always personal — admins see platform-wide data in Admin, never here.
+ */
 export function filmScopeQuery(supabase: ReturnType<typeof createServiceClient>, caller: StudioCaller, select: string) {
-  let q = (supabase.from('films') as any).select(select);
-  if (!caller.isAdmin) q = q.eq('creator_id', caller.userId);
-  return q;
-}
-
-/** True if a completed percentage means a full completion (99.9%+). */
-export function isFullCompletion(completionPct: number): boolean {
-  return completionPct >= 0.999;
+  return (supabase.from('films') as any).select(select).eq('creator_id', caller.userId);
 }
 
 /** The KSh 45 published rate from payout_config. */

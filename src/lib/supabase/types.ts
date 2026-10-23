@@ -75,9 +75,24 @@ export interface Database {
         Update: { published_rate_ksh?: number; proration_trigger_pct?: number; creator_pool_pct?: number; coverage_pct?: number | null };
       };
       people: {
-        Row: { id: number; name: string; bio: string; photo_url: string | null; created_at: string };
-        Insert: { name: string; bio?: string; photo_url?: string | null };
-        Update: { name?: string; bio?: string; photo_url?: string | null };
+        Row: {
+          id: number; name: string; bio: string; photo_url: string | null; created_at: string;
+          known_for_department: string | null; birthday: string | null; deathday: string | null;
+          place_of_birth: string | null; also_known_as: string[]; homepage: string | null;
+          tmdb_id: number | null; imdb_id: string | null;
+        };
+        Insert: {
+          name: string; bio?: string; photo_url?: string | null;
+          known_for_department?: string | null; birthday?: string | null; deathday?: string | null;
+          place_of_birth?: string | null; also_known_as?: string[]; homepage?: string | null;
+          tmdb_id?: number | null; imdb_id?: string | null;
+        };
+        Update: {
+          name?: string; bio?: string; photo_url?: string | null;
+          known_for_department?: string | null; birthday?: string | null; deathday?: string | null;
+          place_of_birth?: string | null; also_known_as?: string[]; homepage?: string | null;
+          tmdb_id?: number | null; imdb_id?: string | null;
+        };
       };
       film_crew: {
         Row: { id: number; film_id: number; person_id: number; role: string };

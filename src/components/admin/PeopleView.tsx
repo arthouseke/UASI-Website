@@ -1,207 +1,220 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Search, Plus, Trash2, Save, X } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, Plus, Search } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { token as t, font as f, alpha, control, radius } from '@/lib/tokens';
 
 interface Person {
   id: number;
   name: string;
-  bio: string;
+  bio: string | null;
   photo_url: string | null;
+  known_for_department: string | null;
 }
 
-const card: CSSProperties = { background: t.surface, border: `1px solid ${alpha(t.text, 0.07)}`, borderRadius: radius.md, padding: 14 };
-const lbl: CSSProperties = { fontSize: 9, letterSpacing: '0.12em', color: t.muted, textTransform: 'uppercase', display: 'block', marginBottom: 4 };
-const inp: CSSProperties = { width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: t.text, fontSize: 12, fontFamily: f.body, borderRadius: radius.md, boxSizing: 'border-box' };
-const ghostBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.4)}`, color: t.muted, padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer', borderRadius: radius.md };
-const primaryBtn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, color: t.bg, border: 'none', padding: '9px 18px', fontFamily: f.body, fontSize: 12, fontWeight: 700, cursor: 'pointer', borderRadius: radius.md, letterSpacing: '0.08em', textTransform: 'uppercase' };
+const PAGE_SIZE = 50;
+const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
-const PAGE = 50;
+const card: CSSProperties = {
+  background: t.surface,
+  border: `1px solid ${alpha(t.text, 0.07)}`,
+  borderRadius: radius.md,
+  padding: 14,
+};
+const input: CSSProperties = {
+  width: '100%',
+  padding: '9px 12px 9px 34px',
+  background: control.fieldBg,
+  border: `1px solid ${control.fieldBorder}`,
+  color: t.text,
+  fontSize: 12,
+  fontFamily: f.body,
+  borderRadius: radius.md,
+  boxSizing: 'border-box',
+};
+const pagerBtn: CSSProperties = {
+  minWidth: 30,
+  minHeight: 30,
+  background: 'transparent',
+  border: `1px solid ${control.fieldBorder}`,
+  color: t.muted,
+  borderRadius: radius.md,
+  fontSize: 12,
+  cursor: 'pointer',
+};
 
-async function fetchPeoplePage(supabase: any, qq: string, offset: number): Promise<Person[]> {
-  let b = supabase.from('people').select('id, name, bio, photo_url').order('name');
-  if (qq.trim()) b = b.ilike('name', `%${qq.trim()}%`);
-  const { data } = await b.range(offset, offset + PAGE - 1);
-  return data || [];
-}
-
-async function countPeople(supabase: any, qq: string): Promise<number> {
-  let b = supabase.from('people').select('id', { count: 'exact', head: true });
-  if (qq.trim()) b = b.ilike('name', `%${qq.trim()}%`);
-  const { count } = await b;
-  return count || 0;
+function initialParams() {
+  if (typeof window === 'undefined') return { q: '', page: 1 };
+  const params = new URLSearchParams(window.location.search);
+  return {
+    q: params.get('q') || '',
+    page: Math.max(1, Number(params.get('page')) || 1),
+  };
 }
 
 export default function PeopleView() {
   const [people, setPeople] = useState<Person[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
-  const [editing, setEditing] = useState<Person | 'new' | null>(null);
-  const [draft, setDraft] = useState({ name: '', photo_url: '', bio: '' });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [confirming, setConfirming] = useState<Person | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [ready, setReady] = useState(false);
   const searchDeb = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
-
-  const refresh = async (reset: boolean, query: string) => {
-    const supabase = await supabasePromise;
-    const offset = reset ? 0 : people.length;
-    const page = await fetchPeoplePage(supabase, query, offset);
-    setTotal(await countPeople(supabase, query));
-    setPeople(reset ? page : [...people, ...page]);
-    setHasMore(page.length === PAGE);
-    setLoading(false);
-    setLoadingMore(false);
-  };
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const supabase = await supabasePromise;
-      const page = await fetchPeoplePage(supabase, '', 0);
-      if (active) {
-        setTotal(await countPeople(supabase, ''));
-        setPeople(page);
-        setHasMore(page.length === PAGE);
-        setLoading(false);
-      }
-    })();
-    return () => { active = false; };
+    const initial = initialParams();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate q/page from the URL after mount
+    setSearchInput(initial.q);
+    setQ(initial.q);
+    setPage(initial.page);
+    setReady(true);
   }, []);
 
-  const loadMore = () => { setLoadingMore(true); refresh(false, q); };
-
-  const onSearch = (val: string) => {
-    setQ(val);
+  useEffect(() => {
+    if (searchInput === q) return;
     if (searchDeb.current) clearTimeout(searchDeb.current);
-    searchDeb.current = setTimeout(() => refresh(true, val), 250);
-  };
+    searchDeb.current = setTimeout(() => {
+      setQ(searchInput);
+      setPage(1);
+    }, 250);
+    return () => {
+      if (searchDeb.current) clearTimeout(searchDeb.current);
+    };
+  }, [searchInput, q]);
 
-  const startNew = () => { setDraft({ name: '', photo_url: '', bio: '' }); setEditing('new'); setError(''); };
-  const startEdit = (p: Person) => { setDraft({ name: p.name, photo_url: p.photo_url || '', bio: p.bio || '' }); setEditing(p); setError(''); };
+  useEffect(() => {
+    if (!ready) return;
+    const params = new URLSearchParams();
+    if (q.trim()) params.set('q', q.trim());
+    if (page > 1) params.set('page', String(page));
+    const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
+    window.history.replaceState(null, '', next);
+  }, [ready, q, page]);
 
-  const save = async () => {
-    const name = draft.name.trim();
-    if (!name) { setError('Name is required.'); return; }
-    setSaving(true); setError('');
-    const supabase = await supabasePromise;
-    try {
-      const payload = { name, bio: draft.bio.trim(), photo_url: draft.photo_url.trim() || null };
-      if (editing === 'new') {
-        const { error: e } = await (supabase.from('people') as any).insert(payload);
-        if (e) throw e;
-      } else if (editing) {
-        const { error: e } = await (supabase.from('people') as any).update(payload).eq('id', editing.id);
-        if (e) throw e;
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError('');
+      const supabase = await supabasePromise;
+      let query = supabase.from('people')
+        .select('id, name, bio, photo_url, known_for_department', { count: 'exact' })
+        .order('name')
+        .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+      if (q.trim()) query = query.ilike('name', `%${q.trim()}%`);
+      const { data, count, error: fetchError } = await query;
+      if (cancelled) return;
+      if (fetchError) {
+        setError(fetchError.message || 'Could not load people.');
+        setPeople([]);
+        setTotal(0);
+      } else {
+        setPeople((data || []) as Person[]);
+        setTotal(count || 0);
       }
-      setEditing(null); setSaving(false); refresh(true, '');
-    } catch (err: any) {
-      setError(String(err?.code) === '23505' ? 'That name already exists.' : (err?.message || 'Failed to save.'));
-      setSaving(false);
-    }
-  };
+      setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [ready, q, page, reloadKey]);
 
-  const doDelete = async () => {
-    if (!confirming) return;
-    const supabase = await supabasePromise;
-    await (supabase.from('people') as any).delete().eq('id', confirming.id);
-    setConfirming(null); refresh(true, '');
-  };
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const start = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const end = Math.min(page * PAGE_SIZE, total);
+  const listParams = new URLSearchParams();
+  if (q.trim()) listParams.set('q', q.trim());
+  if (page > 1) listParams.set('page', String(page));
+  const returnTo = `/admin/people${listParams.toString() ? `?${listParams}` : ''}`;
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: t.text, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Content</div>
-          <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 24, margin: 0 }}>People</h2>
-          <div style={{ fontSize: 12, color: t.muted, marginTop: 4 }}>Cast &amp; crew — name, photo and bio live here once, then flow to film credits and the Filmmaker Highlight.</div>
+      <PageHeader
+        eyebrow="Content"
+        title="People"
+        sub="Cast & crew profiles live here once, then flow to film credits and the Filmmaker Spotlight."
+        actions={<Button href="/admin/people/new" size="sm"><Plus size={13} /> Add person</Button>}
+      />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', flex: 1, maxWidth: 420, minWidth: 220 }}>
+          <Search size={14} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: t.muted }} />
+          <input
+            value={searchInput}
+            onChange={e => setSearchInput(e.target.value)}
+            placeholder="Search people..."
+            aria-label="Search people"
+            style={input}
+          />
         </div>
-        <button onClick={startNew} style={primaryBtn}><Plus size={13} /> Add person</button>
+        <span style={{ fontFamily: f.mono, fontSize: 11, color: t.muted }}>
+          {total} {total === 1 ? 'person' : 'people'}
+        </span>
       </div>
 
-      <div style={{ marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: 1, maxWidth: 420 }}>
-          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: t.muted }} />
-          <input value={q} onChange={e => onSearch(e.target.value)} placeholder="Search people…" style={{ ...inp, paddingLeft: 32 }} />
+      {error && (
+        <div role="alert" style={{ marginBottom: 14, padding: '10px 14px', background: alpha(control.danger, 0.12), border: `1px solid ${alpha(control.danger, 0.5)}`, color: control.danger, fontSize: 12, borderRadius: radius.md }}>
+          {error}{' '}
+          <button onClick={() => setReloadKey(k => k + 1)} style={{ background: 'none', border: 'none', color: control.danger, textDecoration: 'underline', cursor: 'pointer', fontFamily: f.body, fontSize: 12, padding: 0 }}>Retry</button>
         </div>
-        <span style={{ fontFamily: f.mono, fontSize: 11, color: t.muted }}>{total} person{total === 1 ? '' : 's'}</span>
-      </div>
+      )}
+
       {loading ? (
-        <div style={{ fontSize: 13, color: t.muted }}>Loading…</div>
+        <div aria-busy="true" aria-label="Loading people" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} style={{ height: 78, background: t.surface, borderRadius: radius.md, opacity: 1 - i * 0.12 }} />)}
+        </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {people.map(p => (
-            <div key={p.id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14 }}>
-              {p.photo_url ? (
-                <img src={p.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: radius.md, objectFit: 'cover', flexShrink: 0 }} />
-              ) : (
-                <span style={{ width: 44, height: 44, borderRadius: radius.md, background: alpha(t.muted, 0.2), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: t.muted, flexShrink: 0 }}>{p.name.slice(0, 2).toUpperCase()}</span>
-              )}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{p.name}</div>
-                <div style={{ fontSize: 12, color: t.muted, lineHeight: 1.5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.bio || 'No bio yet'}</div>
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+            <span style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: t.muted, fontFamily: f.mono }}>
+              {total === 0 ? '0 people' : `${start}-${end} of ${total}`}
+            </span>
+            {pageCount > 1 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1} style={{ ...pagerBtn, cursor: page <= 1 ? 'default' : 'pointer', opacity: page <= 1 ? 0.4 : 1 }} aria-label="Previous page">&lt;</button>
+                <span style={{ fontSize: 10, fontFamily: f.mono, color: t.muted, padding: '0 6px' }}>{page} / {pageCount}</span>
+                <button onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page >= pageCount} style={{ ...pagerBtn, cursor: page >= pageCount ? 'default' : 'pointer', opacity: page >= pageCount ? 0.4 : 1 }} aria-label="Next page">&gt;</button>
               </div>
-              <button onClick={() => startEdit(p)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.25)}`, borderRadius: radius.md, padding: '6px 12px', cursor: 'pointer', color: alpha(t.text, 0.6), fontSize: 11, fontFamily: f.body }}>Edit</button>
-              <button onClick={() => setConfirming(p)} title="Delete" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.25)}`, borderRadius: radius.md, cursor: 'pointer', color: t.muted }}><Trash2 size={13} /></button>
-            </div>
-          ))}
-          {people.length === 0 && <div style={{ fontSize: 12, color: t.muted, textAlign: 'center', padding: 40 }}>No people match.</div>}
-          {hasMore && (
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <button onClick={loadMore} disabled={loadingMore} style={ghostBtn}>{loadingMore ? 'Loading…' : 'Load more'}</button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {editing && (
-        <div style={{ position: 'fixed', inset: 0, background: alpha(t.bg, 0.7), display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: 16 }}>
-          <div style={{ ...card, width: '100%', maxWidth: 480, padding: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <div style={{ fontSize: 14, fontWeight: 700 }}>{editing === 'new' ? 'Add person' : 'Edit person'}</div>
-              <button onClick={() => setEditing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted }}><X size={16} /></button>
-            </div>
-            {error && <div style={{ padding: '10px 14px', background: control.dangerBg, border: `1px solid ${control.danger}`, color: control.danger, fontSize: 12, marginBottom: 12 }}>{error}</div>}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <label style={lbl}>Name</label>
-                <input value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} style={inp} placeholder="e.g. Christopher Nolan" />
-              </div>
-              <div>
-                <label style={lbl}>Photo URL</label>
-                <input value={draft.photo_url} onChange={e => setDraft(d => ({ ...d, photo_url: e.target.value }))} style={inp} placeholder="/assets/… or https://…" />
-              </div>
-              <div>
-                <label style={lbl}>Bio</label>
-                <textarea value={draft.bio} onChange={e => setDraft(d => ({ ...d, bio: e.target.value }))} rows={4} style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} placeholder="A specific, concrete bio — not generic praise." />
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
-              <button onClick={() => setEditing(null)} style={ghostBtn}>Cancel</button>
-              <button onClick={save} disabled={saving} style={primaryBtn}><Save size={13} /> {saving ? 'Saving…' : 'Save'}</button>
-            </div>
+            )}
           </div>
-        </div>
-      )}
 
-      {confirming && (
-        <div style={{ position: 'fixed', inset: 0, background: alpha(t.bg, 0.7), display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: 16 }}>
-          <div style={{ ...card, width: '100%', maxWidth: 440, padding: 20 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Delete {confirming.name}?</div>
-            <p style={{ fontSize: 12, lineHeight: 1.6, color: t.muted, margin: 0 }}>
-              This removes the person and their cast/crew credits across all films. This can&apos;t be undone.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
-              <button onClick={() => setConfirming(null)} style={ghostBtn}>Cancel</button>
-              <button onClick={doDelete} style={primaryBtn}>Delete</button>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {people.map(person => (
+              <Link
+                key={person.id}
+                href={`/admin/people/${person.id}?returnTo=${encodeURIComponent(returnTo)}`}
+                style={{ ...card, display: 'grid', gridTemplateColumns: '40px minmax(0, 1fr) auto', alignItems: 'center', gap: 14, minHeight: 78, textDecoration: 'none' }}
+              >
+                {person.photo_url ? (
+                  <img src={person.photo_url} alt="" style={{ width: 40, height: 60, borderRadius: radius.md, objectFit: 'cover', display: 'block' }} />
+                ) : (
+                  <span aria-hidden style={{ width: 40, height: 60, borderRadius: radius.md, background: alpha(t.muted, 0.18), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: t.muted }}>{person.name.slice(0, 2).toUpperCase()}</span>
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: t.text, fontFamily: f.body }}>{person.name}</span>
+                    {person.known_for_department && <span style={{ fontFamily: f.mono, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: t.muted }}>{person.known_for_department}</span>}
+                  </div>
+                  <div style={{ fontSize: 12, color: t.muted, lineHeight: 1.5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{person.bio || 'No bio yet'}</div>
+                </div>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, fontFamily: f.body, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: t.muted, whiteSpace: 'nowrap' }}>
+                  View <ArrowUpRight size={12} />
+                </span>
+              </Link>
+            ))}
+            {people.length === 0 && (
+              <div style={{ fontSize: 12, color: t.muted, textAlign: 'center', padding: 40, border: `1px dashed ${alpha(t.muted, 0.25)}`, borderRadius: radius.md }}>
+                {q.trim() ? 'No people match that search.' : 'No people yet. Add the first profile.'}
+              </div>
+            )}
           </div>
-        </div>
+        </>
       )}
     </div>
   );

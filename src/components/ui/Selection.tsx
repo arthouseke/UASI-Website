@@ -36,12 +36,12 @@ export function Radio({ checked, onChange, label, value, name, disabled }: { che
 }
 
 /** Switch — proper role="switch" toggle. */
-export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean }) {
+export function Switch({ on, onChange, label, ariaLabel, disabled }: { on: boolean; onChange: (v: boolean) => void; label?: string; ariaLabel?: string; disabled?: boolean }) {
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
       {label && <span style={{ fontSize: 11, color: token.muted, fontFamily: font.body }}>{label}</span>}
       <button
-        type="button" role="switch" aria-checked={on} disabled={disabled}
+        type="button" role="switch" aria-checked={on} aria-label={ariaLabel || label} disabled={disabled}
         onClick={() => onChange(!on)}
         style={{ display: 'inline-flex', alignItems: 'center', width: 40, height: 24, borderRadius: radius.pill, border: 'none', cursor: disabled ? 'not-allowed' : 'pointer', background: on ? control.on : control.track, padding: 0, transition: 'background 0.15s ease', position: 'relative' }}
       >

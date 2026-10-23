@@ -60,6 +60,18 @@ async function claimJob() {
 
   let row = queuedRow || null;
   if (!row) {
+    const staleProbeBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { data: staleProbe } = await supabase
+      .from('transcode_jobs')
+      .select('*')
+      .eq('status', 'probing')
+      .lt('updated_at', staleProbeBefore)
+      .order('id')
+      .limit(1)
+      .maybeSingle();
+    row = staleProbe || null;
+  }
+  if (!row) {
     // Promotion retries are gated on next_retry_at so backoff is real.
     const { data: promo } = await supabase
       .from('transcode_jobs')
@@ -415,8 +427,9 @@ async function processJob(job) {
       await setJobStage(id, { stage: 'packaging', label: 'Packaging CMAF Segments', stagePct: 0, totalPct: 90 });
 
       // Resume-safe: a worker restart mid-packaging must not re-run Shaka
-      // Packager (which re-increments the budget). Only package if stage4 isn't
-      // already complete.
+      // Packager. Only package if stage4 isn't already complete; Stage 4's
+      // finalize RPC charges only the uncharged delta, so a resumed package
+      // cannot double-charge.
       if (currentJob.stage4_status !== 'complete') {
         await runStage4(supabase, currentJob, work, r2);
       }
@@ -444,27 +457,25 @@ async function processJob(job) {
     }
 
   } catch (err) {
-    if (err.message !== 'budget overshoot') {
-      // Respect a terminal failure the stage already wrote (failed_probe,
-      // failed_stageN, rejected_budget, failed_promotion, ...). Only fall back
-      // to the generic 'failed' when nothing more specific was recorded.
-      const { data: curj } = await supabase.from('transcode_jobs').select('status').eq('id', id).single();
-      const alreadyTerminal = curj?.status === 'rejected_budget'
-        || curj?.status === 'pending_manual_review'
-        || curj?.status?.startsWith('failed')
-        || curj?.status === 'queued_for_promotion';
-      if (!alreadyTerminal) {
-        console.error(`[worker] job ${id} FAILED: ${err.message}`);
-        await setJobStatus(id, 'failed', {
-          error: String(err.message || err),
-          finished_at: new Date().toISOString(),
-        });
-        await setJobStage(id, { stage: 'failed', label: 'Processing failed', stagePct: 0, totalPct: 0 });
-      } else {
-        // A stage already wrote the terminal state — surface it loudly rather
-        // than letting the job go quiet under a sibling's tail-end output.
-        console.error(`[worker] job ${id} ended at ${curj?.status}: ${curj?.error || err.message}`);
-      }
+    // Respect a terminal failure the stage already wrote (failed_probe,
+    // failed_stageN, rejected_budget, failed_promotion, ...). Only fall back
+    // to the generic 'failed' when nothing more specific was recorded.
+    const { data: curj } = await supabase.from('transcode_jobs').select('status').eq('id', id).single();
+    const alreadyTerminal = curj?.status === 'rejected_budget'
+      || curj?.status === 'pending_manual_review'
+      || curj?.status?.startsWith('failed')
+      || curj?.status === 'queued_for_promotion';
+    if (!alreadyTerminal) {
+      console.error(`[worker] job ${id} FAILED: ${err.message}`);
+      await setJobStatus(id, 'failed', {
+        error: String(err.message || err),
+        finished_at: new Date().toISOString(),
+      });
+      await setJobStage(id, { stage: 'failed', label: 'Processing failed', stagePct: 0, totalPct: 0 });
+    } else {
+      // A stage already wrote the terminal state — surface it loudly rather
+      // than letting the job go quiet under a sibling's tail-end output.
+      console.error(`[worker] job ${id} ended at ${curj?.status}: ${curj?.error || err.message}`);
     }
   } finally {
     // Recoverability guard: only wipe the work dir once a job fully RESOLVED

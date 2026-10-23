@@ -37,7 +37,11 @@ export async function PATCH(request: Request) {
   if (action === 'signout_all') {
     const { error } = await supabase.auth.signOut({ scope: 'global' });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true });
+    const cookie = { path: '/', maxAge: 0, httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' };
+    res.cookies.set('ah_studio_step_up', '', cookie);
+    res.cookies.set('ah_admin_step_up', '', cookie);
+    return res;
   }
 
   const updates: Record<string, unknown> = {};

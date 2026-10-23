@@ -15,6 +15,7 @@ const SubmissionsTab = dynamic(() => import('./SubmissionsTab'), { loading: () =
 const CreatorsTab = dynamic(() => import('./CreatorsTab'), { loading: () => <SectionSkeleton /> });
 const AdminNotifications = dynamic(() => import('./AdminNotifications'));
 const OverviewView = dynamic(() => import('./OverviewView'), { loading: () => <SectionSkeleton /> });
+const AdminAnalyticsView = dynamic(() => import('./AdminAnalyticsView'), { loading: () => <SectionSkeleton /> });
 const PayoutsView = dynamic(() => import('./PayoutsView'), { loading: () => <SectionSkeleton /> });
 const PeopleView = dynamic(() => import('./PeopleView'), { loading: () => <SectionSkeleton /> });
 
@@ -69,8 +70,6 @@ export default function SectionView({ section }: { section: string }) {
   useEffect(() => {
     if (!needsFilms) return;
     let cancelled = false;
-    setFilms(null);
-    setError('');
     getAdminFilmList()
       .then(rows => { if (!cancelled) setFilms(rows); })
       .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error'); });
@@ -86,6 +85,8 @@ export default function SectionView({ section }: { section: string }) {
   switch (section) {
     case 'overview':
       return <><AdminNotifications /><OverviewView /></>;
+    case 'analytics':
+      return <AdminAnalyticsView />;
     case 'homepage':
       return <><AdminNotifications />{withFilms(rows => <HomepageEditor films={rows} />)}</>;
     case 'discover':

@@ -175,7 +175,7 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
                     </div>
                   )}
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: s.enabled ? token.text : token.muted, fontWeight: 700, fontFamily: font.body }}>{s.enabled && <span style={{ width: 6, height: 6, borderRadius: '50%', background: token.apparatus }} />}{s.enabled ? 'LIVE' : 'HIDDEN'}</span>
-                  <Switch on={s.enabled} onChange={() => patch(s.key, x => ({ ...x, enabled: !x.enabled }))} />
+                  <Switch on={s.enabled} ariaLabel={`Show ${s.title || s.key} on the homepage`} onChange={() => patch(s.key, x => ({ ...x, enabled: !x.enabled }))} />
                   <button onClick={() => move(index, -1)} disabled={index === 0} title="Move up" aria-label={`Move ${s.title || s.key} up`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, background: 'transparent', border: `1px solid ${alpha(token.muted, 0.25)}`, borderRadius: radius.md, cursor: index === 0 ? 'default' : 'pointer', color: index === 0 ? alpha(token.muted, 0.4) : token.muted }}><GripVertical size={13} style={{ transform: 'rotate(90deg)' }} /></button>
                   <button onClick={() => move(index, 1)} disabled={index === sections.length - 1} title="Move down" aria-label={`Move ${s.title || s.key} down`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, background: 'transparent', border: `1px solid ${alpha(token.muted, 0.25)}`, borderRadius: radius.md, cursor: index === sections.length - 1 ? 'default' : 'pointer', color: index === sections.length - 1 ? alpha(token.muted, 0.4) : token.muted }}><GripVertical size={13} style={{ transform: 'rotate(90deg)' }} /></button>
                   {!isSystem && (
@@ -203,17 +203,20 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
                       placeholder="Search a filmmaker…"
                     />
                     <div style={{ fontSize: 10, lineHeight: 1.5, color: token.muted, fontFamily: font.body, marginTop: 6 }}>
-                      Bio and photo are managed in the People editor — <Link href="/admin/people" style={{ color: token.text, textDecoration: 'underline' }}>edit the person&apos;s profile here</Link>.
+                      Bio, photo, role, location and featured films come from the person profile when the fields below are blank. Manual overrides always win.{' '}
+                      <Link href={s.meta.person_id ? `/admin/people/${s.meta.person_id}?returnTo=${encodeURIComponent('/admin/homepage')}` : '/admin/people'} style={{ color: token.text, textDecoration: 'underline' }}>
+                        {s.meta.person_id ? 'Open person' : 'Edit the person profile'}
+                      </Link>.
                     </div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12, marginBottom: 12 }}>
                     <div>
                       <div style={{ fontSize: 11, color: token.muted, fontFamily: font.body, marginBottom: 6 }}>Role(s)</div>
-                      <input value={String(s.meta.role || '')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, role: e.target.value } }))} style={sectionInput} placeholder="e.g. Director, Writer" />
+                      <input value={String(s.meta.role || '')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, role: e.target.value } }))} style={sectionInput} placeholder="Blank = from person profile" />
                     </div>
                     <div>
                       <div style={{ fontSize: 11, color: token.muted, fontFamily: font.body, marginBottom: 6 }}>Location</div>
-                      <input value={String(s.meta.location || '')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, location: e.target.value } }))} style={sectionInput} placeholder="e.g. London · Los Angeles" />
+                      <input value={String(s.meta.location || '')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, location: e.target.value } }))} style={sectionInput} placeholder="Blank = place of birth" />
                     </div>
                   </div>
                   <FilmPicker label="Featured films" ids={s.film_ids} onIds={ids => patch(s.key, x => ({ ...x, film_ids: ids }))} films={films} />

@@ -10,8 +10,15 @@ import { readFile } from 'fs/promises';
 import { join } from 'path';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { EFFECTIVE_CAP_BYTES } from './presets.mjs';
-import { incrementBudget } from './budget.mjs';
 import { BUCKET } from './ingest-core.mjs';
+
+class Stage4Error extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = 'Stage4Error';
+    this.code = code;
+  }
+}
 
 /**
  * Read the Stage-3 track manifests. They map encoded file → { lang, label } so
@@ -146,39 +153,65 @@ export async function runStage4(supabase, job, workDir, r2) {
     if (actualBytes > remaining) {
       await supabase.from('transcode_jobs').update({
         status: 'failed_budget_overshoot',
+        stage4_status: 'failed',
         actual_bytes: actualBytes,
+        error: 'budget overshoot',
       }).eq('id', job.id);
 
       console.error(`[stage4] job ${job.id}: BUDGET OVERSHOOT — ${(actualBytes / 1e9).toFixed(2)}GB > ${(remaining / 1e9).toFixed(2)}GB remaining`);
-      throw new Error('budget overshoot');
+      throw new Stage4Error('BUDGET_OVERSHOOT', 'budget overshoot');
     }
 
     // Upload CMAF directly to R2 at permanent path cmaf/<filmId>/<jobId>/
     console.log(`[stage4] uploading CMAF to R2...`);
     await uploadCmafToR2(r2, cmafDir, job.film_id, job.id);
 
-    // Budget counter increments HERE — AFTER the upload verifiably landed, so a
-    // failed/aborted upload never charges the budget. Idempotent by construction:
-    // a resumed job only re-charges after its upload completes, and the worker
-    // skips Stage 4 entirely when stage4_status is already 'complete'.
-    await incrementBudget(supabase, actualBytes);
+    const { data: charge, error: chargeError } = await supabase.rpc('finalize_transcode_stage4', {
+      p_job_id: job.id,
+      p_actual_bytes: actualBytes,
+    });
 
-    // Record packaged size + mark stage4 complete. Status stays 'packaging' —
-    // the worker flips it to 'promoting' before running Stage 5 (canonical model).
-    await supabase.from('transcode_jobs').update({
-      stage4_status: 'complete',
-      actual_bytes: actualBytes,
-    }).eq('id', job.id);
+    if (chargeError) {
+      if (/budget overshoot/i.test(chargeError.message || '')) {
+        await supabase.from('transcode_jobs').update({
+          status: 'failed_budget_overshoot',
+          stage4_status: 'failed',
+          actual_bytes: actualBytes,
+          error: chargeError.message,
+        }).eq('id', job.id);
+        throw new Stage4Error('BUDGET_OVERSHOOT', chargeError.message);
+      }
+      throw new Stage4Error('STAGE4_FINALIZE', `budget finalize failed: ${chargeError.message}`);
+    }
 
-    console.log(`[stage4] job ${job.id}: COMPLETE`);
+    const chargedDelta = Number(charge?.delta_bytes ?? 0);
+    console.log(`[stage4] job ${job.id}: COMPLETE (charged ${(chargedDelta / 1e9).toFixed(2)}GB)`);
 
   } catch (err) {
     console.error(`[stage4] job ${job.id} FAILED: ${err.message}`);
-    await supabase.from('transcode_jobs').update({
-      status: 'failed_stage4',
-      stage4_status: 'failed',
-      error: err.message,
-    }).eq('id', job.id);
+
+    if (err?.code === 'BUDGET_OVERSHOOT') throw err;
+
+    const { data: current } = await supabase
+      .from('transcode_jobs')
+      .select('status')
+      .eq('id', job.id)
+      .maybeSingle();
+    const currentStatus = current?.status;
+    const alreadyTerminal = currentStatus === 'rejected_budget'
+      || currentStatus === 'pending_manual_review'
+      || currentStatus?.startsWith('failed');
+
+    if (alreadyTerminal) {
+      console.warn(`[stage4] job ${job.id}: preserving terminal status ${currentStatus}`);
+    } else {
+      await supabase.from('transcode_jobs').update({
+        status: 'failed_stage4',
+        stage4_status: 'failed',
+        error: err.message,
+      }).eq('id', job.id);
+    }
+
     throw err;
   }
 }

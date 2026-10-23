@@ -3,6 +3,8 @@ import { ALL_FILMS as FALLBACK } from '@/lib/allFilms';
 import type { Film, FilmCrewMember, FilmCastMember } from '@/lib/allFilms';
 import type { ExtraItem } from '@/lib/media';
 import type { Database } from '@/lib/supabase/types';
+import { crewRoleLabel, crewRoleOrder } from '@/lib/crewRoles';
+import { buildPersonCredits, spotlightRole, type CreditFilm, type RawActingCredit, type RawCrewCredit } from '@/lib/peopleCredits';
 
 type FilmRow = Database['public']['Tables']['films']['Row'];
 
@@ -11,205 +13,22 @@ interface FilmWithJoins extends FilmRow {
   film_cast: { person_id: number; character_name: string; billing_order: number; people: { name: string; photo_url: string | null } | null }[];
 }
 
+interface PersonRow {
+  id: number;
+  name: string;
+  photo_url: string | null;
+  bio: string | null;
+  known_for_department: string | null;
+  place_of_birth: string | null;
+}
+
 function ensureArray<T>(val: T | T[]): T[] {
   return Array.isArray(val) ? val : val ? [val] : [];
 }
 
-const CREW_HIERARCHY: Record<string, { label: string; order: number }> = {
-  'Director':                     { label: 'Director', order: 1 },
-  'Screenwriter':                 { label: 'Screenwriter', order: 2 },
-  'Writer':                       { label: 'Writer', order: 3 },
-  'Novel':                        { label: 'Original Writer', order: 4 },
-  'Original Story':               { label: 'Original Writer', order: 4 },
-  'Short Story':                  { label: 'Original Writer', order: 4 },
-  'Comic Book':                   { label: 'Original Writer', order: 4 },
-  'Characters':                   { label: 'Original Writer', order: 4 },
-  'Production':                   { label: 'Producer', order: 5 },
-  'Cinematography':               { label: 'Cinematography', order: 6 },
-  'Editing':                      { label: 'Editor', order: 7 },
-  'Film Editor':                  { label: 'Film Editor', order: 8 },
-  'Assistant Editor':             { label: 'Assistant Editor', order: 9 },
-  'Music':                        { label: 'Composer', order: 10 },
-  'Original Music Composer':      { label: 'Original Music Composer', order: 11 },
-  'Musician':                     { label: 'Musician', order: 12 },
-  'Music Editor':                 { label: 'Music Editor', order: 13 },
-  'Music Supervisor':             { label: 'Music Supervisor', order: 14 },
-  'Orchestrator':                 { label: 'Orchestrator', order: 15 },
-  'Conductor':                    { label: 'Conductor', order: 16 },
-  'Vocals':                       { label: 'Vocals', order: 17 },
-  'Score Engineer':               { label: 'Score Engineer', order: 18 },
-  'Additional Music':             { label: 'Additional Music', order: 19 },
-  'Sound':                        { label: 'Sound', order: 20 },
-  'Sound Design':                 { label: 'Sound Design', order: 21 },
-  'Sound Designer':               { label: 'Sound Designer', order: 22 },
-  'Sound Editor':                 { label: 'Sound Editor', order: 23 },
-  'Sound Effects Editor':         { label: 'Sound Effects Editor', order: 24 },
-  'Supervising Sound Editor':     { label: 'Supervising Sound Editor', order: 25 },
-  'Sound Re-Recording Mixer':     { label: 'Sound Re-Recording Mixer', order: 26 },
-  'ADR Editor':                   { label: 'ADR Editor', order: 27 },
-  'ADR Supervisor':               { label: 'ADR Supervisor', order: 28 },
-  'ADR Mixer':                    { label: 'ADR Mixer', order: 29 },
-  'Foley':                        { label: 'Foley', order: 30 },
-  'Foley Artist':                 { label: 'Foley Artist', order: 31 },
-  'Foley Editor':                 { label: 'Foley Editor', order: 32 },
-  'Dialogue Editor':              { label: 'Dialogue Editor', order: 33 },
-  'Boom Operator':                { label: 'Boom Operator', order: 34 },
-  'Sound Mixer':                  { label: 'Sound Mixer', order: 35 },
-  'Sound Recordist':              { label: 'Sound Recordist', order: 36 },
-  'Co-Producer':                  { label: 'Co-Producer', order: 37 },
-  'Associate Producer':           { label: 'Associate Producer', order: 38 },
-  'Line Producer':                { label: 'Line Producer', order: 39 },
-  'Casting':                      { label: 'Casting', order: 40 },
-  'Casting Assistant':            { label: 'Casting Assistant', order: 41 },
-  'Casting Associate':            { label: 'Casting Associate', order: 42 },
-  'Extras Casting':               { label: 'Extras Casting', order: 43 },
-  'Additional Casting':           { label: 'Additional Casting', order: 44 },
-  'ADR Voice Casting':            { label: 'ADR Voice Casting', order: 45 },
-  'First Assistant Director':     { label: 'First Assistant Director', order: 46 },
-  'Second Assistant Director':    { label: 'Second Assistant Director', order: 47 },
-  'Third Assistant Director':     { label: 'Third Assistant Director', order: 48 },
-  'Assistant Director':           { label: 'Assistant Director', order: 49 },
-  'Second Second Assistant Director': { label: 'Second Second Assistant Director', order: 50 },
-  'Additional Third Assistant Director': { label: 'Additional Third Assistant Director', order: 51 },
-  'Additional Second Assistant Director': { label: 'Additional Second Assistant Director', order: 52 },
-  'Second Unit Director':         { label: 'Second Unit Director', order: 53 },
-  'Second Unit First Assistant Director': { label: 'Second Unit First Assistant Director', order: 54 },
-  'Script Supervisor':            { label: 'Script Supervisor', order: 55 },
-  'Executive Producer':           { label: 'Executive Producer', order: 56 },
-  'Co-Executive Producer':        { label: 'Co-Executive Producer', order: 57 },
-  'Executive Visual Effects Producer': { label: 'Executive Visual Effects Producer', order: 58 },
-  'Executive In Charge Of Production': { label: 'Executive In Charge Of Production', order: 59 },
-  'Lighting':                     { label: 'Lighting', order: 60 },
-  'Lighting Technician':          { label: 'Lighting Technician', order: 61 },
-  'Additional Lighting Technician': { label: 'Additional Lighting Technician', order: 62 },
-  'Gaffer':                       { label: 'Gaffer', order: 63 },
-  'Best Boy Electric':            { label: 'Best Boy Electric', order: 64 },
-  'Electrician':                  { label: 'Electrician', order: 65 },
-  'Rigging Gaffer':               { label: 'Rigging Gaffer', order: 66 },
-  'Chief Lighting Technician':    { label: 'Chief Lighting Technician', order: 67 },
-  'Camera Operator':              { label: 'Camera Operator', order: 68 },
-  'First Assistant Camera':       { label: 'First Assistant Camera', order: 69 },
-  'Additional First Assistant Camera': { label: 'Additional First Assistant Camera', order: 70 },
-  'Second Assistant Camera':      { label: 'Second Assistant Camera', order: 71 },
-  'Steadicam Operator':           { label: 'Steadicam Operator', order: 72 },
-  'Camera Loader':                { label: 'Camera Loader', order: 73 },
-  'Assistant Camera':             { label: 'Assistant Camera', order: 74 },
-  'Additional Photography':       { label: 'Additional Photography', order: 75 },
-  'Still Photographer':           { label: 'Still Photographer', order: 76 },
-  'Second Unit Director of Photography': { label: 'Second Unit Director of Photography', order: 77 },
-  'Aerial Director of Photography': { label: 'Aerial Director of Photography', order: 78 },
-  'Additional Director of Photography': { label: 'Additional Director of Photography', order: 79 },
-  'Digital Imaging Technician':   { label: 'Digital Imaging Technician', order: 80 },
-  'Video Assist Operator':        { label: 'Video Assist Operator', order: 81 },
-  'Production Design':            { label: 'Production Design', order: 82 },
-  'Art Direction':                { label: 'Art Direction', order: 83 },
-  'Assistant Art Director':       { label: 'Assistant Art Director', order: 84 },
-  'Supervising Art Director':     { label: 'Supervising Art Director', order: 85 },
-  'Standby Art Director':         { label: 'Standby Art Director', order: 86 },
-  'Art Department Coordinator':   { label: 'Art Department Coordinator', order: 87 },
-  'Art Department Assistant':     { label: 'Art Department Assistant', order: 88 },
-  'Set Decoration':               { label: 'Set Decoration', order: 89 },
-  'Set Dresser':                  { label: 'Set Dresser', order: 90 },
-  'Set Designer':                 { label: 'Set Designer', order: 91 },
-  'Set Decorating Coordinator':   { label: 'Set Decorating Coordinator', order: 92 },
-  'Property Master':              { label: 'Property Master', order: 93 },
-  'Assistant Property Master':    { label: 'Assistant Property Master', order: 94 },
-  'Props':                        { label: 'Props', order: 95 },
-  'Special Effects':              { label: 'Special Effects', order: 96 },
-  'Special Effects Coordinator':  { label: 'Special Effects Coordinator', order: 97 },
-  'Special Effects Technician':   { label: 'Special Effects Technician', order: 98 },
-  'Special Effects Supervisor':   { label: 'Special Effects Supervisor', order: 99 },
-  'Special Effects Assistant':    { label: 'Special Effects Assistant', order: 100 },
-  'Visual Effects':               { label: 'Visual Effects', order: 101 },
-  'Visual Effects Supervisor':    { label: 'Visual Effects Supervisor', order: 102 },
-  'Visual Effects Producer':      { label: 'Visual Effects Producer', order: 103 },
-  'Visual Effects Coordinator':   { label: 'Visual Effects Coordinator', order: 104 },
-  'Visual Effects Technical Director': { label: 'Visual Effects Technical Director', order: 105 },
-  'Visual Effects Production Manager': { label: 'Visual Effects Production Manager', order: 106 },
-  'Visual Effects Production Assistant': { label: 'Visual Effects Production Assistant', order: 107 },
-  'VFX Artist':                   { label: 'VFX Artist', order: 108 },
-  'VFX Editor':                   { label: 'VFX Editor', order: 109 },
-  'VFX Supervisor':               { label: 'VFX Supervisor', order: 110 },
-  'CG Artist':                    { label: 'CG Artist', order: 111 },
-  'CG Supervisor':                { label: 'CG Supervisor', order: 112 },
-  'Compositor':                   { label: 'Compositor', order: 113 },
-  'Digital Compositor':           { label: 'Digital Compositor', order: 114 },
-  'Compositing Supervisor':       { label: 'Compositing Supervisor', order: 115 },
-  'Compositing Lead':             { label: 'Compositing Lead', order: 116 },
-  'Matte Painter':                { label: 'Matte Painter', order: 117 },
-  'Rotoscoping Artist':           { label: 'Rotoscoping Artist', order: 118 },
-  'Pipeline Technical Director':  { label: 'Pipeline Technical Director', order: 119 },
-  '3D Artist':                    { label: '3D Artist', order: 120 },
-  'Modeling':                     { label: 'Modeling', order: 121 },
-  'Concept Artist':               { label: 'Concept Artist', order: 122 },
-  'Storyboard Artist':            { label: 'Storyboard Artist', order: 123 },
-  'Animation':                    { label: 'Animation', order: 124 },
-  'Key Animation':                { label: 'Key Animation', order: 125 },
-  'Animation Supervisor':         { label: 'Animation Supervisor', order: 126 },
-  'Animation Director':           { label: 'Animation Director', order: 127 },
-  'Character Designer':           { label: 'Character Designer', order: 128 },
-  'Stunts':                       { label: 'Stunts', order: 129 },
-  'Stunt Coordinator':            { label: 'Stunt Coordinator', order: 130 },
-  'Stunt Double':                 { label: 'Stunt Double', order: 131 },
-  'Stunt Driver':                 { label: 'Stunt Driver', order: 132 },
-  'Utility Stunts':               { label: 'Utility Stunts', order: 133 },
-  'Fight Choreographer':          { label: 'Fight Choreographer', order: 134 },
-  'Choreographer':                { label: 'Choreographer', order: 135 },
-  'Costume Design':               { label: 'Costume Design', order: 136 },
-  'Costume Supervisor':           { label: 'Costume Supervisor', order: 137 },
-  'Costumer':                     { label: 'Costumer', order: 138 },
-  'Set Costumer':                 { label: 'Set Costumer', order: 139 },
-  'Costume Assistant':            { label: 'Costume Assistant', order: 140 },
-  'Wardrobe Supervisor':          { label: 'Wardrobe Supervisor', order: 141 },
-  'Makeup':                       { label: 'Makeup', order: 142 },
-  'Makeup Artist':                { label: 'Makeup Artist', order: 143 },
-  'Makeup Supervisor':            { label: 'Makeup Supervisor', order: 144 },
-  'Makeup Department Head':       { label: 'Makeup Department Head', order: 145 },
-  'Key Makeup Artist':            { label: 'Key Makeup Artist', order: 146 },
-  'Special Effects Makeup Artist': { label: 'Special Effects Makeup Artist', order: 147 },
-  'Prosthetic Makeup Artist':     { label: 'Prosthetic Makeup Artist', order: 148 },
-  'Assistant Makeup Artist':      { label: 'Assistant Makeup Artist', order: 149 },
-  'Hairstylist':                  { label: 'Hairstylist', order: 150 },
-  'Hair Designer':                { label: 'Hair Designer', order: 151 },
-  'Hair Supervisor':              { label: 'Hair Supervisor', order: 152 },
-  'Hair Department Head':         { label: 'Hair Department Head', order: 153 },
-  'Key Hair Stylist':             { label: 'Key Hair Stylist', order: 154 },
-  'Key Hairdresser':              { label: 'Key Hairdresser', order: 155 },
-  'Production Manager':           { label: 'Production Manager', order: 156 },
-  'Unit Production Manager':      { label: 'Unit Production Manager', order: 157 },
-  'Production Supervisor':        { label: 'Production Supervisor', order: 158 },
-  'Production Coordinator':       { label: 'Production Coordinator', order: 159 },
-  'Production Assistant':         { label: 'Production Assistant', order: 160 },
-  'Production Accountant':        { label: 'Production Accountant', order: 161 },
-  'Post Production Supervisor':   { label: 'Post Production Supervisor', order: 162 },
-  'Post Production Coordinator':  { label: 'Post Production Coordinator', order: 163 },
-  'Post Production Assistant':    { label: 'Post Production Assistant', order: 164 },
-  'Location Manager':             { label: 'Location Manager', order: 165 },
-  'Location Scout':               { label: 'Location Scout', order: 166 },
-  'Location Coordinator':         { label: 'Location Coordinator', order: 167 },
-  'Location Assistant':           { label: 'Location Assistant', order: 168 },
-  'Transportation Coordinator':   { label: 'Transportation Coordinator', order: 169 },
-  'Driver':                       { label: 'Driver', order: 170 },
-  'Transportation Captain':       { label: 'Transportation Captain', order: 171 },
-  'Picture Car Coordinator':      { label: 'Picture Car Coordinator', order: 172 },
-  'Aerial Coordinator':           { label: 'Aerial Coordinator', order: 173 },
-  'Construction Coordinator':     { label: 'Construction Coordinator', order: 174 },
-  'Carpenter':                    { label: 'Carpenter', order: 175 },
-  'Construction Foreman':         { label: 'Construction Foreman', order: 176 },
-  'Construction Manager':         { label: 'Construction Manager', order: 177 },
-  'Grip':                         { label: 'Grip', order: 178 },
-  'Key Grip':                     { label: 'Key Grip', order: 179 },
-  'Dolly Grip':                   { label: 'Dolly Grip', order: 180 },
-  'Best Boy Grip':                { label: 'Best Boy Grip', order: 181 },
-  'Rigging Grip':                 { label: 'Rigging Grip', order: 182 },
-  'Construction Grip':            { label: 'Construction Grip', order: 183 },
-  'Key Rigging Grip':             { label: 'Key Rigging Grip', order: 184 },
-  'Unit Publicist':               { label: 'Unit Publicist', order: 185 },
-};
-
 function mapRowToFilm(row: FilmWithJoins): Film {
   const crew = (row.film_crew || [])
-    .map(c => ({ person: c.people?.name || 'Unknown', role: CREW_HIERARCHY[c.role]?.label || c.role, photoUrl: c.people?.photo_url || undefined, _sortOrder: CREW_HIERARCHY[c.role]?.order ?? 999 }))
+    .map(c => ({ person: c.people?.name || 'Unknown', role: crewRoleLabel(c.role), photoUrl: c.people?.photo_url || undefined, _sortOrder: crewRoleOrder(c.role) }))
     .sort((a, b) => a._sortOrder - b._sortOrder)
     .map(({ _sortOrder, ...rest }) => rest as FilmCrewMember);
   const cast = (row.film_cast || [])
@@ -427,11 +246,29 @@ export interface EditorialSection {
   enabled: boolean;
   sort_order: number;
   films: Film[];
-  person?: { name: string; photo_url: string | null; bio: string };
+  person?: {
+    id: number;
+    name: string;
+    photo_url: string | null;
+    bio: string;
+    role: string;
+    location: string;
+    known_for: Film[];
+  };
 }
 
 let cachedSections: EditorialSection[] | null = null;
 let cachedDiscoverSections: EditorialSection[] | null = null;
+
+function toCreditFilm(film: Film): CreditFilm {
+  return {
+    id: film.id,
+    title: film.title,
+    year: Number.isFinite(Number(film.year)) ? Number(film.year) : null,
+    poster_url: film.portrait || null,
+    status: film.status || 'draft',
+  };
+}
 
 async function loadEditorialSections(placement: 'home' | 'discover'): Promise<EditorialSection[]> {
   try {
@@ -448,16 +285,71 @@ async function loadEditorialSections(placement: 'home' | 'discover'): Promise<Ed
         .filter((r: any) => r.section_type === 'director')
         .map((r: any) => Number(r.meta?.person_id))
         .filter((n: number) => Number.isFinite(n) && n > 0))];
-      const peopleMap = new Map<number, { name: string; photo_url: string | null; bio: string }>();
+      const peopleMap = new Map<number, PersonRow>();
+      const crewByPerson = new Map<number, RawCrewCredit[]>();
+      const castByPerson = new Map<number, RawActingCredit[]>();
       if (personIds.length > 0) {
-        const { data: peopleRows } = await (supabase.from('people') as any)
-          .select('id, name, photo_url, bio')
-          .in('id', personIds) as { data: any[] | null };
+        const [{ data: peopleRows }, { data: crewRows }, { data: castRows }] = await Promise.all([
+          (supabase.from('people') as any)
+            .select('id, name, photo_url, bio, known_for_department, place_of_birth')
+            .in('id', personIds) as Promise<{ data: PersonRow[] | null }>,
+          (supabase.from('film_crew') as any)
+            .select('person_id, role, film_id')
+            .in('person_id', personIds) as Promise<{ data: any[] | null }>,
+          (supabase.from('film_cast') as any)
+            .select('person_id, character_name, billing_order, film_id')
+            .in('person_id', personIds) as Promise<{ data: any[] | null }>,
+        ]);
         if (peopleRows) for (const p of peopleRows) peopleMap.set(p.id, p);
+        for (const row of crewRows || []) {
+          const film = filmMap.get(Number(row.film_id));
+          const personId = Number(row.person_id);
+          if (!film) continue;
+          const list = crewByPerson.get(personId) || [];
+          list.push({ role: String(row.role || ''), film: toCreditFilm(film) });
+          crewByPerson.set(personId, list);
+        }
+        for (const row of castRows || []) {
+          const film = filmMap.get(Number(row.film_id));
+          const personId = Number(row.person_id);
+          if (!film) continue;
+          const list = castByPerson.get(personId) || [];
+          list.push({
+            character_name: String(row.character_name || ''),
+            billing_order: Number(row.billing_order) || 0,
+            film: toCreditFilm(film),
+          });
+          castByPerson.set(personId, list);
+        }
       }
       return data.map(row => {
         const meta = row.meta || {};
         const personId = Number(meta.person_id);
+        const personRow = personId ? peopleMap.get(personId) : undefined;
+        let person: EditorialSection['person'];
+        let fallbackFilms: Film[] = [];
+        if (personRow) {
+          const credits = buildPersonCredits(crewByPerson.get(personId) || [], castByPerson.get(personId) || []);
+          fallbackFilms = credits.known_for.map((credit) => filmMap.get(credit.id)).filter((film): film is Film => !!film);
+          const manualFilmIds = Array.isArray(row.film_ids) ? row.film_ids as number[] : [];
+          const knownFor = manualFilmIds.length > 0
+            ? manualFilmIds.map((id) => filmMap.get(id)).filter((film): film is Film => !!film)
+            : fallbackFilms;
+          person = {
+            id: personId,
+            name: personRow.name || String(meta.name || 'Unknown'),
+            photo_url: personRow.photo_url || (typeof meta.portrait_url === 'string' ? meta.portrait_url : null),
+            bio: personRow.bio || String(meta.bio || ''),
+            role: typeof meta.role === 'string' && meta.role.trim()
+              ? meta.role.trim()
+              : spotlightRole(credits, personRow.known_for_department),
+            location: typeof meta.location === 'string' && meta.location.trim()
+              ? meta.location.trim()
+              : personRow.place_of_birth || '',
+            known_for: knownFor,
+          };
+        }
+        const selectedFilms = ((row.film_ids || []) as number[]).map(id => filmMap.get(id)).filter((f): f is Film => !!f);
         return {
           id: row.id,
           key: row.key,
@@ -470,8 +362,8 @@ async function loadEditorialSections(placement: 'home' | 'discover'): Promise<Ed
           film_ids: row.film_ids || [],
           enabled: row.enabled,
           sort_order: row.sort_order,
-          films: ((row.film_ids || []) as number[]).map(id => filmMap.get(id)).filter((f): f is Film => !!f),
-          person: personId && peopleMap.has(personId) ? peopleMap.get(personId) : undefined,
+          films: row.section_type === 'director' && selectedFilms.length === 0 ? fallbackFilms : selectedFilms,
+          person,
         };
       });
     }

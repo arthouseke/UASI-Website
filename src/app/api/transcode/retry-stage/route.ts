@@ -8,11 +8,14 @@ import { requireAal2 } from '@/lib/adminMfa';
 const run = promisify(execFile);
 
 // POST { job_id }
-// Resume a failed mid-pipeline transcode job from its existing work directory.
+// Resume a failed packaging job from its existing work directory. Only
+// failed_stage4 jobs with stages 0–3 complete are eligible.
 // Two gate steps, both delegated to scripts/recover-job.mjs:
 //   1. validate — probe every on-disk intermediate; reject if anything corrupt
-//   2. resume   — snapshot the budget, then flip the job to 'queued_for_encode'
-//                 so the live worker re-runs packaging → promotion in one pass
+//   2. resume   — flip the job to 'queued_for_encode' so the live worker
+//                 re-runs packaging → promotion in one pass
+// Stage 4 charges atomically through finalize_transcode_stage4, so resuming
+// re-uploads safely without double-charging the storage budget.
 // A corrupt rung would fail Shaka Packager and escalate the failure, so the
 // endpoint refuses to resume until every artifact validates.
 export async function POST(request: NextRequest) {
@@ -60,8 +63,20 @@ export async function POST(request: NextRequest) {
     if (mfaGate) return mfaGate;
   }
 
-  if (!job.status?.startsWith('failed')) {
-    return NextResponse.json({ error: `Job is not in a failed state (${job.status})` }, { status: 409 });
+  if (job.status !== 'failed_stage4') {
+    return NextResponse.json({
+      error: `Only failed packaging jobs can be resumed (${job.status})`,
+    }, { status: 409 });
+  }
+
+  const stagesComplete = job.stage0_status === 'complete'
+    && job.stage1_status === 'complete'
+    && job.stage2_status === 'complete'
+    && job.stage3_status === 'complete';
+  if (!stagesComplete) {
+    return NextResponse.json({
+      error: 'Packaging cannot resume until all source preparation and encode stages are complete',
+    }, { status: 409 });
   }
 
   const cwd = process.cwd();

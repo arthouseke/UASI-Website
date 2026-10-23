@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { Film, Upload as UploadIcon, Check, X, AlertTriangle, RefreshCw, Database } from 'lucide-react';
 import { VIDEO_ACCEPT } from '@/lib/validateVideo';
-import { enqueueTranscode } from '@/lib/enqueueTranscode';
+import { enqueueTranscode, resumeTranscodeStage } from '@/lib/enqueueTranscode';
 import EncodeProcessList from './EncodeProcessList';
 import ProbeReadout from './MetadataStep';
 import TracksEditor from './TracksEditor';
@@ -56,6 +56,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
   const [resumeState, setResumeState] = useState<ResumeState | null>(null);
   const [showResumePrompt, setShowResumePrompt] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [resumeValidation, setResumeValidation] = useState('');
 
   // Check for resumable upload when filmId changes
   useEffect(() => {
@@ -115,9 +116,11 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
 
   // Retry branches on failure type (Phase 2 §4): a failed_promotion only
   // re-runs the DB pointer flip — packaging already succeeded, re-encoding
-  // would burn a full HEVC pass for nothing. Everything else is a fresh job.
+  // would burn a full HEVC pass for nothing. A failed_stage4 resumes from the
+  // existing encodes. Everything else is a fresh job.
   const retry = async () => {
-    if (!filmId) return;
+    if (!filmId || rejected) return;
+    setResumeValidation('');
     if (status === 'failed_promotion' && ingest.job_id) {
       try {
         const { createClient } = await import('@/lib/supabase/client');
@@ -136,8 +139,25 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
       }
       return;
     }
+    if (status === 'failed_stage4') {
+      if (!ingest.job_id) {
+        w.setError('The failed job could not be identified. Use Re-encode current source.');
+        return;
+      }
+      const { error: err, validation } = await resumeTranscodeStage(ingest.job_id);
+      w.setError(err || '');
+      setResumeValidation(validation || '');
+      if (!err) window.location.reload();
+      return;
+    }
     await enqueue();
   };
+
+  const retryLabel = status === 'failed_stage4'
+    ? 'Resume packaging'
+    : status === 'failed_promotion'
+      ? 'Retry publish'
+      : 'Retry transcode';
 
   const approveDowngrade = async () => {
     if (!filmId) return;
@@ -299,14 +319,25 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           {(failed || rejected) && (
             <div style={{ padding: '14px 16px', background: alpha(control.danger, 0.07), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: control.danger, marginBottom: 6 }}>
-                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : 'Transcode failed'}
+                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : status === 'failed_stage4' ? 'Packaging failed' : 'Transcode failed'}
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
-                {rejected ? 'Storage budget exceeded — free up space or contact an admin, then retry.' : (ingest.error || (status === 'failed_promotion' ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.' : 'Unknown error'))}
+                {rejected
+                  ? 'Storage budget exceeded — free up space, then use Re-encode current source.'
+                  : status === 'failed_promotion'
+                    ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.'
+                    : status === 'failed_stage4'
+                      ? (ingest.error || 'Packaging failed. Resume packaging to reuse the completed encodes — no re-encode is needed.')
+                      : (ingest.error || 'Unknown error')}
               </div>
-              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
-                <RefreshCw size={12} /> {status === 'failed_promotion' ? 'Retry publish' : 'Retry transcode'}
-              </button>
+              {resumeValidation && (
+                <pre style={{ margin: '0 0 10px', padding: 10, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', background: alpha(token.text, 0.04), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, fontFamily: font.mono, fontSize: 10, color: alpha(TEXT, 0.65) }}>{resumeValidation}</pre>
+              )}
+              {!rejected && (
+                <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
+                  <RefreshCw size={12} /> {retryLabel}
+                </button>
+              )}
             </div>
           )}
           {retryingPromotion && (
@@ -421,14 +452,25 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           {(failed || rejected) && (
             <div style={{ padding: '14px 16px', background: alpha(control.danger, 0.07), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 600, color: control.danger, marginBottom: 6 }}>
-                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : 'Transcode failed'}
+                <AlertTriangle size={14} /> {rejected ? 'Storage budget exceeded' : status === 'failed_promotion' ? 'Encoding succeeded, publishing failed' : status === 'failed_stage4' ? 'Packaging failed' : 'Transcode failed'}
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
-                {rejected ? 'Storage budget exceeded — free up space or contact an admin, then retry.' : (ingest.error || (status === 'failed_promotion' ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.' : 'Unknown error'))}
+                {rejected
+                  ? 'Storage budget exceeded — free up space, then use Re-encode current source.'
+                  : status === 'failed_promotion'
+                    ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.'
+                    : status === 'failed_stage4'
+                      ? (ingest.error || 'Packaging failed. Resume packaging to reuse the completed encodes — no re-encode is needed.')
+                      : (ingest.error || 'Unknown error')}
               </div>
-              <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
-                <RefreshCw size={12} /> {status === 'failed_promotion' ? 'Retry publish' : 'Retry transcode'}
-              </button>
+              {resumeValidation && (
+                <pre style={{ margin: '0 0 10px', padding: 10, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', background: alpha(token.text, 0.04), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, fontFamily: font.mono, fontSize: 10, color: alpha(TEXT, 0.65) }}>{resumeValidation}</pre>
+              )}
+              {!rejected && (
+                <button onClick={retry} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: ACCENT, border: 'none', cursor: 'pointer', color: TEXT, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
+                  <RefreshCw size={12} /> {retryLabel}
+                </button>
+              )}
             </div>
           )}
           {retryingPromotion && (

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { getPublishedRate } from '@/lib/studio-server';
 import {
   computeQualifyingView,
   completionFromDuration,
@@ -14,7 +15,7 @@ import {
 // The client NEVER reports completion % — only watched seconds + (optionally)
 // the duration it measured. The server:
 //   1. resolves canonical duration from film_assets.runtime_seconds (fallback
-//      films.runtime * 60),
+//      duration_sec, then films.runtime * 60),
 //   2. computes completion from the same shared formula as the batch,
 //   3. records a film_play (play start) + a qualifying_view only if it crosses
 //      >= 30% AND the film isn't in "needs attention" (accrual paused),
@@ -53,16 +54,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'film not found' }, { status: 404 });
   }
   const { data: sourceAsset } = await (supabase.from('film_assets') as any)
-    .select('duration_sec')
+    .select('runtime_seconds, duration_sec')
     .eq('film_id', filmId)
     .eq('kind', 'source')
+    .order('created_at', { ascending: false })
+    .limit(1)
     .maybeSingle();
   const canonicalDuration =
-    (sourceAsset?.duration_sec != null && Number(sourceAsset.duration_sec) > 0)
-      ? Number(sourceAsset.duration_sec)
-      : (film.runtime != null && Number(film.runtime) > 0)
-        ? Number(film.runtime) * 60
-        : clientDuration;
+    (sourceAsset?.runtime_seconds != null && Number(sourceAsset.runtime_seconds) > 0)
+      ? Number(sourceAsset.runtime_seconds)
+      : (sourceAsset?.duration_sec != null && Number(sourceAsset.duration_sec) > 0)
+        ? Number(sourceAsset.duration_sec)
+        : (film.runtime != null && Number(film.runtime) > 0)
+          ? Number(film.runtime) * 60
+          : clientDuration;
 
   // Record the play start (dedupe per session; non-fatal if it fails).
   const { error: playErr } = await (supabase.from('film_plays') as any)
@@ -75,9 +80,10 @@ export async function POST(request: NextRequest) {
     console.error('[studio/playback] film_plays upsert failed:', playErr.message);
   }
 
-  // Determine qualifying view.
+  // Determine qualifying view using the same configured rate as the batch.
   const completionPct = completionFromDuration(watched, canonicalDuration || 0);
-  const qualifying = computeQualifyingView(completionPct, 45);
+  const publishedRate = await getPublishedRate(supabase);
+  const qualifying = computeQualifyingView(completionPct, publishedRate);
   const allowed = accrualAllowed(film.needs_attention_at || null);
   const payout = qualifying !== null ? qualifying : null;
 

@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 
 // GET /api/studio/overview
 // Creator dashboard snapshot: month stat strip + estimated payout + recent
-// activity + "your films" teaser (spec §3). Creator → own films; admin → all.
+// activity + "your films" teaser (spec §3). Always scoped to the caller's films.
 export async function GET(request: NextRequest) {
   const supabase = createServiceClient();
   const caller = await requireStudioCaller(request);
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const start = monthStart();
   const now = new Date();
 
-  // Own films (or all for admin) — id, title, poster, status, arthouse
+  // Own films — id, title, poster, status, arthouse
   const { data: films } = await filmScopeQuery(supabase, caller, 'id,title,poster_url,status,arthouse,runtime,creator_id')
     .order('created_at', { ascending: false });
 
@@ -37,11 +37,12 @@ export async function GET(request: NextRequest) {
   const { data: rentals } = await supabase
     .from('rentals')
     .select('amount, film:films(creator_id, distribution_model)')
+    .in('film_id', idIn)
     .gte('created_at', start.toISOString())
     .lt('created_at', now.toISOString());
   let txThisMonth = 0;
   for (const r of (rentals || []) as any[]) {
-    if (!caller.isAdmin && r.film?.creator_id !== caller.userId) continue;
+    if (r.film?.creator_id !== caller.userId) continue;
     const pct = r.film?.distribution_model === 'premiere' ? 0.8 : 0.75;
     txThisMonth += Math.floor((Math.round(Number(r.amount || 0) * pct * 100) + 50) / 100);
   }

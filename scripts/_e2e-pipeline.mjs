@@ -64,7 +64,7 @@ for (;;) {
   if (!row) { console.error('job row disappeared'); process.exit(1); }
   const line = `job ${jobId}: status=${row.status} stage=${row.stage ?? ''} ${row.stage_pct ?? ''}% ${row.error ? 'ERR=' + row.error.slice(0, 120) : ''}`;
   if (line !== last) { console.log(line); last = line; }
-  if (['promoted', 'failed', 'failed_stage0', 'failed_stage1', 'failed_stage2', 'failed_stage3', 'failed_stage4', 'failed_stage5', 'rejected_budget', 'pending_manual_review'].includes(row.status)) { final = row; break; }
+  if (['promoted', 'failed', 'failed_probe', 'failed_stage1', 'failed_stage2', 'failed_stage3', 'failed_stage4', 'failed_budget_overshoot', 'failed_promotion', 'rejected_budget', 'pending_manual_review'].includes(row.status)) { final = row; break; }
   if (Date.now() - started > TIMEOUT_MS) { console.error('TIMEOUT'); process.exit(1); }
 }
 

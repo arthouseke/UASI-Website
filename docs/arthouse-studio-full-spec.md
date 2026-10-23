@@ -6,6 +6,12 @@ for the access/routing rules. Visual tokens (color, type, motion) are defined in
 DESIGN.md and are not repeated here — this document is page-by-page content and
 behavior, plus the full payout calculation.
 
+**Scope is absolute:** every Studio page and every Studio API is scoped to the
+authenticated caller's `creator_id`. Being an admin does not widen Studio — an
+admin who opens `/studio` sees only films they personally created, on Overview,
+Films, Analytics, Revenue and Settings alike. Platform-wide numbers live in
+Admin, never here.
+
 ## 1. Navigation
 
 Top nav, in order: **Overview · Films · Analytics · Revenue · Settings**,
@@ -96,11 +102,12 @@ Purpose: engagement and audience behavior, entirely separate from money.
 Rebuilt against the flat-rate model. Key changes from the original
 pool-share version:
 
-- **The KSh 45 published rate is shown plainly in the hero**, not hidden
-  behind an interaction — "Your rate: KSh 45 per fully-completed view,
-  scaled by % watched. Rounded to the nearest shilling. Views under 30%
-  don't qualify." Simplicity is the point of this model; the core rate
-  should never require a hover to discover.
+- **The configured published rate is shown plainly in the hero**, not hidden
+  behind an interaction — "Your rate: KSh {published_rate} per fully-completed
+  view, scaled by % watched. Rounded to the nearest shilling. Views under 30%
+  don't qualify." The rate comes from `payout_config` (seeded at KSh 45);
+  simplicity is the point of this model, so the core rate should never require
+  a hover to discover.
 - **Click-to-expand coverage explainer** — a collapsible section explains the
   coverage/proration mechanic specifically, since that's the part that's
   genuinely conditional and worth digging into, unlike the rate itself.
@@ -121,16 +128,20 @@ pool-share version:
   Premiere / Total), seal on films that met the standard, Upload CTA at
   the bottom.
 
-## 7. Settings — designed
+## 7. Settings — built
 
 Five sections, in order: Profile · Payout details · Account security ·
-Notifications · Creator Agreement. Save is a single explicit action at the
-bottom (no autosave); field values are sanitized server-side.
+Notifications · Creator Agreement. The page uses the shared Studio
+`PageHeader`, a responsive two-column card grid (single column below desktop),
+and one explicit **Save changes** action. It has real loading, retry and
+per-section error states. Field values are sanitized and validated server-side
+in `PUT /api/studio/settings`.
 
 ### Profile
 - Portrait (avatar upload to the `avatars` Supabase bucket, reused from the
   Subscriber profile — simple direct upload, no crop modal in Studio), name
-  (`profiles.display_name`), bio (`profiles.bio`).
+  (`profiles.display_name`, required, max 120), bio (`profiles.bio`, max 500).
+- Field labels are programmatically associated with their inputs.
 - **Link to public creator page** — rendered honestly as "Coming soon" until
   the public creator page exists (dependency: no public creator route yet).
   `profiles.avatar_url` already exists, so no new portrait column.
@@ -139,22 +150,28 @@ bottom (no autosave); field values are sanitized server-side.
 - Method toggle: **M-Pesa** (`mpesa_phone`) or **Bank transfer**
   (`bank_name`, `bank_account_name`, `bank_account_number`).
   `profiles.payout_method` is `'mpesa' | 'bank'`.
+- M-Pesa numbers require at least 9 digits; bank fields are trimmed and capped.
 - **KRA PIN** (`profiles.kra_pin`) — stored for tax withholding. The actual
   withholding policy is still open in the decisions log; the field exists now,
   but the policy does not settle with it.
+- Account numbers and KRA PINs are encrypted at rest by the settings API.
 
 ### Account security
-- Visible note: Creator and Subscriber are **the same login** (`is_creator`
-  is a flag on one account, not separate credentials). This is not a parallel
-  system — password, 2FA and session management are the Subscriber account's.
-- Password change is real, via `supabase.auth.updateUser({ password })` against
-  the shared account. 2FA + active-session management remain "coming soon"
-  stubs.
+- Creator and Subscriber are **the same login** (`is_creator` is a flag on one
+  account, not separate credentials) and share one password and set of
+  sessions.
+- The section links to `/profile?account=security` on the Subscriber surface,
+  where password change, session management and sign-out-everywhere already
+  live. It does not duplicate those controls or invent a Studio-only session
+  model.
+- Creator 2FA remains explicitly **coming soon**; it is not advertised as
+  available.
 
 ### Notifications
 - Three categories, email/SMS toggle each, persisted to
   `profiles.notification_prefs` (JSONB): payout processed, standards review
   result, platform updates. Email defaults on, SMS defaults off.
+- Switches are visibly and programmatically labeled (`role="switch"`).
 
 ### Creator Agreement
 - **"Not yet available"** — the document doesn't exist yet. Depends on the

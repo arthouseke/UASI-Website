@@ -9,19 +9,45 @@ boundaries.
 
 ## Overview
 
-**`overview.dashboard`**
+**`overview.dashboard`** — implemented
 
-- Platform Dashboard — aggregate metrics only, never an individual
-  creator's numbers:
-  - Submission approval rate
-  - Upload volume (this week/month)
-  - Total payouts (this month, pulled from the month-end batch — see
-    `arthouse-studio-full-spec.md` §9)
-  - Daily active users
+- Action-first platform command center, aggregate metrics only — never an
+  individual creator's numbers:
+  - An **attention queue** of real work: pending submissions, creator
+    applications, films needing attention, failed transcode jobs.
+  - A **seven-day pulse**: views, unique viewers, new members, qualifying
+    views, estimated payout, and published films, each with a prior-period
+    delta where the data supports it.
+  - A **14-day activity chart** (views / plays).
+  - **Catalogue health** (published, draft, review, processing) and top
+    films for the range.
+  - The **latest settled payout**, when the month-end batch exists.
+- Every action link is permission-filtered server-side by the destination's
+  permission, not merely hidden in the client. The API returns capability
+  flags and omission rules so an admin never sees a link they cannot open.
 - This is the one page whose permission isn't implied by holding others —
   an admin with e.g. `money.payouts` doesn't automatically see the
   platform-wide dashboard unless `overview.dashboard` is separately
   granted.
+
+**`overview.analytics`** — implemented
+
+- Platform-wide analytics at `/admin/analytics`, deliberately separate from
+  the action-first Dashboard permission.
+- Six tabs:
+  - **Playback** — plays → unique viewers → qualifying views → completions,
+    drop-off, average completion, 7/14/30/90-day trend, per-film performance.
+  - **Content** — film status mix, catalogue health, top films, completion.
+  - **Audience** — unique viewers, new vs returning, anonymous sessions,
+    available country/gender/age demographics with explicit Unknown buckets.
+  - **Creators** — films and qualifying views per creator, estimated earnings,
+    needs-attention flags.
+  - **Revenue** — qualifying-view earnings, rental/premiere gross, latest
+    settlement, coverage, config; settled payouts remain a monthly snapshot
+    while the rest follows the range.
+  - **Operations** — transcode jobs, failures, processing, storage signals.
+- Uses the shared Studio analytics range/funnel/trend primitives, so both
+  surfaces read the same metrics.
 
 ## Content
 
@@ -106,6 +132,16 @@ boundaries.
   upload. Not designed further in this pass.
 
 ## People
+
+**`people.people`**
+- Cast and crew directory, paginated and searchable by name. Each person has
+  one canonical profile (identity, department, dates, birthplace, aliases,
+  links, IDs, bio, portrait) that film credits and the Filmmaker Spotlight
+  reference. Person detail shows all-film credits (including drafts, via the
+  service-role API), where the person is used in Spotlight rows, and the
+  role/location/film defaults those rows inherit unless manually overridden.
+  The crew-role catalogue is canonical and searchable; wizard rows store its
+  keys and keep unknown legacy roles until the admin changes them.
 
 **`people.creators`**
 - Creator directory and profiles. Aggregate earnings visibility for

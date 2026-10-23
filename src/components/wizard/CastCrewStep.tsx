@@ -5,6 +5,7 @@ import PeoplePicker from './PeoplePicker';
 import type { CastRow, CrewRow, FilmDraftApi } from './useFilmDraft';
 import { card, cardTitle, cardHint, lbl, inp, TEXT, ACCENT } from './wizardStyles';
 import { Checkbox } from '@/components/ui/Selection';
+import { CrewRolePicker } from '@/components/admin/CrewRolePicker';
 import { token, alpha, control, font, radius } from '@/lib/tokens';
 
 function RowCard({ children }: { children: React.ReactNode }) {
@@ -105,7 +106,7 @@ export function CrewEditor({ w }: { w: FilmDraftApi }) {
           </div>
           <div>
             <label style={lbl}>Role *</label>
-            <input type="text" value={c.role} onChange={(e) => update(i, { role: e.target.value })} placeholder="Director" style={inp} />
+            <CrewRolePicker compact value={c.role} onChange={(role) => update(i, { role })} ariaLabel="Crew role" />
           </div>
           <div />
           <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: control.danger, cursor: 'pointer', padding: 4 }} aria-label="Remove"><Trash2 size={15} /></button>

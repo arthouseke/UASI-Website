@@ -133,7 +133,8 @@ export async function selectPreset(supabase, job, sourceMeta) {
 }
 
 /**
- * Increment storage budget after successful Stage 4 packaging (spec 5.4)
+ * Legacy non-atomic increment. Stage 4 now uses
+ * finalize_transcode_stage4 (migration 00046); do not use for new packaging.
  */
 export async function incrementBudget(supabase, actualBytes) {
   const { data: budget } = await supabase.from('storage_budget').select('used_bytes').eq('id', 1).single();

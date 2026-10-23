@@ -203,9 +203,14 @@ Stage 5  promote             → DB pointer flip → films.video_url/dash_url
   `seg_$Number$.m4s`, 4s segments) with `master.m3u8` + `master.mpd`, directly
   into the *permanent* path `cmaf/<filmId>/<jobId>/`.
 - Measures actual bytes; **budget overshoot** (actual > remaining) →
-  `failed_budget_overshoot` (terminal).
-- On success increments `storage_budget.used_bytes` by actual bytes and
-  uploads the whole CMAF directory to R2 (`PutObjectCommand`, immutable cache
+  `failed_budget_overshoot` (terminal). The Stage 4 catch never overwrites that
+  status with a generic `failed_stage4`.
+- On success calls `finalize_transcode_stage4(job_id, actual_bytes)`, which
+  locks the job + budget row, charges only the delta versus
+  `budget_charged_bytes`, and marks `stage4_status='complete'` in one
+  transaction. A resumed package therefore cannot double-charge; a smaller
+  re-package refunds the difference.
+- Uploads the whole CMAF directory to R2 (`PutObjectCommand`, immutable cache
   for segments, `max-age=60` for manifests).
 
 ### 4.4 Stage 5 — Promote (pointer flip) (`stage5-promote.mjs`)
@@ -280,10 +285,14 @@ Auth: creator-owns / admin. Returns the latest job in a UI-ready shape:
 - **`SourceStep`** step rail: Queued → Analyzing → Encoding → Packaging → Ready,
   plus failure/review cards:
   - Failure (`failed_*`): "Transcode failed" + error + **Retry transcode**.
+  - `failed_stage4`: "Packaging failed" + **Resume packaging** — validates the
+    existing artifacts and calls `POST /api/transcode/retry-stage`; only jobs
+    with stages 0–3 complete are accepted, so completed encodes are reused.
   - `failed_promotion`: "Encoding succeeded, publishing failed" + **Retry
     publish** (`POST /api/transcode/retry-promotion` → resets `promotion_retries`,
     sets `queued_for_promotion`).
-  - `rejected_budget` / `failed_budget_overshoot`: budget-exceeded card.
+  - `rejected_budget` / `failed_budget_overshoot`: budget-exceeded card; the
+    terminal budget state is never retried as a fresh transcode.
   - `pending_manual_review`: "Manual review required" + preset suggestion +
     **Approve Downgrade** (`POST /api/media/approve-downgrade`, admin-gated).
   - `queued_for_promotion`: "Retrying publish" (automatic backoff).

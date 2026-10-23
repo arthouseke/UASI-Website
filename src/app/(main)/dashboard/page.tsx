@@ -317,7 +317,9 @@ export default function DashboardPage() {
       {/* Curated editorial rows (editorial_sections, sort_order) — Filmmaker Highlight (director) + curated/algorithm rows */}
       {sections.map((s) => {
         if (s.section_type === 'director') {
-          const featuredFilms = (s.films || []).slice(0, 2);
+          const featuredFilms = (s.films?.length ? s.films : s.person?.known_for || []).slice(0, 2);
+          const personRole = s.person?.role || s.meta.role;
+          const personLocation = s.person?.location || s.meta.location;
           return (
             <section key={s.key} style={{ padding: isMobile ? '0 24px 64px' : isTablet ? '0 44px 72px' : '0 64px 80px' }}>
               <SectionHeader label={s.source === 'algorithm' ? `${s.eyebrow || s.title || 'Filmmaker Highlight'} · Algorithm` : (s.eyebrow || s.title || 'Filmmaker Highlight')} />
@@ -329,18 +331,18 @@ export default function DashboardPage() {
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                   <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: t.text, margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
-                  {(s.meta.role || s.meta.location) && (
+                  {(personRole || personLocation) && (
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
-                      {s.meta.role && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{s.meta.role}</span>}
-                      {s.meta.role && s.meta.location && <span style={{ width: 1, height: 12, background: t.accent }} />}
-                      {s.meta.location && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{s.meta.location}</span>}
+                      {personRole && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{personRole}</span>}
+                      {personRole && personLocation && <span style={{ width: 1, height: 12, background: t.accent }} />}
+                      {personLocation && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{personLocation}</span>}
                     </div>
                   )}
                   {(s.person?.bio || s.meta.bio) && (
                     <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: alpha(t.text, 0.55), margin: '0 0 22px', maxWidth: 520 }}>{s.person?.bio || s.meta.bio}</p>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: featuredFilms.length ? 28 : 0 }}>
-                    <button onClick={() => router.push(`/search?q=${encodeURIComponent(s.meta.name || s.title)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.4)}`, padding: '10px 22px', fontFamily: font.body, fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
+                    <button onClick={() => router.push(`/search?q=${encodeURIComponent(s.person?.name || s.meta.name || s.title)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.4)}`, padding: '10px 22px', fontFamily: font.body, fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
                       onMouseEnter={e => { e.currentTarget.style.borderColor = t.apparatus; e.currentTarget.style.color = t.text; }}
                       onMouseLeave={e => { e.currentTarget.style.borderColor = alpha(t.muted, 0.4); e.currentTarget.style.color = t.muted; }}>
                       View full profile <ArrowRight size={11} />

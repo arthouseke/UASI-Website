@@ -1,14 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Bookmark, Clock, Film, LogOut, Play, Settings } from 'lucide-react';
 import { useBreakpoint } from '@/lib/data';
 import { token as t, font as f, palette as p, alpha as a, radius } from '@/lib/tokens';
 import { createClient } from '@/lib/supabase/client';
-import ProfileAccountModal from '@/components/profile/ProfileAccountModal';
+import ProfileAccountModal, { type AccountTab } from '@/components/profile/ProfileAccountModal';
 import type { ProfileBundle, ProfileFilm } from '@/lib/profile';
+
+const subscribeNoop = () => () => {};
+
+function parseAccountTab(value: string | null): AccountTab | null {
+  return value === 'profile' || value === 'notifications' || value === 'plan' || value === 'security' ? value : null;
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -71,6 +77,11 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [deepLinkDismissed, setDeepLinkDismissed] = useState(false);
+  const search = useSyncExternalStore(subscribeNoop, () => window.location.search, () => '');
+  const deepLinkTab = parseAccountTab(new URLSearchParams(search).get('account'));
+  const showAccount = accountOpen || (deepLinkTab !== null && !deepLinkDismissed);
+  const initialAccountTab: AccountTab = deepLinkTab !== null && !deepLinkDismissed ? deepLinkTab : 'profile';
 
   const load = async () => {
     try {
@@ -171,7 +182,7 @@ export default function ProfilePage() {
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <button
-              onClick={() => setAccountOpen(true)}
+              onClick={() => { setDeepLinkDismissed(true); setAccountOpen(true); }}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 40, padding: '0 16px', background: 'transparent', color: t.text, border: `1px solid ${a(p.newsprint, 0.24)}`, borderRadius: radius.md, fontFamily: f.body, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
             >
               <Settings size={13} /> Edit account
@@ -258,11 +269,13 @@ export default function ProfilePage() {
         </section>
       </div>
 
-      {accountOpen && (
+      {showAccount && (
         <ProfileAccountModal
-          open={accountOpen}
+          key={showAccount ? initialAccountTab : 'closed'}
+          open={showAccount}
           data={data}
-          onClose={() => setAccountOpen(false)}
+          initialTab={initialAccountTab}
+          onClose={() => { setAccountOpen(false); setDeepLinkDismissed(true); }}
           onSaved={load}
         />
       )}

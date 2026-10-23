@@ -12,7 +12,8 @@ import { token as t, font as f, palette as p, alpha as a, control, radius } from
 import { createClient } from '@/lib/supabase/client';
 import type { ProfileBundle } from '@/lib/profile';
 
-type Tab = 'profile' | 'notifications' | 'plan' | 'security';
+export type AccountTab = 'profile' | 'notifications' | 'plan' | 'security';
+type Tab = AccountTab;
 
 const TABS: Array<{ key: Tab; label: string; icon: React.ReactNode }> = [
   { key: 'profile', label: 'Profile', icon: <UserRound size={13} /> },
@@ -58,14 +59,16 @@ export default function ProfileAccountModal({
   data,
   onClose,
   onSaved,
+  initialTab,
 }: {
   open: boolean;
   data: ProfileBundle;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
+  initialTab?: AccountTab;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('profile');
+  const [tab, setTab] = useState<Tab>(initialTab || 'profile');
   const [displayName, setDisplayName] = useState(data.profile.display_name);
   const [gender, setGender] = useState(data.profile.gender);
   const [dob, setDob] = useState(data.profile.date_of_birth);
@@ -344,8 +347,8 @@ export default function ProfileAccountModal({
                       <div style={{ fontSize: 11, color: t.muted, marginTop: 2 }}>{row.hint}</div>
                     </div>
                     <div style={{ display: 'flex', gap: 14, flexShrink: 0 }}>
-                      <Switch on={current.email} label="Email" disabled={row.key === 'account_notices'} onChange={(v) => setPrefs({ ...prefs, [row.key]: { ...current, email: v } })} />
-                      <Switch on={current.sms} label="SMS" onChange={(v) => setPrefs({ ...prefs, [row.key]: { ...current, sms: v } })} />
+                      <Switch on={current.email} label="Email" ariaLabel={`${row.label} email`} disabled={row.key === 'account_notices'} onChange={(v) => setPrefs({ ...prefs, [row.key]: { ...current, email: v } })} />
+                      <Switch on={current.sms} label="SMS" ariaLabel={`${row.label} SMS`} onChange={(v) => setPrefs({ ...prefs, [row.key]: { ...current, sms: v } })} />
                     </div>
                   </div>
                 );
@@ -360,7 +363,7 @@ export default function ProfileAccountModal({
           {tab === 'plan' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ border: `1px solid ${a(t.text, 0.12)}`, borderRadius: radius.md, padding: 18 }}>
-                <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Current plan</div>
+                <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.text, fontWeight: 600 }}>Current plan</div>
                 <div style={{ fontFamily: f.display, fontWeight: 800, fontSize: 26, marginTop: 6 }}>{planLabel}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 8, fontSize: 12, color: t.muted }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: data.subscription?.status === 'active' ? p.protest : t.muted }} />
@@ -379,7 +382,7 @@ export default function ProfileAccountModal({
           {tab === 'security' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div>
-                <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Password</div>
+                <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.text, fontWeight: 600 }}>Password</div>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 10 }}>
                   <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                     <TextField label="New password" type="password" value={password} onChange={setPassword} autoComplete="new-password" />
@@ -389,7 +392,7 @@ export default function ProfileAccountModal({
               </div>
 
               <div style={{ borderTop: `1px solid ${a(t.text, 0.08)}`, paddingTop: 16 }}>
-                <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Sessions</div>
+                <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.text, fontWeight: 600 }}>Sessions</div>
                 <p style={{ margin: '6px 0 10px', fontSize: 12, lineHeight: 1.6, color: t.muted }}>Revoke every refresh session on all devices. You will sign in again here.</p>
                 <Button variant="secondary" size="sm" onClick={() => setSignOutOpen(true)}>Sign out all devices</Button>
               </div>

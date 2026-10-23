@@ -12,6 +12,7 @@ IA.
 
 ```
 overview.dashboard
+overview.analytics
 content.hero_landing
 content.homepage_sections
 content.collections
@@ -25,15 +26,18 @@ people.users
 money.payouts
 ```
 
-Twelve keys. Categories (Content, Trust & Standards, People, Money,
+Thirteen keys. Categories (Content, Trust & Standards, People, Money,
 Overview) are **pure navigation grouping**, not permission boundaries. A
 person can hold any subset of these, in any combination — e.g. exactly
 `content.first_draft` and nothing else for a writer, or exactly
-`money.payouts` and nothing else for a CFO-type hire.
+`money.payouts` and nothing else for a CFO-type hire. `overview.analytics`
+is deliberately separate from `overview.dashboard`: the action-first
+dashboard can be granted without exposing the full platform analytics
+surface, and vice versa.
 
 ## 2. `super_admin` — separate flag, automatic bypass
 
-- Not "all twelve keys checked." A distinct flag on the user record.
+- Not "all thirteen keys checked." A distinct flag on the user record.
 - **Automatic bypass:** a `super_admin` sees every page without needing
   individual `admin_permissions` rows. Simpler, and avoids the failure
   mode where a super_admin's own account gets edited into an accidentally
@@ -41,7 +45,7 @@ person can hold any subset of these, in any combination — e.g. exactly
 - **Only `super_admin` can grant or revoke any permission for any user,
   including other super_admins.** This authority is not itself a
   grantable permission — see Section 6.
-- Holding all twelve individual keys is explicitly **not** equivalent to
+- Holding all thirteen individual keys is explicitly **not** equivalent to
   `super_admin` and does not confer the ability to manage anyone else's
   access.
 
@@ -66,8 +70,12 @@ person can hold any subset of these, in any combination — e.g. exactly
   placeholder for something not granted. Same invisibility rule already
   established for Admin's existence relative to Subscriber/Creator: if
   it's not granted, it isn't there, not disabled-and-visible.
-- Overview renders if the admin holds `overview.dashboard` specifically —
-  it is not automatically granted alongside other categories.
+- Overview renders its two destinations independently: Dashboard requires
+  `overview.dashboard`, Analytics requires `overview.analytics`. Neither is
+  automatically granted alongside the other, or alongside other categories.
+- Dashboard action links are filtered server-side by the destination's
+  permission. The API returns capability flags, and the UI never renders a
+  link to a page the admin cannot open.
 
 ## 5. Route guards — supersedes route separation spec §3 for Admin
 
@@ -120,5 +128,5 @@ person can hold any subset of these, in any combination — e.g. exactly
 
 - Visual/UI design for the Team & Access management screen.
 - Full field-level audit log schema (what counts as "audit-worthy" for
-  each of the twelve areas needs enumeration, not just the principle that
+  each of the thirteen areas needs enumeration, not just the principle that
   it's in scope now).

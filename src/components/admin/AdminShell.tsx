@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Compass, Film, FileText, Inbox, KeyRound, Layout, LayoutDashboard, LogOut,
+  BarChart3, Compass, Film, FileText, Inbox, KeyRound, Layout, LayoutDashboard, LogOut,
   Menu, PanelLeft, Settings, ShieldCheck, UserRound, Users, Wallet, X,
 } from 'lucide-react';
 import { useBreakpoint } from '@/lib/data';
@@ -15,6 +15,7 @@ import AdminMfaProvider from '@/components/admin/AdminMfaProvider';
 
 const ICONS: Record<string, ReactNode> = {
   '/admin/overview': <LayoutDashboard size={14} />,
+  '/admin/analytics': <BarChart3 size={14} />,
   '/admin/homepage': <Settings size={14} />,
   '/admin/discover': <Compass size={14} />,
   '/admin/collections': <Layout size={14} />,

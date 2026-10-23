@@ -6,6 +6,12 @@
 > DESIGN.md and are not repeated here — this document is page-by-page content and
 > behavior, plus the full payout calculation.
 
+**Scope is absolute:** every Studio page and every Studio API is scoped to the
+authenticated caller's `creator_id`. Being an admin does not widen Studio — an
+admin who opens `/studio` sees only films they personally created, on Overview,
+Films, Analytics, Revenue and Settings alike. Platform-wide numbers live in
+Admin, never here.
+
 ## 1. Navigation
 
 Top nav, in order: **Overview · Films · Analytics · Revenue · Settings**,
@@ -98,11 +104,12 @@ Purpose: engagement and audience behavior, entirely separate from money.
 Rebuilt against the flat-rate model. Key changes from the original
 pool-share version:
 
-- **The KSh 45 published rate is shown plainly in the hero**, not hidden
-  behind an interaction — "Your rate: KSh 45 per fully-completed view,
-  scaled by % watched. Rounded to the nearest shilling. Views under 30%
-  don't qualify." Simplicity is the point of this model; the core rate
-  should never require a hover to discover.
+- **The configured published rate is shown plainly in the hero**, not hidden
+  behind an interaction — "Your rate: KSh {published_rate} per fully-completed
+  view, scaled by % watched. Rounded to the nearest shilling. Views under 30%
+  don't qualify." The rate comes from `payout_config` (seeded at KSh 45);
+  simplicity is the point of this model, so the core rate should never require
+  a hover to discover.
 - **The coverage/proration mechanic is explained with a click-to-expand**
   (not a hover/blur reveal — that motion is banned system-wide): since it's
   the part of the model that's genuinely conditional, it's worth digging
@@ -124,23 +131,31 @@ pool-share version:
   Premiere / Total), seal on films that met the standard, Upload CTA at
   the bottom.
 
-## 7. Settings — not yet designed, scope proposed here
+## 7. Settings — built
 
-No visual design exists for this page. Proposed scope, not yet confirmed
-— push back on any of this:
+Five sections, in order: Profile · Payout details · Account security ·
+Notifications · Creator Agreement. Responsive two-column card grid, one
+explicit save action, and real loading/retry/error states.
 
-- **Profile:** name, bio, portrait.
-- **Payout details:** M-Pesa number (or bank details) receiving payouts.
-  Depends on the still-open "Creator Pool account structure" decision in
-  the business decisions log.
-- **Notifications:** payout processed, standards review result, new
-  platform features — likely email/SMS toggle per category.
-- **Account & security:** password, active sessions. Not the same
-  mechanism as Admin's step-up re-auth — this is standard account
-  security, lower stakes.
-- **Creator Agreement:** version accepted, link to current terms. Depends
-  on the still-open "core legal documents" item in the decisions log —
-  this section can't be finished until that document exists.
+- **Profile:** avatar upload to `avatars`, name (required), bio, and the
+  public creator page link rendered honestly as "Coming soon". Labels are
+  programmatically associated with their inputs.
+- **Payout details:** M-Pesa or bank transfer, plus KRA PIN. M-Pesa requires
+  at least 9 digits; bank fields are trimmed and capped. Account numbers and
+  KRA PINs are encrypted at rest. Withholding policy remains open.
+- **Account & security:** Creator and Subscriber share one login, password
+  and sessions. The section links to `/profile?account=security` for password,
+  sessions and sign-out-everywhere rather than duplicating them. Creator 2FA
+  is explicitly "coming soon" and is not presented as available.
+- **Notifications:** payout processed, standards review result, platform
+  updates; email/SMS toggle per category, persisted to
+  `profiles.notification_prefs`. Email defaults on, SMS off. Switches are
+  visibly and programmatically labeled.
+- **Creator Agreement:** "Not yet available" until the legal document exists.
+  No fake acceptance state.
+
+Field values are sanitized and validated server-side in
+`PUT /api/studio/settings`.
 
 ## 8. Upload flow — not yet designed, scope proposed here
 
@@ -229,8 +244,9 @@ their own clearly-labeled payouts — never merged into this calculation.
 
 ## 10. Open items this spec depends on
 
-- Settings and Upload flow: scope proposed here, neither confirmed nor
-  visually designed yet.
+- Upload flow: engineering exists and is documented in
+  `UPLOAD_FLOW_SPEC.md`; its creator-specific visual pass remains open.
+  Settings is built and documented in Section 7.
 - Proration trigger %, Premiere pricing/window length: still unconfirmed,
   tracked in the business decisions log.
 - Per-scene retention analytics: real feature, deliberately out of scope

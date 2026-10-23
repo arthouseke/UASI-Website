@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   const caller = await requireStudioCaller(request);
   if (caller instanceof Response) return caller;
 
-  const { userId, isAdmin } = caller;
+  const { isAdmin } = caller;
   const start = monthStart();
   const now = new Date();
 

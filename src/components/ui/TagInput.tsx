@@ -11,6 +11,7 @@ export interface TagInputProps {
   hint?: string;
   required?: boolean;
   suggestions?: string[];
+  uppercase?: boolean;
 }
 
 /** Shared chip/tag input.
@@ -19,7 +20,7 @@ export interface TagInputProps {
  *  - Duplicates are ignored
  *  - Backspace on an empty field removes the last chip
  */
-export function TagInput({ label, value, onChange, placeholder, hint, required, suggestions }: TagInputProps) {
+export function TagInput({ label, value, onChange, placeholder, hint, required, suggestions, uppercase = true }: TagInputProps) {
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -51,7 +52,7 @@ export function TagInput({ label, value, onChange, placeholder, hint, required, 
     <FieldShell label={label} required={required} hint={hint} htmlFor={undefined}>
       <div style={{ border: `1px solid ${control.fieldBorder}`, borderRadius: radius.md, background: control.fieldBg, padding: 8, display: 'flex', flexWrap: 'wrap', gap: 6, boxSizing: 'border-box' }}>
         {value.map((tag, i) => (
-          <span key={`${tag}-${i}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 8px', background: control.fieldBg, border: `1px solid ${token.accent}`, borderRadius: radius.md, fontFamily: font.body, fontSize: 11, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 700, color: token.text }}>
+          <span key={`${tag}-${i}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 8px', background: control.fieldBg, border: `1px solid ${token.accent}`, borderRadius: radius.md, fontFamily: font.body, fontSize: 11, letterSpacing: '0.05em', textTransform: uppercase ? 'uppercase' : 'none', fontWeight: 700, color: token.text }}>
             {tag}
             <button type="button" onClick={() => removeAt(i)} aria-label={`Remove ${tag}`} style={{ background: 'none', border: 'none', cursor: 'pointer', color: control.danger, display: 'flex', padding: 0 }}><X size={11} /></button>
           </span>

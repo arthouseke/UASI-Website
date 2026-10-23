@@ -1,10 +1,10 @@
 // Single source of truth for the granular admin permission model
-// (docs/arthouse-admin-permissions-spec.md). Twelve keys, grouped into the five
+// (docs/arthouse-admin-permissions-spec.md). Thirteen keys, grouped into the five
 // category headers that group Admin's nav — the categories are navigation
 // grouping only, never permission boundaries.
 
 export const ADMIN_CATEGORIES: { key: string; label: string; permissions: string[] }[] = [
-  { key: 'overview', label: 'Overview', permissions: ['overview.dashboard'] },
+  { key: 'overview', label: 'Overview', permissions: ['overview.dashboard', 'overview.analytics'] },
   {
     key: 'content',
     label: 'Content',
@@ -31,6 +31,7 @@ export type AdminPermissionKey = (typeof PERMISSION_KEYS)[number];
 
 export const PERMISSION_LABELS: Record<string, string> = {
   'overview.dashboard': 'Dashboard',
+  'overview.analytics': 'Analytics',
   'content.hero_landing': 'Homepage Hero (legacy)',
   'content.homepage_sections': 'Homepage & Discover',
   'content.collections': 'Collections',
@@ -58,7 +59,10 @@ export interface AdminNavItem {
 export const ADMIN_NAV: { category: string; items: AdminNavItem[] }[] = [
   {
     category: 'Overview',
-    items: [{ href: '/admin/overview', label: 'Dashboard', permission: 'overview.dashboard' }],
+    items: [
+      { href: '/admin/overview', label: 'Dashboard', permission: 'overview.dashboard' },
+      { href: '/admin/analytics', label: 'Analytics', permission: 'overview.analytics' },
+    ],
   },
   {
     category: 'Content',

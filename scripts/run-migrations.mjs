@@ -49,6 +49,8 @@ const SQL = [
   '00043_admin_pin.sql',
   '00044_editorial_placement.sql',
   '00045_admin_mfa.sql',
+  '00046_stage4_charge.sql',
+  '00047_people_profiles.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

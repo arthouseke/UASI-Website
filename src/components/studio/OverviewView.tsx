@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Stat } from '@/components/ui/Stat';
 import { StatusPill } from '@/components/ui/StatusPill';
-import { token, font, alpha } from '@/lib/tokens';
+import { token, font, alpha, control, radius } from '@/lib/tokens';
 
 // Overview (spec §3) — a real snapshot, not a wrapper. Every section either
 // stands on its own or links out with a "see all" — never both at once.
@@ -28,10 +28,17 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
         eyebrow="Studio"
         title="Overview"
         sub="A live snapshot of your films and earnings this month."
-        actions={error ? <span style={{ color: token.accent, fontFamily: font.mono, fontSize: 11 }}>{error}</span> : undefined}
+        actions={error ? <span role="alert" style={{ color: control.danger, fontFamily: font.mono, fontSize: 11 }}>{error}</span> : undefined}
       />
 
-      {!data && !error && <div style={{ fontFamily: font.mono, fontSize: 12, color: token.muted }}>Loading…</div>}
+      {!data && !error && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ height: 148, borderRadius: radius.md, background: alpha(token.text, 0.04), border: `1px solid ${token.hairline}` }} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 14 }}>
+            {[0, 1, 2, 3].map((i) => <div key={i} style={{ height: 86, borderRadius: radius.md, background: alpha(token.text, 0.04), border: `1px solid ${token.hairline}` }} />)}
+          </div>
+        </div>
+      )}
 
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
@@ -48,10 +55,9 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
                   KSh {fmtKsh(data.published_rate_ksh)} per qualifying view · {data.coverage_active ? 'coverage adjustment active' : 'no coverage adjustment active'}
                 </div>
               </div>
-              <button onClick={() => onNavigate('revenue')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(token.apparatus, 0.4)}`, color: token.text, fontFamily: font.body, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', padding: '10px 18px' }}>
-                Revenue <ArrowRight size={13} />
-              </button>
+              <Button variant="secondary" size="sm" onClick={() => onNavigate('revenue')}>
+                Revenue <ArrowRight size={13} aria-hidden />
+              </Button>
             </div>
           </Card>
 
@@ -84,8 +90,8 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ fontFamily: font.body, fontSize: 12, fontWeight: 600, color: token.text, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Your films</div>
-              <button onClick={() => onNavigate('films')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: token.apparatus, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                See all →
+              <button onClick={() => onNavigate('films')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 24, background: 'none', border: 'none', cursor: 'pointer', color: token.text, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                See all <ArrowRight size={11} aria-hidden />
               </button>
             </div>
             {data.films_teaser.length === 0
@@ -96,14 +102,15 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
                     <div key={f.id} style={{ border: `1px solid ${token.hairline}`, padding: 12 }}>
                       <div style={{ aspectRatio: '16/9', background: token.bg, border: `1px solid ${token.hairline}`, marginBottom: 10, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {f.poster_url
-                          ? <img src={f.poster_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          : <Film size={18} color={token.muted} />}
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={f.poster_url} alt={`${f.title} poster`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          : <Film size={18} color={token.muted} aria-hidden />}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span style={{ fontSize: 13, fontWeight: 600, color: token.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title}</span>
                         {f.standard_met && <span style={{ fontFamily: font.mono, fontSize: 9, color: token.muted }}>(standard)</span>}
                       </div>
-                      <div style={{ marginTop: 6 }}><StatusPill phase={f.status === 'published' ? 'live' : 'processing'} /></div>
+                      <div style={{ marginTop: 6 }}><StatusPill phase={f.status === 'published' ? 'live' : f.status === 'draft' ? 'draft' : f.status === 'submitted' ? 'review' : 'processing'} /></div>
                     </div>
                   ))}
                 </div>
@@ -111,12 +118,9 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
           </Card>
 
           {/* Quick actions */}
-          <div style={{ display: 'flex', gap: 12 }}>
-            <Button onClick={() => onNavigate('upload')}><Upload size={14} /> Upload a film</Button>
-            <button onClick={() => onNavigate('analytics')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(token.text, 0.12)}`, color: token.text, fontFamily: font.body, fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', padding: '11px 20px' }}>
-              <BarChart3 size={14} /> View analytics
-            </button>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <Button onClick={() => onNavigate('upload')}><Upload size={14} aria-hidden /> Upload a film</Button>
+            <Button variant="secondary" onClick={() => onNavigate('analytics')}><BarChart3 size={14} aria-hidden /> View analytics</Button>
           </div>
         </div>
       )}
