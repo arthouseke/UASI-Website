@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { control, font, token } from '@/lib/tokens';
+import { alpha, control, font, token } from '@/lib/tokens';
 
 // Shared visual tokens for wizard steps — now sourced from the one token system.
 // These re-exported aliases keep existing wizard imports working; new code
@@ -25,21 +25,22 @@ export const cardTitle: React.CSSProperties = {
   fontSize: 12,
   letterSpacing: '0.14em',
   textTransform: 'uppercase',
-  color: 'rgba(237,230,214,0.55)',
+  color: alpha(token.text, 0.72),
   fontWeight: 700,
   margin: '0 0 4px',
 };
 
 export const cardHint: React.CSSProperties = {
-  fontSize: 11,
-  color: 'rgba(237,230,214,0.35)',
+  fontSize: 12,
+  lineHeight: 1.5,
+  color: alpha(token.text, 0.62),
   margin: '0 0 16px',
 };
 
 export const lbl: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: '0.12em',
-  color: MUTED,
+  fontSize: 11,
+  letterSpacing: '0.1em',
+  color: token.muted,
   textTransform: 'uppercase',
   display: 'block',
   marginBottom: 6,
@@ -67,7 +68,18 @@ export function Field({ label, children, wide, required }: { label: string; chil
   return React.createElement(
     'div',
     wide ? { style: { gridColumn: '1 / -1' } } : undefined,
-    React.createElement('label', { style: lbl }, label, ' ', required ? React.createElement('span', { style: { color: ACCENT } }, '*') : null),
-    children,
+    // A wrapping <label> gives every field an implicit label→control
+    // association without threading ids through each call site.
+    React.createElement(
+      'label',
+      { style: { display: 'block' } },
+      React.createElement(
+        'span',
+        { style: lbl },
+        label,
+        required ? React.createElement('span', { style: { color: ACCENT }, 'aria-hidden': true }, ' *') : null,
+      ),
+      children,
+    ),
   );
 }

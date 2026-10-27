@@ -1,26 +1,39 @@
 'use client';
 
-import { Play } from 'lucide-react';
+import { Check, Minus, Play } from 'lucide-react';
 import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
 import type { FilmDraftApi } from './useFilmDraft';
+import { draftReadiness, formatRuntime } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardTitle, cardHint } from './wizardStyles';
-import { palette as p, control, alpha, token } from '@/lib/tokens';
+import { alpha, token, font, radius } from '@/lib/tokens';
 import { TEXT, ACCENT, MUTED } from './wizardStyles';
 
 // End-of-chain preview: watch the encoded film in the real player, plus the
 // trailer and extras, before publishing. Only meaningful once the pipeline has
-// promoted (videoReady === true).
+// promoted (videoReady === true). The checklist mirrors the wizard's own gates
+// (one shared `draftReadiness`), so "everything I need is done" is provable here
+// rather than only implied by a button turning red.
+
+function SubHead({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', color: MUTED, textTransform: 'uppercase', fontWeight: 500, marginBottom: 10 }}>
+      {children}
+    </div>
+  );
+}
 
 export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: IngestState }) {
   const videoUrl = ingest.film?.video_url || null;
   const poster = w.posters.poster_url || w.frames[0] || undefined;
+  const readiness = draftReadiness(w, w.isEdit);
+  const remaining = readiness.filter(r => !r.ok);
 
   const playerInfo: PlayerFilmInfo = {
     title: w.details.title || 'Untitled Film',
     year: w.details.year || undefined,
-    runtime: w.details.runtime || undefined,
+    runtime: formatRuntime(w.runtimeSeconds) || undefined,
     director: '',
     genres: w.details.genres,
     synopsis: w.details.synopsis || undefined,
@@ -29,49 +42,71 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
 
   return (
     <div style={card}>
-      <div style={cardTitle}>Preview · Watch the encode</div>
-      <div style={cardHint}>The full streaming player with the encoded ladder. Once you publish, this is what viewers see.</div>
+      <div style={cardTitle}>Preview</div>
+      <div style={cardHint}>This is the exact player and encode viewers will get. Check it, then publish.</div>
 
       {videoUrl ? (
-        <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#000', border: `1px solid ${token.hairline}` }}>
+        <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#000', border: `1px solid ${token.hairline}`, borderRadius: radius.md }}>
           <VideoPlayer src={videoUrl} poster={poster} fit="stage" info={playerInfo} />
         </div>
       ) : (
-        <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 12, color: alpha(TEXT, 0.35), border: `1px dashed ${alpha(MUTED,0.3)}` }}>
-          The encode hasn't finished yet — the preview unlocks once the pipeline reaches “Ready to stream”.
+        <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 12, lineHeight: 1.6, color: token.muted, border: `1px dashed ${alpha(token.muted, 0.3)}`, borderRadius: radius.md }}>
+          The encode hasn’t finished yet — the preview unlocks once processing reaches “Ready to stream”.
         </div>
       )}
 
-      {/* Trailer */}
+      {/* Readiness checklist — the same gates that enable the publish button. */}
+      <div style={{ marginTop: 26 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+          <SubHead>Before you publish</SubHead>
+          <span style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: token.muted }}>
+            {remaining.length === 0 ? 'All set' : `${remaining.length} left`}
+          </span>
+        </div>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 6 }}>
+          {readiness.map(item => (
+            <li
+              key={item.key}
+              style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '9px 11px', background: alpha(token.text, item.ok ? 0.02 : 0.04), border: `1px solid ${alpha(token.text, 0.07)}`, borderRadius: radius.md }}
+            >
+              <span aria-hidden="true" style={{ display: 'inline-flex', marginTop: 1, color: item.ok ? token.apparatus : alpha(token.text, 0.35) }}>
+                {item.ok ? <Check size={13} /> : <Minus size={13} />}
+              </span>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: item.ok ? TEXT : alpha(TEXT, 0.8) }}>{item.label}</span>
+                <span style={{ display: 'block', fontSize: 11, lineHeight: 1.4, color: token.muted }}>
+                  {item.hint}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       {w.trailerUrl && (
         <div style={{ marginTop: 28 }}>
-          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: alpha(TEXT, 0.5), textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>
-            Trailer
-          </div>
+          <SubHead>Trailer</SubHead>
           <video
             src={w.trailerUrl}
             controls
             preload="metadata"
             poster={poster}
-            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', background: '#000', border: `1px solid ${token.hairline}` }}
+            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', background: '#000', border: `1px solid ${token.hairline}`, borderRadius: radius.md }}
           />
         </div>
       )}
 
-      {/* Extras */}
       {w.extras.length > 0 && (
         <div style={{ marginTop: 28 }}>
-          <div style={{ fontSize: 10, letterSpacing: '0.14em', color: alpha(TEXT, 0.5), textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>
-            Extras · {w.extras.length}
-          </div>
+          <SubHead>Extras · {w.extras.length}</SubHead>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
             {w.extras.map(extra => (
-              <div key={extra.id} style={{ border: `1px solid ${token.hairline}`, background: alpha(token.text, 0.02), overflow: 'hidden' }}>
+              <div key={extra.id} style={{ border: `1px solid ${token.hairline}`, background: alpha(token.text, 0.02), overflow: 'hidden', borderRadius: radius.md }}>
                 <video src={extra.url} controls preload="metadata" poster={extra.thumbnail || undefined}
                   style={{ width: '100%', aspectRatio: '16 / 9', background: '#000', display: 'block' }} />
                 <div style={{ padding: '10px 12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: TEXT, fontWeight: 600 }}>
-                    <Play size={10} color={ACCENT} /> {extra.label || extra.kind}
+                    <Play size={10} color={ACCENT} aria-hidden="true" /> {extra.label || extra.kind}
                   </div>
                 </div>
               </div>

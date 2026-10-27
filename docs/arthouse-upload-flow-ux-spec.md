@@ -71,11 +71,13 @@ adapts to group related concerns into heavier, self-contained steps.
 Distribution → Preview.
 
 - **Source:** Upload + probe readout + encode progress
-- **Details:** Title, synopsis, year, runtime + Genres/keywords (ClassifyStep)
+- **Details:** Title, synopsis, year + genres/keywords (ClassifyStep). Runtime is shown
+  **read-only** here, derived from the probe (see 3b) — it is never typed.
 - **Media:** Poster (clean + marketing variants), frame captures, trailer, extras
-- **People (Cast & Crew):** Combined cast + crew editors in one step
+- **People (Cast & Crew):** One roster surface — cast in billing order + crew, both
+  wired to the People library (see 3c)
 - **Distribution:** Model, pricing, countries, release scheduling
-- **Preview:** Final playback verification before publish
+- **Preview:** Playback verification + a readiness checklist before publish
 
 States: **locked** (Preview only, until `videoReady`), **available**
 (unlocked, essential field not yet filled), **active** (current tab),
@@ -85,6 +87,18 @@ Complete state uses **Blue**, consistent with the existing rule that
 Blue is the confirmation/apparatus color — a completed tab is a system
   confirming something is done, not the artist speaking (Red) or a rare
   ceremonial moment (Gold). No new color introduced.
+
+The rail and the Preview checklist read the same readiness definition
+(`draftReadiness` in `useFilmDraft`), so a step can never look complete in
+the rail while the publish gate still counts it as missing.
+
+**Shell (as built):** content is capped at 1180px and centred. Desktop keeps the
+sticky left rail (220px); below the mobile breakpoint the same steps render as a
+horizontally scrolling chip row above the content. Exactly one footer action bar
+carries the hierarchy — the primary action (Continue / Publish / Submit), `Save`
+as the secondary, and the quiet escape (`Cancel upload` pre-encode, `Exit to
+draft` after). A single `aria-live` save state sits in that bar, so "did it save"
+is answered in one place instead of per step.
 
 ### 3a. Source tab absorbs Metadata — read-only, not a form
 
@@ -106,6 +120,40 @@ Source, appearing once probing completes, not as its own step:
 No essential field of its own — Source's existing gate (video uploaded,
 processing started) already covers it.
 
+**No source on file.** A draft that has never had a master uploaded must not
+pretend to be processing. The Source card reads `No source on file` /
+"Upload a master to enable playback.", the stage rail is hidden entirely (there
+is no job to report), and the drop zone is the only action offered. The same
+honesty applies to the admin's edit view: "Current source" appears only when a
+source row actually exists.
+
+### 3b. Runtime is derived data, never a field
+
+Runtime is a property of the file, not a creative decision. The probe measures
+`film_assets.runtime_seconds`; the wizard converts it for humans
+(`formatRuntime`) and shows it **read-only** in Details with its provenance
+("From source" / "No probe yet" / "Waiting for the source"). Stage 5 writes the
+whole-minute value to `films.runtime` at promotion, so the public runtime and the
+wizard readout can never drift and nobody has to retype a duration they cannot
+know.
+
+## 3c. First-class People — pick or create, once
+
+Cast and crew are credits against the shared `people` table, not free text:
+
+- Typing in a name field searches the People library live (`role="combobox"` +
+  `role="listbox"/"option"`, ArrowUp/ArrowDown/Enter/Escape). Picking a result
+  links the credit by `person_id` and shows a linked check on the avatar.
+- Typing a name that matches nothing shows "New person — added to People on
+  save": the person is created once, on save, never silently.
+- Matching is case-insensitive and idempotent — saving "steven spielberg"
+  resolves to the existing Steven Spielberg instead of creating a duplicate.
+- Rows carry an optional `person_id`; name matching stays the fallback so legacy
+  credits keep working.
+- Saves are serialized (one request in flight, newest roster wins) and the step
+  shows its own state — `Auto-saves` → `Saving` → `Saved`, or an inline error
+  that also blocks Save/Publish rather than letting a silent failure ship.
+
 ## 4. Essential field per tab — gates Publish/Submit
 
 Every tab needs one required field; Publish/Submit stays disabled until
@@ -113,17 +161,16 @@ all are filled (extends the current finalize gate, which today only
 checks title + poster + `videoReady`). Proposed fields below — several
 are genuine guesses and need your confirmation, flagged by confidence:
 
-| # | Tab | Proposed essential field | Confidence |
+| # | Step | Essential field (as built) | Confidence |
 |---|---|---|---|
-| 1 | Source | Video uploaded, processing started (metadata readout has no field of its own — see 3a) | High — already the real gate today |
-| 2 | Details | Title | High — already required today |
-| 3 | Visuals | Clean Poster uploaded (see Section 5) | High |
-| 4 | Genres | At least one genre selected | High |
-| 5 | Cast | At least one credited cast member, **or** a "no formal cast" toggle for documentaries/cast-less films | Confirmed |
-| 6 | Crew | Director name | High — virtually every film has one |
-| 7 | Distribution | A distribution model chosen | High — already maps to `films.availability` |
-| 8 | Extras | None — this is the one tab exempt from Section 4's rule | Confirmed |
-| 9 | Preview | Not its own field — gated by all of the above + `videoReady` | — |
+| 1 | Source | Video uploaded and encoded (`videoReady`); edit mode counts the existing encode. Runtime/metadata readout has no field of its own — see 3a/3b | High — already the real gate today |
+| 2 | Details | A title **and** at least one genre (ClassifyStep is folded in) | High |
+| 3 | Media | Clean Poster uploaded (see Section 5) | High |
+| 4 | Cast & Crew | A Director credit **and** (at least one cast member **or** the "no formal cast" toggle) | Confirmed |
+| 5 | Distribution | A distribution model chosen (always satisfied — a model is pre-selected) | High — maps to `films.availability` |
+| 6 | Preview | Not its own field — gated by all of the above + `videoReady` | — |
+
+Extras and the trailer are exempt from the rule: they are value-adds, not gates.
 
 ## 5. Visuals tab — poster restructure
 
@@ -143,11 +190,11 @@ assets should be required too.
 
 ## 6. Open questions — need answers before this is buildable
 
-- **Films page needs a fourth status: Draft.** Direct consequence of the
-  Cancel behavior in Section 1 — a film with a finished encode but an
-  unfinished wizard has nowhere to live in the current Live/
-  Processing/Needs-attention set. Needs its own row treatment (a
-  "Resume" action in place of performance stats) and its own filter tab.
+- ~~**Films page needs a fourth status: Draft.**~~ **Resolved** — the Draft
+  filter + a "Resume" action that reopens the wizard at the saved draft ship in
+  Studio → Films (Phase 9). Cancel pre-encode deletes the draft; after the
+  encode the action becomes **Exit to draft**, which keeps the row and the
+  finished encode.
 - **Metadata readout completeness** — Section 3a lists the fields you
-  named directly; HDR status and file size/container are suggested
-  additions, not yet confirmed.
+  named directly; HDR status and file size/container shipped as part of the
+  readout, so this is closed unless something else is missing.

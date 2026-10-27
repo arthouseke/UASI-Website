@@ -76,7 +76,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
       if (p.key === 'retrying') return p.label;
       return p.label;
     }
-    return raw ? (STEP_LABEL[raw] || raw) : 'Upload complete — queued for transcode';
+    return raw ? (STEP_LABEL[raw] || raw) : 'Source on file — not queued yet';
   };
 
   // New contract: ingest.status is the authoritative job.status from the API.
@@ -274,39 +274,39 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, color: MUTED, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {done || failed ? 'Current source' : 'Processing source'} · {fileName(existingSource)}
+                {done || failed ? 'Current source' : existingSource ? 'Processing source' : 'No source on file'}
+                {existingSource ? ` · ${fileName(existingSource)}` : ''}
               </div>
-              <div style={{ fontSize: 10, color: alpha(TEXT, 0.35) }}>
-                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : statusText(status)}
+              <div style={{ fontSize: 10, color: token.muted }}>
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : status ? statusText(status) : existingSource ? 'Source on file — not queued yet' : 'Upload a master to enable playback.'}
               </div>
             </div>
           </div>
 
-          {/* step rail */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 16 }}>
-            {STEPS.map((s, i) => {
-              const isActive = i === currentIdx && !done && !failed;
-              const reached = done ? true : i <= currentIdx;
-              return (
-                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : alpha(TEXT, 0.3), background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
-                  {s === 'promoted' && done ? <Check size={11} color={p.protest} /> : null}
-                  {STEP_LABEL[s]}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Cancel — new-upload drafts only, while anything is still in flight */}
-          {!w.isEdit && !done && filmId && (
-            <button
-              onClick={async () => { if (window.confirm('Cancel this upload and discard the draft? This cannot be undone.')) await w.cancelUpload(); }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '9px 16px', background: 'transparent', border: `1px solid ${alpha(token.muted, 0.4)}`, borderRadius: radius.md, color: alpha(TEXT, 0.6), fontFamily: font.body, fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.15s' }}
-              onMouseEnter={e => { e.currentTarget.style.color = TEXT; e.currentTarget.style.borderColor = alpha(ACCENT, 0.6); }}
-              onMouseLeave={e => { e.currentTarget.style.color = alpha(TEXT, 0.6); e.currentTarget.style.borderColor = alpha(token.muted, 0.4); }}
-            >
-              <X size={13} /> Cancel Upload
-            </button>
+          {!existingSource && (
+            <div style={{ fontSize: 12, lineHeight: 1.5, color: token.muted, marginTop: 12 }}>
+              No master on file yet — upload a source to run the pipeline and enable playback.
+            </div>
           )}
+
+          {/* step rail — only when there is an actual job to report, so an
+              empty draft never pretends to be queued */}
+          {(existingSource && status) ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 16 }}>
+              {STEPS.map((s, i) => {
+                const isActive = i === currentIdx && !done && !failed;
+                const reached = done ? true : i <= currentIdx;
+                return (
+                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : token.muted, background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
+                    {s === 'promoted' && done ? <Check size={11} color={p.protest} /> : null}
+                    {STEP_LABEL[s]}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {/* Cancel lives in the wizard footer — one action, one place. */}
 
           {/* current stage bar (when transcode running) */}
           {!done && !failed && !rejected && !pendingReview && ingest.stage_label && (
@@ -356,7 +356,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 <AlertTriangle size={14} /> Manual review required
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
-                The requested quality preset won't fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
+                The requested quality preset won&rsquo;t fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
               </div>
               <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
                 <Check size={12} /> Approve Downgrade
@@ -374,12 +374,12 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             <div onClick={() => fileRef.current?.click()} style={{ flex: 1, minWidth: 220, border: `2px dashed ${control.fieldBorder}`, padding: '20px 20px', textAlign: 'center', cursor: 'pointer' }}>
               <UploadIcon size={22} color={alpha(token.muted, 0.5)} style={{ marginBottom: 8 }} />
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.55), marginBottom: 4 }}>Replace source</div>
-              <div style={{ fontSize: 10, color: alpha(TEXT, 0.2) }}>Uploads a new master and re-runs the pipeline. The current stream stays live until the new build is ready.</div>
+              <div style={{ fontSize: 10, color: token.muted }}>Uploads a new master and re-runs the pipeline. The current stream stays live until the new build is ready.</div>
             </div>
             <div onClick={enqueue} style={{ flex: 1, minWidth: 220, border: `1px solid ${control.chrome}`, padding: '20px 20px', textAlign: 'center', cursor: 'pointer', background: alpha(token.text, 0.02) }}>
-              <RefreshCw size={22} color={alpha(TEXT, 0.4)} style={{ marginBottom: 8 }} />
+              <RefreshCw size={22} color={token.muted} style={{ marginBottom: 8 }} />
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.55), marginBottom: 4 }}>Re-encode current source</div>
-              <div style={{ fontSize: 10, color: alpha(TEXT, 0.2) }}>Runs the transcoder again on the existing source (e.g. after a preset change). Live streams keep playing until it finishes.</div>
+              <div style={{ fontSize: 10, color: token.muted }}>Runs the transcoder again on the existing source (e.g. after a preset change). Live streams keep playing until it finishes.</div>
             </div>
           </div>
           <div style={cardHint}>
@@ -394,9 +394,9 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
           <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${alpha(token.muted, 0.35)}`, padding: '56px 36px', textAlign: 'center', cursor: 'pointer' }}>
             <UploadIcon size={32} color={alpha(token.muted, 0.5)} style={{ marginBottom: 12 }} />
             <div style={{ fontSize: 14, color: alpha(TEXT, 0.5), marginBottom: 8 }}>Drop your film file here or click to browse</div>
-            <div style={{ fontSize: 10, color: alpha(TEXT, 0.2) }}>MKV, MOV, MP4 · Max 20GB · 4K supported. Processing starts immediately after upload.</div>
+            <div style={{ fontSize: 10, color: token.muted }}>MKV, MOV, MP4 · Max 20GB · 4K supported. Processing starts immediately after upload.</div>
           </div>
-          <div style={{ fontSize: 11, color: alpha(TEXT, 0.3), marginTop: 14 }}>Switch to the other tabs any time — processing keeps running in the background and this progress persists across every step.</div>
+          <div style={{ fontSize: 11, color: token.muted, marginTop: 14 }}>Switch to the other tabs any time - processing keeps running in the background and this progress persists across every step.</div>
         </div>
       ) : (
         <div>
@@ -406,7 +406,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 13, color: MUTED, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{videoFile.name}</div>
-              <div style={{ fontSize: 10, color: alpha(TEXT, 0.35) }}>
+              <div style={{ fontSize: 10, color: token.muted }}>
                 {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : statusText(status)}
               </div>
             </div>
@@ -419,7 +419,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 const isActive = i === currentIdx && !done && !failed;
                 const reached = done ? true : i <= currentIdx;
                 return (
-                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : alpha(TEXT, 0.3), background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
+                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: radius.pill, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600, color: reached ? TEXT : token.muted, background: isActive ? alpha(p.protest, 0.18) : reached && s === 'promoted' ? alpha(p.protest, 0.15) : alpha(token.text, 0.03), border: `1px solid ${isActive ? alpha(p.protest, 0.4) : reached ? control.fieldBorder : control.fieldBg}` }}>
                     {s === 'promoted' && done ? <Check size={11} color={p.protest} /> : null}
                     {STEP_LABEL[s]}
                   </div>

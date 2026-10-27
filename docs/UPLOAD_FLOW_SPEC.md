@@ -224,6 +224,9 @@ Stage 5  promote             → DB pointer flip → films.video_url/dash_url
 - Records `metadata.previous_versions` (old `video_url` + job id +
   `superseded_at`) and `metadata.promoted_at` / `hls_url` / `dash_url` so a GC
   script can clean old ladders after the grace window (no-downtime re-encode).
+- Writes `films.runtime` from the newest `film_assets` row (`kind = 'source'`,
+  `runtime_seconds`) as whole minutes — runtime is derived data, so the wizard
+  never asks for it and the public page can never disagree with the probe.
 - Deletes the raw source from R2 (unless `DELETE_SOURCE=0`).
 - Sets job `status = 'promoted'`, `finished_at`.
 - Failures are NOT given a terminal status here — the worker's `runPromotion`
@@ -296,7 +299,12 @@ Auth: creator-owns / admin. Returns the latest job in a UI-ready shape:
   - `pending_manual_review`: "Manual review required" + preset suggestion +
     **Approve Downgrade** (`POST /api/media/approve-downgrade`, admin-gated).
   - `queued_for_promotion`: "Retrying publish" (automatic backoff).
-  - **Cancel Upload** (new-upload drafts only, while in flight).
+  - **Cancel Upload** lives in the wizard footer (not duplicated inline) — it is
+    the pre-encode escape; once an encode exists the footer offers **Exit to
+    draft** instead, which keeps the row and the finished encode.
+  - **No source on file** (a draft that never had a master): the card reads
+    "No source on file / Upload a master to enable playback." and the stage rail
+    is hidden — there is no job, so the UI reports none.
 
 ---
 
@@ -308,9 +316,22 @@ Auth: creator-owns / admin. Returns the latest job in a UI-ready shape:
 |---|---|
 | `videoReady === true` | encode **promoted** (set only by `FilmWizard` watcher) |
 | `details.title` non-empty | required |
+| `details.genres` at least one | required |
 | `posters.poster_url` non-empty | required (admin & creator) |
+| cast or `no_formal_cast` | required |
+| a crew credit with role `director` | required |
 
-Edit mode requires only a non-empty title (`readyToFinish`).
+Edit mode requires the same fields minus the encode (it already exists).
+
+The same definition lives in `draftReadiness()` (`useFilmDraft.ts`) and drives
+both the step rail's complete ticks and the Preview checklist, so the two can't
+disagree.
+
+**Credits are flushed, not debounced, on publish.** `finalize()` calls
+`flushAll()` (pending field patch + cast/crew roster) and aborts with an inline
+error if the roster write fails, rather than publishing a film whose cast list
+silently vanished. Cast/crew writes are serialized by `POST /api/films/cast-crew`
+(case-insensitive People matching, optional `person_id`, blank rows dropped).
 
 **Modes → resulting `films.status`:**
 

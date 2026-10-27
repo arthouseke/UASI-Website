@@ -12,12 +12,16 @@ import type { PosterFieldsValue } from '@/components/media/PosterFields';
 export type WizardMode = 'admin' | 'creator';
 
 export interface CastRow {
+  // Set when the row is linked to a real `people` row. When null the API
+  // matches by name (case-insensitive) or creates a new person on save.
+  person_id?: number | null;
   name: string;
   character_name: string;
   billing_order: number;
 }
 
 export interface CrewRow {
+  person_id?: number | null;
   name: string;
   role: string;
 }
@@ -45,7 +49,6 @@ export interface FilmDetails {
   origin_country: string;
   tagline: string;
   synopsis: string;
-  runtime: string;
   studio: string;
   movement: string;
   festivals: string[];
@@ -60,7 +63,7 @@ export interface FilmDetails {
 
 export const EMPTY_DETAILS: FilmDetails = {
   title: '', original_title: '', year: '', genres: [], language: '', origin_country: '',
-  tagline: '', synopsis: '', runtime: '', studio: '', movement: '', festivals: [],
+  tagline: '', synopsis: '', studio: '', movement: '', festivals: [],
   awards: '', mood: [], themes: [], film_type: 'Film', rating: '',
   arthouse: false, filmmaker_notes: '',
 };
@@ -71,6 +74,55 @@ export const EMPTY_DISTRIBUTION: DistributionState = {
 
 function slugifyTitle(t: string): string {
   return (t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'film';
+}
+
+// Human runtime from probe seconds. Runtime is derived data — the wizard shows
+// it read-only, and Stage 5 writes the minutes to films.runtime on promotion.
+export function formatRuntime(seconds: number | null | undefined): string {
+  const total = Math.round(Number(seconds) || 0);
+  if (!Number.isFinite(total) || total <= 0) return '';
+  const totalMinutes = Math.round(total / 60);
+  if (totalMinutes <= 0) return '<1m';
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
+
+export interface ReadinessItem {
+  key: 'source' | 'details' | 'media' | 'people' | 'distribution';
+  label: string;
+  hint: string;
+  ok: boolean;
+}
+
+// The single definition of "can this film be published" — shared by the wizard
+// rail (per-step completion) and the Preview checklist so the two can never
+// disagree about what is still missing.
+export function draftReadiness(
+  w: {
+    videoReady: boolean;
+    details: { title: string; genres: string[] };
+    posters: { poster_url?: string | null };
+    cast: unknown[];
+    noFormalCast: boolean;
+    directorPresent: boolean;
+  },
+  isEdit: boolean,
+): ReadinessItem[] {
+  const hasTitle = !!w.details.title.trim();
+  const hasGenre = w.details.genres.length > 0;
+  return [
+    { key: 'source', label: 'Source file', hint: isEdit ? 'Already encoded' : 'Uploaded and encoded', ok: isEdit ? true : w.videoReady },
+    { key: 'details', label: 'Title & genre', hint: hasTitle ? (hasGenre ? 'Complete' : 'Add at least one genre') : 'Add a title', ok: hasTitle && hasGenre },
+    { key: 'media', label: 'Poster', hint: w.posters.poster_url ? 'Complete' : 'Add a clean poster', ok: !!w.posters.poster_url },
+    {
+      key: 'people',
+      label: 'Cast & crew',
+      hint: w.directorPresent ? (w.cast.length > 0 || w.noFormalCast ? 'Complete' : 'Add cast, or mark no formal cast') : 'Add a Director credit',
+      ok: (w.cast.length > 0 || w.noFormalCast) && w.directorPresent,
+    },
+    { key: 'distribution', label: 'Distribution', hint: 'Chosen', ok: true },
+  ];
 }
 
 function toLocalInput(v: string): string {
@@ -146,6 +198,19 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
   // edit landed inside the same window, silently dropping earlier fields.
   const pendingRef = useRef<Record<string, unknown>>({});
   const crewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Cast/crew persistence is a separate endpoint from `films`, so it needs its
+  // own dirty flag, a serialized request queue (one POST at a time, newest
+  // values win) and an honest user-visible state.
+  const crewLatest = useRef<{ cast: CastRow[]; crew: CrewRow[] }>({ cast: [], crew: [] });
+  const crewDirty = useRef(false);
+  const crewQueue = useRef<{ cast: CastRow[]; crew: CrewRow[] } | null>(null);
+  const crewRun = useRef<Promise<string | null> | null>(null);
+  const [castCrewStatus, setCastCrewStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [castCrewError, setCastCrewError] = useState('');
+  // Runtime is derived data: it comes from the Stage-0 probe (film_assets
+  // .runtime_seconds) and is written to films.runtime at promotion. The form
+  // never edits it.
+  const [runtimeSeconds, setRuntimeSeconds] = useState<number | null>(null);
   const firstTitle = useRef(true);
 
   // Flush every pending autosave column right now. Safe to call from the
@@ -187,20 +252,125 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     saveTimer.current = setTimeout(() => { void flushSave(); }, 350);
   }, [filmId, flushSave]);
 
-  const saveCastCrew = useCallback((nextCast: CastRow[], nextCrew: CrewRow[]) => {
-    if (!filmId) return;
-    if (crewTimer.current) clearTimeout(crewTimer.current);
-    crewTimer.current = setTimeout(async () => {
-      const supabase = (await import('@/lib/supabase/client')).createClient();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return;
-      await fetch('/api/films/cast-crew', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ film_id: filmId, cast: nextCast, crew: nextCrew }),
-      });
-    }, 600);
+  // ── Cast & crew ────────────────────────────────────────────────────────────
+  // One request in flight at a time; edits that land mid-flight are queued and
+  // collapse to the newest values. Returns an error message (or null) so the
+  // Save/Publish paths can refuse to pretend everything worked.
+  const pushCastCrew = useCallback((nextCast: CastRow[], nextCrew: CrewRow[]): Promise<string | null> => {
+    if (!filmId) return Promise.resolve(null);
+    crewQueue.current = { cast: nextCast, crew: nextCrew };
+    if (crewRun.current) return crewRun.current;
+
+    const run = (async (): Promise<string | null> => {
+      let failure: string | null = null;
+      try {
+        while (crewQueue.current) {
+          const job = crewQueue.current;
+          crewQueue.current = null;
+          setCastCrewStatus('saving');
+          setCastCrewError('');
+          try {
+            const supabase = (await import('@/lib/supabase/client')).createClient();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) throw new Error('Your session expired — sign in again to save cast & crew.');
+
+            // Blank rows are normal mid-edit; the API drops them too, but
+            // filtering here keeps the payload honest and the count exact.
+            const payload = {
+              film_id: filmId,
+              cast: job.cast
+                .filter((r) => r.name.trim())
+                .map((r, i) => ({
+                  ...(r.person_id ? { person_id: r.person_id } : {}),
+                  name: r.name.trim(),
+                  character_name: (r.character_name || '').trim(),
+                  billing_order: Number.isFinite(Number(r.billing_order)) ? Number(r.billing_order) : i,
+                })),
+              crew: job.crew
+                .filter((r) => r.name.trim() && r.role.trim())
+                .map((r) => ({
+                  ...(r.person_id ? { person_id: r.person_id } : {}),
+                  name: r.name.trim(),
+                  role: r.role.trim(),
+                })),
+            };
+
+            const res = await fetch('/api/films/cast-crew', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify(payload),
+            });
+            const json = await res.json().catch(() => ({} as { error?: string }));
+            if (!res.ok) throw new Error(json?.error || 'Cast & crew did not save.');
+            failure = null;
+          } catch (err) {
+            failure = err instanceof Error ? err.message : 'Cast & crew did not save.';
+            crewQueue.current = null;
+            setCastCrewStatus('error');
+            setCastCrewError(failure);
+            break;
+          }
+        }
+        return failure;
+      } finally {
+        crewRun.current = null;
+        if (!failure && !crewQueue.current) {
+          crewDirty.current = false;
+          setCastCrewStatus('saved');
+        }
+      }
+    })();
+
+    crewRun.current = run;
+    return run;
   }, [filmId]);
+
+  const scheduleCastCrew = useCallback((nextCast: CastRow[], nextCrew: CrewRow[]) => {
+    crewLatest.current = { cast: nextCast, crew: nextCrew };
+    crewDirty.current = true;
+    if (crewTimer.current) clearTimeout(crewTimer.current);
+    crewTimer.current = setTimeout(() => {
+      void pushCastCrew(crewLatest.current.cast, crewLatest.current.crew);
+    }, 700);
+  }, [pushCastCrew]);
+
+  // Force any pending cast/crew write to land now. Used by Save and by
+  // finalize() so a quick click can never outrun the debounce.
+  const flushCastCrew = useCallback(async (): Promise<string | null> => {
+    if (crewTimer.current) { clearTimeout(crewTimer.current); crewTimer.current = null; }
+    const running = crewRun.current;
+    if (!crewDirty.current) {
+      if (running) await running;
+      return null;
+    }
+    return pushCastCrew(crewLatest.current.cast, crewLatest.current.crew);
+  }, [pushCastCrew]);
+
+  // Everything the user could have typed, written before Save/Publish resolves.
+  const flushAll = useCallback(async () => {
+    await flushSave();
+    return flushCastCrew();
+  }, [flushSave, flushCastCrew]);
+
+  // Roster setters accept an updater as well as an array so a handler that
+  // adjusts the list twice in one event (type a name, then link a person) can
+  // never clobber itself with a stale copy from the previous render.
+  const setCastRows = useCallback((next: CastRow[] | ((prev: CastRow[]) => CastRow[])) => {
+    const value = typeof next === 'function' ? next(crewLatest.current.cast) : next;
+    setCast(value);
+    scheduleCastCrew(value, crewLatest.current.crew);
+  }, [scheduleCastCrew]);
+
+  const setCrewRows = useCallback((next: CrewRow[] | ((prev: CrewRow[]) => CrewRow[])) => {
+    const value = typeof next === 'function' ? next(crewLatest.current.crew) : next;
+    setCrew(value);
+    scheduleCastCrew(crewLatest.current.cast, value);
+  }, [scheduleCastCrew]);
+
+  const setProbeRuntime = useCallback((seconds: number | null | undefined) => {
+    const n = Number(seconds);
+    if (Number.isFinite(n) && n > 0) setRuntimeSeconds(Math.round(n));
+  }, []);
 
   const setDetailsPatch = useCallback((patch: Partial<FilmDetails>) => {
     setDetails(prev => ({ ...prev, ...patch }));
@@ -284,7 +454,6 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
         origin_country: f.origin_country || '',
         tagline: f.tagline || '',
         synopsis: f.synopsis || '',
-        runtime: f.runtime ? String(f.runtime) : '',
         studio: f.studio || '',
         movement: f.movement || '',
         festivals: Array.isArray(f.festivals) ? f.festivals.filter(Boolean) : [],
@@ -308,14 +477,28 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       });
       const seededCast: CastRow[] = Array.isArray(json.cast)
         ? json.cast.map((c: any, i: number) => ({
-            name: c?.name || '', character_name: c?.character_name || '', billing_order: Number(c?.billing_order) || i + 1,
+            person_id: c?.person_id ?? c?.people?.id ?? null,
+            name: c?.name || '',
+            character_name: c?.character_name || '',
+            billing_order: Number(c?.billing_order) || i + 1,
           }))
         : [];
       const seededCrew: CrewRow[] = Array.isArray(json.crew)
-        ? json.crew.map((c: any) => ({ name: c?.name || '', role: c?.role || '' }))
+        ? json.crew.map((c: any) => ({
+            person_id: c?.person_id ?? c?.people?.id ?? null,
+            name: c?.name || '',
+            role: c?.role || '',
+          }))
         : [];
       setCast(seededCast);
       setCrew(seededCrew);
+      crewLatest.current = { cast: seededCast, crew: seededCrew };
+      crewDirty.current = false;
+      setCastCrewStatus('idle');
+      setCastCrewError('');
+      // Existing films already carry a runtime in minutes; show it until the
+      // probe readout (a re-encode) supersedes it.
+      if (f.runtime) setRuntimeSeconds(Math.round(Number(f.runtime) * 60));
       setNoFormalCastState(!!(f.metadata?.no_formal_cast ?? false));
       setPosters({
         poster_url: f.poster_url || '',
@@ -439,6 +622,11 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { ok: false as const, error: 'You must be logged in' };
 
+    // Flush the debounced saves (film columns + cast/crew) before we commit the
+    // status change, so Publish never ships stale or missing credits.
+    const crewErr = await flushAll();
+    if (crewErr) return { ok: false as const, error: crewErr };
+
     const filmPatch: Record<string, unknown> = {
       title: details.title.trim(),
       year: details.year || '',
@@ -447,7 +635,8 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       genres: details.genres,
       language: details.language || null,
       origin_country: details.origin_country || null,
-      runtime: details.runtime ? parseInt(details.runtime, 10) || null : null,
+      // films.runtime is owned by the pipeline (Stage 5 promotion writes the
+      // probe's runtime_seconds). Never patch it from the form.
       tagline: details.tagline || null,
       studio: details.studio || null,
       movement: details.movement || null,
@@ -530,7 +719,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
 
     setPublished(true);
     return { ok: true as const };
-  }, [filmId, details, posters, distribution, mode, isEdit, seedStatus, cast, crew, noFormalCast]);
+  }, [filmId, details, posters, distribution, mode, isEdit, seedStatus, cast, crew, noFormalCast, flushAll]);
 
   const reset = useCallback(() => {
     setDetails(EMPTY_DETAILS);
@@ -562,6 +751,13 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     setEmbeddedLabels([]);
     pendingRef.current = {};
     if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    setRuntimeSeconds(null);
+    setCastCrewStatus('idle');
+    setCastCrewError('');
+    crewLatest.current = { cast: [], crew: [] };
+    crewDirty.current = false;
+    crewQueue.current = null;
+    if (crewTimer.current) { clearTimeout(crewTimer.current); crewTimer.current = null; }
     firstTitle.current = true;
   }, []);
 
@@ -592,8 +788,10 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     try {
       // Flush every pending autosave column first so a pressed Save button is
       // never a lie — genres/keywords/anything typed gets written before the
-      // four guaranteed columns below.
-      await flushSave();
+      // four guaranteed columns below. Cast & crew have their own endpoint and
+      // are flushed by the same call.
+      const crewErr = await flushAll();
+      if (crewErr) return { ok: false as const, error: crewErr };
       const supabase = (await import('@/lib/supabase/client')).createClient();
       const patch: Record<string, unknown> = {
         title: details.title.trim(),
@@ -620,7 +818,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     } finally {
       setSaving(false);
     }
-  }, [filmId, details, isEdit, seedSlug, flushSave]);
+  }, [filmId, details, isEdit, seedSlug, flushAll]);
 
   // Per-tab essential-field readiness (UX spec §4). Director is a hard gate.
   // Track metadata persistence: overwrites films.metadata.tracks (labels +
@@ -691,8 +889,10 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     editError,
     details, setDetailsPatch,
     distribution, setDistributionPatch,
-    cast, setCast: (next: CastRow[]) => { setCast(next); saveCastCrew(next, crew); },
-    crew, setCrew: (next: CrewRow[]) => { setCrew(next); saveCastCrew(cast, next); },
+    cast, setCast: setCastRows,
+    crew, setCrew: setCrewRows,
+    castCrewStatus, castCrewError, flushCastCrew, flushAll,
+    runtimeSeconds, setProbeRuntime,
     noFormalCast, setNoFormalCast,
     directorPresent, readiness,
     posters, setPoster,

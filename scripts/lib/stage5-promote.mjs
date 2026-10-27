@@ -53,16 +53,34 @@ export async function runStage5(supabase, r2, job, workDir) {
     metadata.dash_url = dashUrl;
 
     // ── 3. Pointer flip — single DB transaction ──
-    const { error } = await supabase.from('films').update({
+    const update = {
       video_url: hlsUrl,
       dash_url: dashUrl,
       metadata,
-    }).eq('id', filmId);
+    };
+
+    // Runtime is derived data: the Stage-0 probe wrote film_assets
+    // .runtime_seconds, so promotion is the one place that stamps films.runtime
+    // (whole minutes). The wizard never edits it; a re-encode refreshes it.
+    const { data: sourceAsset } = await supabase.from('film_assets')
+      .select('runtime_seconds')
+      .eq('film_id', filmId)
+      .eq('kind', 'source')
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const runtimeSeconds = Number(sourceAsset?.runtime_seconds);
+    if (Number.isFinite(runtimeSeconds) && runtimeSeconds > 0) {
+      update.runtime = Math.max(1, Math.round(runtimeSeconds / 60));
+    }
+
+    const { error } = await supabase.from('films').update(update).eq('id', filmId);
 
     if (error) throw new Error(`film update failed: ${error.message}`);
 
     console.log(`[stage5] films.video_url → ${hlsUrl}`);
     console.log(`[stage5] films.dash_url  → ${dashUrl}`);
+    if (update.runtime) console.log(`[stage5] films.runtime   → ${update.runtime} min`);
 
     // ── 4. Delete source file (unless retention is requested) ──
     // DELETE_SOURCE may live in the process env OR .env.local: the worker is

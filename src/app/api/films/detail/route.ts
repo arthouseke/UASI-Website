@@ -39,11 +39,11 @@ export async function GET(request: NextRequest) {
 
   const [{ data: castRows }, { data: crewRows }, { data: job }] = await Promise.all([
     (supabase.from('film_cast') as any)
-      .select('character_name, billing_order, people(name)')
+      .select('person_id, character_name, billing_order, people(id, name)')
       .eq('film_id', filmId)
       .order('billing_order'),
     (supabase.from('film_crew') as any)
-      .select('role, people(name)')
+      .select('person_id, role, people(id, name)')
       .eq('film_id', filmId)
       .order('id'),
     (supabase.from('transcode_jobs') as any)
@@ -55,11 +55,13 @@ export async function GET(request: NextRequest) {
   ]);
 
   const cast = (castRows || []).map((c: any) => ({
+    person_id: c.person_id ?? c.people?.id ?? null,
     name: c.people?.name || '',
     character_name: c.character_name || '',
     billing_order: Number(c.billing_order) || 0,
   }));
   const crew = (crewRows || []).map((c: any) => ({
+    person_id: c.person_id ?? c.people?.id ?? null,
     name: c.people?.name || '',
     role: c.role || '',
   }));

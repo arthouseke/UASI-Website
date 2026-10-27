@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Plus, Trash2, Loader2, Upload } from 'lucide-react';
 import type { FilmDraftApi } from './useFilmDraft';
 import { uploadSubtitle } from '@/lib/media';
-import { palette as p, control } from '@/lib/tokens';
+import { control, token, font } from '@/lib/tokens';
 import { card, cardTitle, cardHint, inp, TEXT, ACCENT } from './wizardStyles';
 
 const LANG_NAMES: Record<string, string> = {
@@ -32,29 +32,29 @@ function channelsOf(ch?: unknown): string {
 
 const chip: React.CSSProperties = {
   flexShrink: 0, minWidth: 104, background: 'rgba(45,95,232,0.12)',
-  border: '1px solid rgba(45,95,232,0.35)', color: p.protest, borderRadius: 999,
+  border: '1px solid rgba(45,95,232,0.35)', color: token.text, borderRadius: 999,
   padding: '4px 10px', fontSize: 10, letterSpacing: '0.04em', textAlign: 'center',
-  fontFamily: '"IBM Plex Mono", monospace',
+  fontFamily: font.mono,
 };
 
 const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 };
 const rowAdd: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' };
 const inputSm: React.CSSProperties = { ...inp, padding: '9px 12px' };
 const inputLang: React.CSSProperties = { ...inp, padding: '9px 10px', maxWidth: 64 };
-const subHead: React.CSSProperties = { fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(237,230,214,0.5)', fontWeight: 600, marginBottom: 10, marginTop: 4 };
+const subHead: React.CSSProperties = { fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: token.muted, fontWeight: 600, marginBottom: 10, marginTop: 4 };
 const subHeadSubs: React.CSSProperties = { ...subHead, margin: '18px 0 10px' };
-const empty: React.CSSProperties = { fontSize: 11, color: 'rgba(237,230,214,0.3)', marginBottom: 12 };
+const empty: React.CSSProperties = { fontSize: 11, color: token.muted, marginBottom: 12 };
 const errBox: React.CSSProperties = { marginTop: 8, fontSize: 11, color: control.danger };
-const fname: React.CSSProperties = { fontSize: 10, color: 'rgba(237,230,214,0.4)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 };
+const fname: React.CSSProperties = { fontSize: 10, color: token.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 };
 const seg: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.04)',
   border: '1px solid rgba(155,160,172,0.3)', color: 'rgba(237,230,214,0.7)', padding: '7px 10px',
-  fontSize: 10, fontFamily: '"Hanken Grotesk", sans-serif', fontWeight: 600, cursor: 'pointer', borderRadius: 8,
+  fontSize: 10, fontFamily: font.body, fontWeight: 600, cursor: 'pointer', borderRadius: 8,
 };
 const segPrimary: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(232,54,47,0.35)',
   border: `1px solid ${ACCENT}`, color: TEXT, padding: '7px 12px', fontSize: 10,
-  fontFamily: '"Hanken Grotesk", sans-serif', fontWeight: 700, cursor: 'pointer', borderRadius: 8,
+  fontFamily: font.body, fontWeight: 700, cursor: 'pointer', borderRadius: 8,
 };
 
 interface Props {
