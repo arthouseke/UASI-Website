@@ -7,8 +7,10 @@ import { Camera, Check, CreditCard, Lock, Trash2, UserRound, X } from 'lucide-re
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { TextField, FieldShell } from '@/components/ui/Field';
+import { DateField } from '@/components/ui/DateTimeField';
 import { Switch } from '@/components/ui/Selection';
 import { token as t, font as f, palette as p, alpha as a, control, radius } from '@/lib/tokens';
+import { COUNTRIES as ALL_COUNTRIES } from '@/lib/countries';
 import { createClient } from '@/lib/supabase/client';
 import type { ProfileBundle } from '@/lib/profile';
 
@@ -29,16 +31,8 @@ const NOTIFICATION_ROWS = [
 ];
 
 const GENDERS = ['', 'Male', 'Female', 'Other', 'Prefer not to say'];
-const COUNTRIES = [
-  '', 'Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'Colombia', 'Denmark',
-  'Egypt', 'Finland', 'France', 'Germany', 'Ghana', 'Greece', 'India', 'Indonesia',
-  'Iran', 'Ireland', 'Israel', 'Italy', 'Japan', 'Jordan', 'Kenya', 'Lebanon',
-  'Malaysia', 'Mexico', 'Morocco', 'Netherlands', 'New Zealand', 'Nigeria',
-  'Norway', 'Pakistan', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Romania',
-  'Senegal', 'Serbia', 'Singapore', 'South Africa', 'South Korea', 'Spain',
-  'Sweden', 'Switzerland', 'Tanzania', 'Thailand', 'Turkey', 'Uganda',
-  'United Arab Emirates', 'United Kingdom', 'United States', 'Vietnam', 'Zambia', 'Zimbabwe',
-];
+// One canonical list (ISO 3166-1) shared with the upload wizard.
+const COUNTRIES = ['', ...ALL_COUNTRIES.map((country) => country.name)];
 
 const selectStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box', padding: '12px 14px', minHeight: 44,
@@ -311,9 +305,7 @@ export default function ProfileAccountModal({
 
               <TextField label="Display name" value={displayName} onChange={setDisplayName} required placeholder="Your name" />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <FieldShell label="Date of birth">
-                  <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} style={{ ...selectStyle, fontFamily: f.mono, fontSize: 13 }} />
-                </FieldShell>
+                <DateField label="Date of birth" value={dob} onChange={setDob} />
                 <FieldShell label="Gender">
                   <select value={gender} onChange={(e) => setGender(e.target.value)} style={selectStyle}>
                     {GENDERS.map((g) => <option key={g || 'unset'} value={g}>{g || 'Not set'}</option>)}

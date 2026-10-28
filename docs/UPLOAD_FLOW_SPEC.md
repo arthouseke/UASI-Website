@@ -362,8 +362,18 @@ silently vanished. Cast/crew writes are serialized by `POST /api/films/cast-crew
 - **Territory** is `films.distribution_countries` (text[]) read through
   `films.distribution_countries_mode` (`'include' | 'exclude'`, migration
   `00048`): `include` = "only in these", `exclude` = "everywhere except these",
-  and an empty array means worldwide in both modes. It is recorded metadata
-  only — nothing geo-gates playback yet.
+  and an empty array means worldwide in both modes. The wizard's **Worldwide**
+  card stores an empty list and hides the country field entirely; the other two
+  cards render `CountryPicker`, a searchable canonical ISO 3166-1 combobox that
+  stores display names (`Kenya`, not `KE` or `kenya`) and refuses unknown input.
+  It is recorded metadata only — nothing geo-gates playback yet.
+- **Dates** (premiere, streaming, release, date of birth) all use
+  `DateTimeField` / `DateField` (`src/components/ui/DateTimeField.tsx`), never a
+  native `datetime-local`/`date` input. `mode="datetime"` emits
+  `YYYY-MM-DDTHH:mm` (local wall clock, converted to UTC by `toUTCISO()` at
+  write time) and `mode="date"` emits `YYYY-MM-DD`; the stored contract is
+  unchanged, and picking a day preserves an existing time rather than forcing
+  midnight.
 - **Go-live messaging** is one shared helper, `goLiveSummary()` in
   `useFilmDraft.ts`, mirroring the `finalize()` status rules above. Both the
   Distribution step and the Preview step render it, so the stated outcome (live

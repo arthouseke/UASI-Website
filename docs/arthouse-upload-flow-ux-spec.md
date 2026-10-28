@@ -212,9 +212,24 @@ An empty list still means worldwide in either mode, which keeps every seeded
 film valid (all 287 existing rows read `include`). Because "no countries" cannot
 carry the chosen card by itself, the step remembers the intent locally until a
 country lands in the list, and it always states the outcome in a sentence
-("Available everywhere except Kenya."). Territory is recorded metadata only:
-nothing in the product geo-gates playback yet, and the step says so rather than
-implying a gate.
+("Available only in Kenya."), falling back to an honest
+"No countries listed, so this still means worldwide." rather than claiming a
+restriction that does not exist. Territory is recorded metadata only: nothing in
+the product geo-gates playback yet, and the step says so rather than implying a
+gate.
+
+The country control only exists when it can do something. **Worldwide** hides the
+list, the picker and its sentence entirely — there is nothing to list, and an
+empty box under "every country" reads like a missing field. **Only in…** and
+**Everywhere except…** render the picker. The old one-click example chips
+(Kenya, Nigeria, South Africa, …) are gone: they implied a shortlist of valid
+territories and pushed four countries at someone whose film belongs elsewhere.
+Countries are now a **searchable canonical picker** (`CountryPicker`, modelled on
+the crew-role combobox): type to filter the 249-entry ISO 3166-1 list, arrow keys
+or click to add, `+`/`−` prefixes on the chips to read as add/remove. Free text is
+normalised against the list (`normalizeCountryText`) so "kenya", "KENYA" and
+"Kenya " all resolve to the canonical `Kenya`; anything unrecognised is refused
+instead of being stored as a typo.
 
 ## 3g. Go-live messaging — one helper, two places
 
@@ -233,6 +248,46 @@ date), scheduled (hidden until a date, then automatic), unreleased (approved but
 invisible), admin publish now, and creator submission (nothing public yet; then
 whatever the release setting says). Preview shows it first, above the player,
 with `Button: <label>` so the outcome and the control are named together.
+
+## 3h. Dates and countries — one control each
+
+Four date fields existed as raw `datetime-local` / `type="date"` inputs
+(premiere date, streaming date, release date, date of birth). Native pickers
+ignore the design system, render differently in every browser, and give no way
+to say "now" or to jump months. All four now use the same control:
+
+- **`DateTimeField`** (`src/components/ui/DateTimeField.tsx`) — a segmented
+  date + time input plus a calendar trigger. `mode="datetime"` yields
+  `YYYY-MM-DDTHH:mm`, `mode="date"` yields `YYYY-MM-DD`, so the stored contract
+  and every consumer (`finalize()`, `toLocalInput()`, `toUTCISO()`,
+  `goLiveSummary()`) are unchanged. `DateField` is the same component with the
+  time segments removed (date of birth).
+- **Time precision is preserved everywhere.** Picking a day from the calendar
+  keeps whatever time the field already held — the only time a new field lands
+  on midnight is when it was empty, and that midnight stays editable. Nothing
+  silently collapses a premiere to 00:00.
+- **The popover** carries month navigation, the weekday header, the grid, and a
+  footer with one quick action plus `Done`: `Now` (date-time fields) sets today at
+  the current minute, `Today` (date-only fields) sets today's date. Cells are
+  34×34, month nav is 28×28, the trigger and footer buttons clear 24×24. Escape
+  closes and focus returns to the calendar trigger (React Aria would otherwise
+  drop it on `<body>`, losing a keyboard user's place).
+- **Outside-month cells** are `aria-disabled`, so their digit is not rendered at
+  all: the grid keeps the gap, not a 1.9:1 number that would read as text and
+  fail contrast. In-month days stay full Newsprint, because a dimmed-but-
+  selectable day would still have to clear 4.5:1.
+- **Theme, not transplant.** `npx untitledui@latest add date-picker` was used for
+  its calendar/cell structure only; the theme it injects was reverted, and the
+  calendar is re-skinned onto Arthouse tokens in `globals.css` (`.ah-date*`,
+  `.ah-cal*`): Void/Smoke field, `radius.md` (8px) controls, Protest Blue
+  focus-within ring, Riso selected day with Void text, IBM Plex Mono figures.
+  All React Aria knowledge is contained in these two files.
+
+Verified measurements on the popover surface (`#1a1a1a`): day text 14:1, month
+title 14:1, weekday header 6.64:1, month nav 6.64:1, `Now` 14:1, `Done`
+Void-on-Riso 4.85:1, selected day Riso/Void 4.85:1, field label 7.78:1,
+segments 6.37:1, literal separators 7.36:1 — zero failures, zero sub-24px
+targets.
 
 ## 4. Essential field per tab — gates Publish/Submit
 
