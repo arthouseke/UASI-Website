@@ -51,6 +51,7 @@ const SQL = [
   '00045_admin_mfa.sql',
   '00046_stage4_charge.sql',
   '00047_people_profiles.sql',
+  '00048_distribution_country_mode.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

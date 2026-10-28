@@ -122,9 +122,7 @@ export default function StudioPage() {
         {view === 'revenue' && <RevenueView onUpload={openUpload} />}
         {view === 'settings' && <SettingsView />}
         {view === 'upload' && (
-          <div style={{ maxWidth: 960 }}>
-            <FilmWizard mode="creator" filmId={resumeFilmId ?? undefined} onPublished={afterUpload} onExit={() => { setResumeFilmId(null); navigate('films'); setRefreshKey((k) => k + 1); }} />
-          </div>
+          <FilmWizard mode="creator" filmId={resumeFilmId ?? undefined} onPublished={afterUpload} onExit={() => { setResumeFilmId(null); navigate('films'); setRefreshKey((k) => k + 1); }} />
         )}
       </main>
     </div>

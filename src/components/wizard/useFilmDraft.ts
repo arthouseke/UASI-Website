@@ -35,6 +35,9 @@ export interface DistributionState {
   premiereDate: string;
   streamingDate: string;
   countries: string[];
+  // How `countries` should be read: 'include' = "only in these", 'exclude' =
+  // "everywhere except these". An empty list means worldwide in both modes.
+  countriesMode: 'include' | 'exclude';
   releaseMode: 'now' | 'schedule' | 'unreleased';
   releaseAt: string;
 }
@@ -69,7 +72,7 @@ export const EMPTY_DETAILS: FilmDetails = {
 };
 
 export const EMPTY_DISTRIBUTION: DistributionState = {
-  model: 'free', premiereDate: '', streamingDate: '', countries: [], releaseMode: 'now', releaseAt: '',
+  model: 'free', premiereDate: '', streamingDate: '', countries: [], countriesMode: 'include', releaseMode: 'now', releaseAt: '',
 };
 
 function slugifyTitle(t: string): string {
@@ -93,6 +96,120 @@ export interface ReadinessItem {
   label: string;
   hint: string;
   ok: boolean;
+}
+
+// ── Go-live messaging ─────────────────────────────────────────────────────────
+// "When does this actually become visible?" is the one question the wizard never
+// answered. The answer is not a single rule — it depends on who is publishing,
+// whether the film is already live, and which release setting was chosen — so it
+// lives here once and is read by both the Distribution step (where the choice is
+// made) and the Preview step (where the button is pressed). Mirrors the status
+// logic in `finalize()` exactly.
+
+export type GoLiveTone = 'live' | 'review' | 'scheduled' | 'hidden' | 'premiere' | 'update';
+
+export interface GoLiveSummary {
+  tone: GoLiveTone;
+  /** The button label this summary describes ("Submit for Review" / "Publish Film"). */
+  action: string;
+  /** One-line outcome, e.g. "Goes live after review". */
+  headline: string;
+  /** The plain-language detail, including any date. */
+  detail: string;
+}
+
+function formatWhen(value: string): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+export function goLiveSummary(w: {
+  mode: 'admin' | 'creator';
+  isEdit: boolean;
+  seedStatus: string | null;
+  distribution: DistributionState;
+}): GoLiveSummary {
+  const d = w.distribution;
+  const isPremiere = d.model === 'premiere';
+  const scheduled = !isPremiere && d.releaseMode === 'schedule' && !!d.releaseAt;
+  const seedStatus = w.seedStatus || '';
+  const alreadyLive = w.isEdit && seedStatus === 'published';
+  // Fresh creator submissions always go through review; so do edits of a draft
+  // or rejected film. Everyone else is release-controlled.
+  const resubmitting = w.mode === 'creator' && (w.isEdit ? ['draft', 'rejected'].includes(seedStatus) : true);
+  const releaseControlled = w.mode === 'admin' || (w.isEdit && ['approved', 'published'].includes(seedStatus));
+
+  const action = resubmitting
+    ? 'Submit for Review'
+    : alreadyLive
+      ? 'Save Changes'
+      : w.mode === 'admin' && !w.isEdit
+        ? 'Publish Film'
+        : 'Save Changes';
+
+  // Adding territory the release rules do not care about: a published film that
+  // stays published.
+  if (alreadyLive && !resubmitting && !scheduled && d.releaseMode !== 'unreleased') {
+    return {
+      tone: 'update', action,
+      headline: 'Already live — changes appear immediately',
+      detail: 'This film is public. Saving updates it in place, so members see the new version and the stream never goes offline.',
+    };
+  }
+
+  if (releaseControlled && isPremiere) {
+    const opens = formatWhen(d.premiereDate);
+    const drops = formatWhen(d.streamingDate);
+    return {
+      tone: 'premiere', action,
+      headline: opens ? `Premiere opens ${opens}` : 'Premiere — set the window',
+      detail: drops
+        ? `Rentable from the premiere date, then joins the streaming library on ${drops} (your local time).`
+        : 'Rentable from the premiere date. Set the streaming date to schedule when it joins the library.',
+    };
+  }
+
+  if (releaseControlled && scheduled) {
+    const when = formatWhen(d.releaseAt);
+    return {
+      tone: 'scheduled', action,
+      headline: `Goes live ${when || 'on the scheduled date'}`,
+      detail: `Hidden until ${when || 'that moment'} (your local time), then it appears automatically — no one has to press anything.`,
+    };
+  }
+
+  if (releaseControlled && d.releaseMode === 'unreleased') {
+    return {
+      tone: 'hidden', action,
+      headline: 'Approved but not published',
+      detail: 'It stays invisible to members until someone releases it. Nothing goes public on save.',
+    };
+  }
+
+  if (releaseControlled) {
+    return {
+      tone: 'live', action,
+      headline: 'Goes live the moment you publish',
+      detail: 'It appears on the site immediately after you press this button.',
+    };
+  }
+
+  // Creator submission: nobody sees it until review passes, whatever release
+  // setting was chosen — that only decides what happens *after* approval.
+  const afterApproval = scheduled
+    ? `Once it is approved it goes live on ${formatWhen(d.releaseAt)} (your local time).`
+    : d.releaseMode === 'unreleased'
+      ? 'Once it is approved it stays hidden until an admin releases it.'
+      : 'Once it is approved it goes live straight away.';
+  return {
+    tone: 'review', action,
+    headline: 'Goes live after review',
+    detail: `Arthouse reviews every submission first — nothing is public yet. ${afterApproval}`,
+  };
 }
 
 // The single definition of "can this film be published" — shared by the wizard
@@ -384,6 +501,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
     if (patch.premiereDate !== undefined) filmPatch.premiere_date = toUTCISO(patch.premiereDate) || null;
     if (patch.streamingDate !== undefined) filmPatch.streaming_date = toUTCISO(patch.streamingDate) || null;
     if (patch.countries !== undefined) filmPatch.distribution_countries = patch.countries;
+    if (patch.countriesMode !== undefined) filmPatch.distribution_countries_mode = patch.countriesMode;
     persist(filmPatch);
   }, [persist]);
 
@@ -472,6 +590,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
         premiereDate: f.premiere_date ? toLocalInput(String(f.premiere_date)) : '',
         streamingDate: f.streaming_date ? toLocalInput(String(f.streaming_date)) : '',
         countries: Array.isArray(f.distribution_countries) ? f.distribution_countries.filter(Boolean) : [],
+        countriesMode: f.distribution_countries_mode === 'exclude' ? 'exclude' : 'include',
         releaseMode: hasRelease ? 'schedule' : (seedStatus === 'approved' ? 'unreleased' : 'now'),
         releaseAt: hasRelease ? toLocalInput(String(f.release_at)) : '',
       });
@@ -650,6 +769,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
       premiere_date: distribution.premiereDate ? toUTCISO(distribution.premiereDate) : null,
       streaming_date: distribution.streamingDate ? toUTCISO(distribution.streamingDate) : null,
       distribution_countries: distribution.countries,
+      distribution_countries_mode: distribution.countries.length > 0 ? distribution.countriesMode : 'include',
     };
 
     // A premiere film's own window (premiere_date -> streaming_date) IS its

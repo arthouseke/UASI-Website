@@ -5,6 +5,8 @@ import { FieldShell } from './Field';
 
 export interface TagInputProps {
   label?: string;
+  /** Accessible name when the visible label is rendered by the caller. */
+  ariaLabel?: string;
   value: string[];
   onChange: (v: string[]) => void;
   placeholder?: string;
@@ -20,7 +22,7 @@ export interface TagInputProps {
  *  - Duplicates are ignored
  *  - Backspace on an empty field removes the last chip
  */
-export function TagInput({ label, value, onChange, placeholder, hint, required, suggestions, uppercase = true }: TagInputProps) {
+export function TagInput({ label, ariaLabel, value, onChange, placeholder, hint, required, suggestions, uppercase = true }: TagInputProps) {
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -61,7 +63,7 @@ export function TagInput({ label, value, onChange, placeholder, hint, required, 
           ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onPaste={onPaste}
           onBlur={() => addMany(draft)}
           placeholder={placeholder || (value.length ? 'Add more — Enter to confirm' : 'Type and press Enter')}
-          aria-label={label || 'Add tags'}
+          aria-label={ariaLabel || label || 'Add tags'}
           style={{ flex: 1, minWidth: 160, background: 'transparent', border: 'none', outline: 'none', color: token.text, fontFamily: font.body, fontSize: 14, padding: '4px 2px', boxSizing: 'border-box' }}
         />
       </div>

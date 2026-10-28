@@ -29,11 +29,19 @@ flow is shared between admin and creator surfaces via a single staged wizard
 | **Transcode worker** | headless `scripts/worker.mjs` poller | — | Claims jobs, runs the 6-stage pipeline, flips the film live on success. |
 | **Viewer** | `/watch/:id` (`VideoPlayer` + Shaka) | — | Consumes `films.video_url` through the `/api/media` proxy. |
 
-The wizard is a **6-step flow**: **Source → Details** (film facts + genres &
-keywords) **→ Media** (posters, frames, trailer, extras) **→ Cast & Crew →
-Distribution → Preview**. Steps unlock as soon as a film draft exists; the
-Preview step additionally unlocks only once the encode has promoted
-(`videoReady === true`).
+The wizard is a **6-step flow**: **Source → Details** (one TMDB-shaped record
+page: identity, synopsis, release facts, recognition, and classification —
+genres / moods / themes; the former separate classification card is folded in)
+**→ Media** (posters, frames, trailer, extras, laid out in Poster / Stills +
+Trailer / Extras bands) **→ Cast & Crew → Distribution** (model, territory,
+release) **→ Preview** (go-live answer, player, readiness checklist). Steps
+unlock as soon as a film draft exists; the Preview step additionally unlocks only
+once the encode has promoted (`videoReady === true`).
+
+The content column is capped at **1560px** (`WIZARD_MAX`) with a 240px sticky
+rail on desktop; the parent Studio/Admin shells own the page gutters. Two-up
+bands stack below the desktop breakpoint because the content column is much
+narrower than the viewport at laptop width.
 
 ---
 
@@ -351,6 +359,16 @@ silently vanished. Cast/crew writes are serialized by `POST /api/films/cast-crew
   release, never the generic `release_at`.
 - Distribution model maps to `films.availability`:
   `subscription → subscription`, `premiere|rental → rental`, else `free`.
+- **Territory** is `films.distribution_countries` (text[]) read through
+  `films.distribution_countries_mode` (`'include' | 'exclude'`, migration
+  `00048`): `include` = "only in these", `exclude` = "everywhere except these",
+  and an empty array means worldwide in both modes. It is recorded metadata
+  only — nothing geo-gates playback yet.
+- **Go-live messaging** is one shared helper, `goLiveSummary()` in
+  `useFilmDraft.ts`, mirroring the `finalize()` status rules above. Both the
+  Distribution step and the Preview step render it, so the stated outcome (live
+  now / after review / scheduled / hidden / already live) and the action label
+  can never disagree with what finalize actually does.
 
 ---
 

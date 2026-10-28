@@ -1,10 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import type { FilmDraftApi, DistributionState } from './useFilmDraft';
+import { goLiveSummary } from './useFilmDraft';
 import { card, cardTitle, cardHint, grid, inp, lbl, Field, ACCENT, TEXT, MUTED } from './wizardStyles';
 import { TagInput } from '@/components/ui/TagInput';
-import { palette as p, alpha, font } from '@/lib/tokens';
+import { palette as p, alpha, font, token, radius } from '@/lib/tokens';
 
 const MODELS: { key: DistributionState['model']; title: string; desc: string; availability: string }[] = [
   { key: 'free', title: 'Free', desc: 'Available to every member of Arthouse, immediately.', availability: 'free' },
@@ -17,6 +19,27 @@ const COMMON_COUNTRIES = [
   'Kenya', 'Nigeria', 'South Africa', 'Ghana', 'Tanzania', 'Uganda', 'Egypt', 'Ethiopia',
   'Morocco', 'Senegal', 'United States', 'United Kingdom', 'France', 'Germany', 'India',
 ];
+
+// Territory is three intentions, not one country list: worldwide, an include
+// list, or an exclude list. Only the last two need a stored mode.
+type Territory = 'worldwide' | 'include' | 'exclude';
+
+const TERRITORY: { key: Territory; title: string; desc: string }[] = [
+  { key: 'worldwide', title: 'Worldwide', desc: 'Every country, no restriction.' },
+  { key: 'include', title: 'Only in…', desc: 'Publish to the countries you list.' },
+  { key: 'exclude', title: 'Everywhere except…', desc: 'Everyone but the countries you list.' },
+];
+
+function availabilityLine(countries: string[], mode: 'include' | 'exclude'): string {
+  const list = countries.filter(Boolean);
+  if (list.length === 0) return 'Available worldwide.';
+  const shown = list.length <= 4
+    ? `${list.slice(0, -1).join(', ')}${list.length > 1 ? ' and ' : ''}${list[list.length - 1]}`
+    : `${list.slice(0, 3).join(', ')} and ${list.length - 3} more`;
+  return mode === 'exclude'
+    ? `Available everywhere except ${shown}.`
+    : `Available only in ${shown}.`;
+}
 
 export function DistributionCard({ selected, onSelect, children }: { selected: boolean; onSelect: () => void; children: React.ReactNode }) {
   return (
@@ -38,6 +61,11 @@ export function DistributionCard({ selected, onSelect, children }: { selected: b
 export default function DistributionStep({ w }: { w: FilmDraftApi }) {
   const dist = w.distribution;
   const set = (patch: Partial<DistributionState>) => w.setDistributionPatch(patch);
+  // With no countries listed the film is worldwide, so the stored mode can't
+  // tell us which card the user just pressed. Remember the intent locally until
+  // a country lands in the list.
+  const [emptyIntent, setEmptyIntent] = useState<Territory>('worldwide');
+  const goLive = goLiveSummary(w);
 
   const addCommon = (name: string) => {
     if (!dist.countries.includes(name)) set({ countries: [...dist.countries, name] });
@@ -78,18 +106,68 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
         </div>
       )}
 
+      {/* Territory. `distribution_countries` could only ever say "these ones",
+          which left the common "everywhere except X" unexpressible — so the list
+          is now qualified by an explicit mode. An empty list still means
+          worldwide in both modes, which keeps seeded data valid. */}
       <div style={{ marginTop: 28 }}>
-        <TagInput
-          label="Countries of distribution"
-          value={dist.countries}
-          onChange={(v) => set({ countries: v })}
-          placeholder="Type a country and press Enter — comma-separated works too"
-          hint={dist.countries.length === 0 ? 'Worldwide, unless you list specific countries below.' : undefined}
-        />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-          {COMMON_COUNTRIES.filter(c => !dist.countries.includes(c)).slice(0, 12).map(c => (
-            <button key={c} onClick={() => addCommon(c)} style={{ padding: '4px 10px', background: alpha(MUTED, 0.06), border: `1px solid ${alpha(MUTED,0.3)}`, color: alpha(TEXT, 0.6), cursor: 'pointer', fontSize: 10, fontFamily: font.body, borderRadius: 999 }}>+ {c}</button>
-          ))}
+        <label style={lbl}>Where it&rsquo;s available</label>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+          {TERRITORY.map(t => {
+            const selected = t.key === 'worldwide'
+              ? dist.countries.length === 0 && emptyIntent === 'worldwide'
+              : dist.countries.length === 0
+                ? emptyIntent === t.key
+                : dist.countriesMode === t.key;
+            return (
+              <DistributionCard
+                key={t.key}
+                selected={selected}
+                onSelect={() => {
+                  setEmptyIntent(t.key);
+                  if (t.key === 'worldwide') set({ countries: [], countriesMode: 'include' });
+                  else set({ countriesMode: t.key });
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>{t.title}</span>
+                  {selected && <Check size={16} color={p.protest} />}
+                </div>
+                <div style={{ fontSize: 11, color: MUTED, lineHeight: 1.5 }}>{t.desc}</div>
+              </DistributionCard>
+            );
+          })}
+        </div>
+
+        <div style={{ marginTop: 16 }}>
+          <TagInput
+            label={dist.countriesMode === 'exclude' ? 'Countries to leave out' : 'Countries'}
+            value={dist.countries}
+            onChange={(v) => set({ countries: v })}
+            placeholder={dist.countriesMode === 'exclude'
+              ? 'Type a country to exclude — comma-separated works too'
+              : 'Type a country and press Enter — comma-separated works too'}
+            hint={dist.countries.length === 0 ? 'Nothing listed, so the film is worldwide.' : undefined}
+          />
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 10 }}>
+            {COMMON_COUNTRIES.filter(c => !dist.countries.includes(c)).slice(0, 12).map(c => (
+              <button key={c} onClick={() => addCommon(c)} style={{ padding: '4px 10px', background: alpha(MUTED, 0.06), border: `1px solid ${alpha(MUTED,0.3)}`, color: alpha(TEXT, 0.6), cursor: 'pointer', fontSize: 10, fontFamily: font.body, borderRadius: 999 }}>{dist.countriesMode === 'exclude' ? '−' : '+'} {c}</button>
+            ))}
+            {dist.countries.length > 0 && (
+              <button
+                onClick={() => set({ countries: [] })}
+                style={{ padding: '4px 10px', background: 'transparent', border: `1px solid ${alpha(MUTED, 0.3)}`, color: alpha(TEXT, 0.7), cursor: 'pointer', fontSize: 10, fontFamily: font.body, borderRadius: 999 }}
+              >
+                Clear — worldwide
+              </button>
+            )}
+          </div>
+          <div aria-live="polite" style={{ marginTop: 12, fontSize: 12, lineHeight: 1.5, color: alpha(TEXT, 0.78) }}>
+            {availabilityLine(dist.countries, dist.countriesMode)}
+          </div>
+          <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.5, color: token.muted }}>
+            Territory is recorded with the film. Playback isn&rsquo;t geo-gated yet — members everywhere can still watch it.
+          </div>
         </div>
       </div>
 
@@ -141,6 +219,28 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
           )}
         </div>
       )}
+
+      {/* The same sentence Preview shows, so the release choice is explained
+          where it is made and the two can never disagree. */}
+      <div
+        style={{
+          marginTop: 28, padding: '14px 16px',
+          background: alpha(token.text, 0.02),
+          border: `1px solid ${alpha(token.text, 0.1)}`,
+          borderLeft: `2px solid ${token.apparatus}`,
+          borderRadius: radius.md,
+        }}
+      >
+        <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: token.muted, marginBottom: 6 }}>
+          When it goes live
+        </div>
+        <div aria-live="polite" style={{ fontSize: 14, fontWeight: 700, color: TEXT, lineHeight: 1.35, marginBottom: 4 }}>
+          {goLive.headline}
+        </div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: alpha(TEXT, 0.72) }}>
+          {goLive.detail}
+        </div>
+      </div>
     </div>
   );
 }

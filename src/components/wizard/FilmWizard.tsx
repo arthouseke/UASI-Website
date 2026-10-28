@@ -9,7 +9,6 @@ import SourceStep from './SourceStep';
 import DetailsStep from './DetailsStep';
 import MediaStep from './MediaStep';
 import CastCrewStep from './CastCrewStep';
-import ClassifyStep from './ClassifyStep';
 import DistributionStep from './DistributionStep';
 import PreviewStep from './PreviewStep';
 import type { WizardMode } from './useFilmDraft';
@@ -53,6 +52,12 @@ const NEXT_CUE: Partial<Record<Step, string>> = {
 
 const STEP_ORDER: Step[] = STEPS.map(s => s.key);
 
+// One width for the whole wizard. The former 1180 cap (and the 960 wrapper the
+// studio page used to add) left the Details/Media two-pane layouts cramped, so
+// the flow now runs to 1560 and lets each step use the extra room. The parent
+// shells already own the page gutters, so this only caps the measure.
+const WIZARD_MAX = 1560;
+
 const secondaryBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44, padding: '12px 18px',
   background: 'transparent', border: `1px solid ${alpha(token.text, 0.16)}`, borderRadius: radius.md,
@@ -61,9 +66,9 @@ const secondaryBtn: React.CSSProperties = {
 };
 
 // The shared, stage-based upload wizard. Used by both the admin and creator
-// flows. Desktop: a sticky rail + content column capped at 1180px. Mobile: a
-// horizontal step strip and a stacked action bar. Six steps: Source · Details ·
-// Media · Cast & Crew · Distribution · Preview.
+// flows. Desktop: a sticky rail + content column capped at `WIZARD_MAX`. Mobile:
+// a horizontal step strip and a stacked action bar. Six steps: Source · Details
+// · Media · Cast & Crew · Distribution · Preview.
 export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode: WizardMode; filmId?: number; onPublished?: (filmId: number, title: string) => void; onExit?: () => void }) {
   const w = useFilmDraft(mode, filmId);
   const { isMobile } = useBreakpoint();
@@ -139,7 +144,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
 
   if (isEdit && w.loadingEdit) {
     return (
-      <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+      <div style={{ maxWidth: WIZARD_MAX, margin: '0 auto' }}>
         <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film</h2>
         <div style={{ fontSize: 13, color: token.muted }}>Loading film…</div>
       </div>
@@ -148,7 +153,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
 
   if (isEdit && w.editError) {
     return (
-      <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+      <div style={{ maxWidth: WIZARD_MAX, margin: '0 auto' }}>
         <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film</h2>
         <div style={{ fontSize: 12, color: control.danger, background: control.dangerBg, border: `1px solid ${control.dangerBorder}`, borderRadius: radius.md, padding: '10px 14px', marginBottom: 16 }}>
           {w.editError}
@@ -179,7 +184,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
   const primaryDisabled = isLast ? !readyToFinish : !canNext;
 
   return (
-    <div style={{ width: '100%', maxWidth: 1180, margin: '0 auto' }}>
+    <div style={{ width: '100%', maxWidth: WIZARD_MAX, margin: '0 auto' }}>
       {showProgress && step !== 'source' && (
         <ProgressStrip
           title={w.details.title.trim() || w.videoFile?.name || `Film ${w.filmId ?? ''}`}
@@ -217,7 +222,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
           ) : null}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 32, alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 40, alignItems: 'flex-start' }}>
           {isMobile ? (
             <nav aria-label="Upload steps" style={{ width: '100%', display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
               {STEPS.map((s, i) => {
@@ -250,7 +255,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
               })}
             </nav>
           ) : (
-            <nav aria-label="Upload steps" style={{ position: 'sticky', top: 76, flexShrink: 0, width: 220, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <nav aria-label="Upload steps" style={{ position: 'sticky', top: 76, flexShrink: 0, width: 240, display: 'flex', flexDirection: 'column', gap: 2 }}>
               {STEPS.map((s, i) => {
                 const active = s.key === step;
                 const previewLocked = s.key === 'preview' && !w.videoReady && !isEdit;
@@ -303,12 +308,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
             </header>
 
             {step === 'source' && <SourceStep w={w} ingest={ingest} />}
-            {step === 'details' && (
-              <>
-                <DetailsStep w={w} />
-                <ClassifyStep w={w} />
-              </>
-            )}
+            {step === 'details' && <DetailsStep w={w} onGoToMedia={() => setStep('media')} />}
             {step === 'media' && <MediaStep w={w} />}
             {step === 'people' && <CastCrewStep w={w} />}
             {step === 'distribution' && <DistributionStep w={w} />}

@@ -1,10 +1,10 @@
 'use client';
 
-import { Check, Minus, Play } from 'lucide-react';
+import { Check, Clock, Minus, Play } from 'lucide-react';
 import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
 import type { FilmDraftApi } from './useFilmDraft';
-import { draftReadiness, formatRuntime } from './useFilmDraft';
+import { draftReadiness, formatRuntime, goLiveSummary } from './useFilmDraft';
 import type { IngestState } from './useIngestStatus';
 import { card, cardTitle, cardHint } from './wizardStyles';
 import { alpha, token, font, radius } from '@/lib/tokens';
@@ -29,6 +29,7 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
   const poster = w.posters.poster_url || w.frames[0] || undefined;
   const readiness = draftReadiness(w, w.isEdit);
   const remaining = readiness.filter(r => !r.ok);
+  const goLive = goLiveSummary(w);
 
   const playerInfo: PlayerFilmInfo = {
     title: w.details.title || 'Untitled Film',
@@ -44,6 +45,35 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
     <div style={card}>
       <div style={cardTitle}>Preview</div>
       <div style={cardHint}>This is the exact player and encode viewers will get. Check it, then publish.</div>
+
+      {/* Go-live answer, first thing. "Direct to streaming" does not mean live on
+          save for a creator — it means live once review passes — so say which of
+          those is about to happen, using the shared `goLiveSummary`. */}
+      <div
+        style={{
+          display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 20, padding: '14px 16px',
+          background: alpha(token.text, 0.02), border: `1px solid ${alpha(token.text, 0.1)}`,
+          borderLeft: `2px solid ${token.apparatus}`, borderRadius: radius.md,
+        }}
+      >
+        <span aria-hidden="true" style={{ marginTop: 1, color: token.apparatus, display: 'inline-flex' }}>
+          <Clock size={14} aria-hidden="true" />
+        </span>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: token.muted, marginBottom: 6 }}>
+            When it goes live
+          </div>
+          <div aria-live="polite" style={{ fontSize: 15, fontWeight: 700, color: TEXT, lineHeight: 1.3, marginBottom: 4 }}>
+            {goLive.headline}
+          </div>
+          <div style={{ fontSize: 12, lineHeight: 1.6, color: alpha(TEXT, 0.75) }}>
+            {goLive.detail}
+          </div>
+          <div style={{ marginTop: 8, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: token.muted }}>
+            Button: {goLive.action}
+          </div>
+        </div>
+      </div>
 
       {videoUrl ? (
         <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#000', border: `1px solid ${token.hairline}`, borderRadius: radius.md }}>

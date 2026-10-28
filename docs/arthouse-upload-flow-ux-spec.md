@@ -71,13 +71,18 @@ adapts to group related concerns into heavier, self-contained steps.
 Distribution → Preview.
 
 - **Source:** Upload + probe readout + encode progress
-- **Details:** Title, synopsis, year + genres/keywords (ClassifyStep). Runtime is shown
-  **read-only** here, derived from the probe (see 3b) — it is never typed.
-- **Media:** Poster (clean + marketing variants), frame captures, trailer, extras
+- **Details:** One TMDB-shaped record page — a poster/facts pane beside the form
+  (see 3d). Identity, Synopsis, Release facts (runtime **read-only**, derived from
+  the probe — see 3b), Recognition and **Classification** (genres / moods / themes;
+  the former separate `ClassifyStep` is folded in here, not a second card).
+- **Media:** Poster (clean + marketing variants), frame captures, trailer, extras —
+  laid out as Poster / Stills + Trailer / Extras bands (see 3e)
 - **People (Cast & Crew):** One roster surface — cast in billing order + crew, both
   wired to the People library (see 3c)
-- **Distribution:** Model, pricing, countries, release scheduling
-- **Preview:** Playback verification + a readiness checklist before publish
+- **Distribution:** Model, pricing, **territory** (worldwide / only-in / everywhere-except,
+  see 3f), release scheduling, and the shared **go-live** answer (3g)
+- **Preview:** The same go-live answer (3g) + playback verification + a readiness
+  checklist before publish
 
 States: **locked** (Preview only, until `videoReady`), **available**
 (unlocked, essential field not yet filled), **active** (current tab),
@@ -92,13 +97,21 @@ The rail and the Preview checklist read the same readiness definition
 (`draftReadiness` in `useFilmDraft`), so a step can never look complete in
 the rail while the publish gate still counts it as missing.
 
-**Shell (as built):** content is capped at 1180px and centred. Desktop keeps the
-sticky left rail (220px); below the mobile breakpoint the same steps render as a
-horizontally scrolling chip row above the content. Exactly one footer action bar
-carries the hierarchy — the primary action (Continue / Publish / Submit), `Save`
-as the secondary, and the quiet escape (`Cancel upload` pre-encode, `Exit to
-draft` after). A single `aria-live` save state sits in that bar, so "did it save"
-is answered in one place instead of per step.
+**Shell (as built):** content is capped at **1560px** and centred (the former
+1180px cap, plus the 960px wrapper the studio page used to add, left the Details
+and Media two-pane layouts cramped). Desktop keeps the sticky left rail
+(**240px**); below the mobile breakpoint the same steps render as a horizontally
+scrolling chip row above the content. Exactly one footer action bar carries the
+hierarchy — the primary action (Continue / Publish / Submit), `Save` as the
+secondary, and the quiet escape (`Cancel upload` pre-encode, `Exit to draft`
+after). A single `aria-live` save state sits in that bar, so "did it save" is
+answered in one place instead of per step.
+
+The wizard's content column is only ~1,200px at a 1440px viewport after the rail
+and page gutters, and much less on a laptop, so every two-up band checks the
+breakpoint rather than assuming desktop: Details stacks its poster/facts pane
+(and its label/control rows) below the desktop breakpoint, and Media stacks its
+Stills/Trailer band at tablet as well as mobile.
 
 ### 3a. Source tab absorbs Metadata — read-only, not a form
 
@@ -153,6 +166,73 @@ Cast and crew are credits against the shared `people` table, not free text:
 - Saves are serialized (one request in flight, newest roster wins) and the step
   shows its own state — `Auto-saves` → `Saving` → `Saved`, or an inline error
   that also blocks Save/Publish rather than letting a silent failure ship.
+- Only the **first** crew row defaults to the canonical `Director` role; every
+  later row starts blank, so a producer or editor never arrives pre-labelled
+  "Director".
+- A crew row with a name but no role shows an inline warning ("Pick a role —
+  credits without one aren't saved") because the cast/crew API rebuilds the
+  roster and drops roleless rows.
+
+## 3d. Details is a record page, not a form grid
+
+The old Details step was a grid of labelled boxes plus a second stacked card of
+tags, which read as a settings panel. It is now shaped like the film record
+editors people already know (TMDB being the reference): a **poster/facts pane**
+on the left (2:3 poster or a dashed empty state, "Add/Change in Media", an *At a
+glance* fact list, and the go-live line) beside a **form column** of hairline
+label→control rows grouped into five named sections — Identity, Synopsis (with a
+character count), Release facts, Recognition, Classification. Admin-only
+Curatorial (rating, film type, filmmaker notes, Arthouse Original) is the sixth.
+
+Rows are a 180px label column plus the control. The row is deliberately *not* a
+wrapping `<label>`: tag inputs and checkboxes contain their own buttons, so
+nesting interactive elements inside a label makes clicks ambiguous — controls
+carry an explicit `aria-label` matching the visible text instead.
+
+## 3e. Media bands
+
+Media keeps its three managers exactly as they were and only restructures the
+step: a **Posters** band (capped at 880px so three 2:3 tiles don't stretch),
+then **Stills** beside **Trailer** (2fr / 1fr on desktop, stacked at tablet and
+below), then **Extras** full width. Pairing the stills with the trailer keeps
+related work together instead of stranding each block across the full width.
+
+## 3f. Territory — three intentions, not one list
+
+`films.distribution_countries` could only ever say "these countries and no
+others", which left the common "everywhere except X" unexpressible. The list is
+now qualified by `films.distribution_countries_mode` (`'include'` | `'exclude'`,
+migration `00048`), and the step offers three cards:
+
+- **Worldwide** — every country (empty list, mode `include`)
+- **Only in…** — publish to the listed countries (mode `include`)
+- **Everywhere except…** — everyone but the listed countries (mode `exclude`)
+
+An empty list still means worldwide in either mode, which keeps every seeded
+film valid (all 287 existing rows read `include`). Because "no countries" cannot
+carry the chosen card by itself, the step remembers the intent locally until a
+country lands in the list, and it always states the outcome in a sentence
+("Available everywhere except Kenya."). Territory is recorded metadata only:
+nothing in the product geo-gates playback yet, and the step says so rather than
+implying a gate.
+
+## 3g. Go-live messaging — one helper, two places
+
+"Direct to streaming" is a distribution model, not a promise about timing: a
+creator's fresh film still goes through review, an already-published film changes
+in place, and a scheduled film stays hidden until its time. The wizard never said
+any of this, so `goLiveSummary()` in `useFilmDraft` now derives the answer once —
+mirroring `finalize()`'s status logic — and both **Distribution** (where the
+choice is made) and **Preview** (where the button is pressed) render it, so the
+two cannot disagree. It returns a headline, a plain-language detail including the
+formatted local date/time where relevant, and the action label it describes.
+
+Cases covered: already live (changes appear immediately, stream stays up),
+premiere window (opens on the premiere date, joins the library on the streaming
+date), scheduled (hidden until a date, then automatic), unreleased (approved but
+invisible), admin publish now, and creator submission (nothing public yet; then
+whatever the release setting says). Preview shows it first, above the player,
+with `Button: <label>` so the outcome and the control are named together.
 
 ## 4. Essential field per tab — gates Publish/Submit
 
@@ -164,10 +244,10 @@ are genuine guesses and need your confirmation, flagged by confidence:
 | # | Step | Essential field (as built) | Confidence |
 |---|---|---|---|
 | 1 | Source | Video uploaded and encoded (`videoReady`); edit mode counts the existing encode. Runtime/metadata readout has no field of its own — see 3a/3b | High — already the real gate today |
-| 2 | Details | A title **and** at least one genre (ClassifyStep is folded in) | High |
+| 2 | Details | A title **and** at least one genre (Classification is a section of Details, see 3d) | High |
 | 3 | Media | Clean Poster uploaded (see Section 5) | High |
 | 4 | Cast & Crew | A Director credit **and** (at least one cast member **or** the "no formal cast" toggle) | Confirmed |
-| 5 | Distribution | A distribution model chosen (always satisfied — a model is pre-selected) | High — maps to `films.availability` |
+| 5 | Distribution | A distribution model chosen (always satisfied — a model is pre-selected). Territory is recorded metadata but never a gate | High — maps to `films.availability` |
 | 6 | Preview | Not its own field — gated by all of the above + `videoReady` | — |
 
 Extras and the trailer are exempt from the rule: they are value-adds, not gates.

@@ -238,14 +238,24 @@ export default function CastCrewStep({ w }: { w: FilmDraftApi }) {
             <div>
               <label style={lbl}>Role <span style={{ color: ACCENT }} aria-hidden="true">*</span></label>
               <CrewRolePicker compact value={row.role} onChange={(role) => updateCrew(i, { role })} ariaLabel={`Crew ${i + 1} role`} />
+              {row.name.trim() && !row.role.trim() && (
+                // The cast/crew API drops crew rows without a role, so say so
+                // here rather than letting a credit disappear on save.
+                <div style={{ marginTop: 5, fontSize: 11, lineHeight: 1.4, color: control.danger }}>
+                  Pick a role — credits without one aren’t saved.
+                </div>
+              )}
             </div>
           </div>
         </RowShell>
       ))}
-      <AddRow label="Add crew member" onClick={() => w.setCrew([...crew, { person_id: null, name: '', role: 'director' }])} />
+      {/* Only the very first crew row defaults to Director (the canonical role
+          key, not the lowercase legacy string); every later row starts blank so
+          a producer or editor never arrives pre-labelled "Director". */}
+      <AddRow label="Add crew member" onClick={() => w.setCrew([...crew, { person_id: null, name: '', role: crew.length === 0 ? 'Director' : '' }])} />
 
       {!w.directorPresent && (
-        <div style={{ marginTop: 14, fontSize: 12, color: ACCENT, lineHeight: 1.45 }}>
+        <div style={{ marginTop: 14, fontSize: 12, color: control.danger, lineHeight: 1.45 }}>
           A crew member with the role &ldquo;Director&rdquo; is required before you can finish.
         </div>
       )}
