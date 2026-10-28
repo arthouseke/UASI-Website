@@ -1,9 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, Info } from 'lucide-react';
+import { useParams } from 'next/navigation';
 import { getFilmBySlug } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
 import VideoPlayer from '@/components/VideoPlayer';
@@ -23,7 +21,6 @@ function fmtRuntime(min: number | undefined): string | undefined {
 
 export default function WatchPage() {
   const params = useParams();
-  const router = useRouter();
   const id = params?.id as string;
   const [film, setFilm] = useState<Film | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,30 +80,8 @@ export default function WatchPage() {
     detailHref: `/film/${film.id}`,
   };
 
-  
-
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: '#000', color: TEXT, fontFamily: "'Hanken Grotesk', sans-serif" }}>
-      <div style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40,
-        display: 'flex', alignItems: 'center', padding: '12px 22px',
-        background: 'linear-gradient(to bottom, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.35) 70%, transparent 100%)',
-        backdropFilter: 'blur(6px)', pointerEvents: 'none',
-      }}>
-        <button
-          onClick={() => router.push(`/film/${film.id}`)}
-          style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(237,230,214,0.75)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', minHeight: 24, fontFamily: "'Hanken Grotesk', sans-serif" }}
-        >
-          <ArrowLeft size={14} /> Back
-        </button>
-        <div style={{ flex: 1 }} />
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT, letterSpacing: '0.02em', opacity: 0.9 }}>{film.title}</span>
-        <div style={{ flex: 1 }} />
-        <Link href={`/film/${film.id}`} style={{ pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 6, minHeight: 24, color: 'rgba(237,230,214,0.55)', textDecoration: 'none', fontSize: 11, letterSpacing: '0.05em' }}>
-          <Info size={14} /> Details
-        </Link>
-      </div>
-
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
         {videoSrc ? (
           <VideoPlayer src={videoSrc} poster={film.hero} fit="stage" info={playerInfo} subtitles={film.subtitles}

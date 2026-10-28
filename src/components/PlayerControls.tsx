@@ -3,13 +3,31 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Volume2, VolumeX, Maximize, Minimize,
-  RotateCcw, RotateCw, Settings, ChevronRight, Check,
+  RotateCcw, RotateCw, Settings, ChevronRight, Check, ListVideo,
 } from 'lucide-react';
 import { player as P, font, palette, alpha, radius } from '@/lib/tokens';
 
 type Range = { start: number; end: number };
 
-/** A chapter marker: `time` in seconds, optional label for tooltips/future listings. */
+/**
+ * Compact transport for narrow viewports. Local (not `useBreakpoint` from
+ * `lib/data`) because that module also exports the full film catalogue — the
+ * player must not pull 8k films into the watch bundle to measure a width.
+ * Exported so VideoPlayer can pick the panel layout with the same threshold.
+ */
+export function useCompact(): boolean {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const apply = () => setCompact(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+  return compact;
+}
+
+/** A chapter marker: `time` in seconds, optional label for tooltips/listing. */
 export type Chapter = { time: number; label?: string };
 
 interface Props {
@@ -28,6 +46,7 @@ interface Props {
   qualities: { height: number }[];
   qualityHeight: number;
   chapters?: Chapter[];
+  chaptersOpen: boolean;
   subtitles: { key?: string; lang: string; label: string; side?: boolean }[];
   activeSubtitle: string | null;
   audioTracks: { key: string; lang: string; kind: string; label: string }[];
@@ -44,9 +63,10 @@ interface Props {
   onTogglePip: () => void;
   onQuality: (h: number | null) => void;
   onSubtitle: (lang: string | null) => void;
-  onAudio: (lang: string | null) => void;
+  onAudio: (key: string) => void;
   onToggleStats: () => void;
   onToggleInfo: () => void;
+  onToggleChapters: () => void;
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -61,10 +81,20 @@ const fmt = (s: number) => {
   return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
 };
 
+/** 2160 carries the consumer-facing 4K tag; everything else is plain height. */
+const qualityTag = (h: number): string | null => (h >= 2160 ? '4K' : null);
+const qualityChipLabel = (h: number): string => (h === -1 ? 'AUTO' : h >= 2160 ? '4K' : `${h}P`);
+
+/**
+ * Transport icon button. Colour comes from `.ah-ctl` (globals.css) rather than
+ * an inline `color`, so hover/focus/disabled actually work — an inline colour
+ * silently beat the stylesheet before.
+ */
 const iconBtn: React.CSSProperties = {
   background: 'none', border: 'none', cursor: 'pointer',
-  padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center',
-  color: P.icon, transition: 'color 0.15s',
+  minWidth: 28, minHeight: 28, padding: 4,
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  borderRadius: radius.md,
 };
 
 /* ── Ticket-stub chip treatment (§5) — one shared visual language ── */
@@ -74,8 +104,60 @@ const chipBase: React.CSSProperties = {
   color: palette.smoke,
   fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
   padding: '3px 8px', borderRadius: radius.md, lineHeight: 1.5,
+  minHeight: 24,
+  display: 'inline-flex', alignItems: 'center', gap: 5,
   transition: 'color 0.15s, border-color 0.15s',
 };
+
+/**
+ * Shared popover keyboard contract: focus the selected/first item on open,
+ * arrow between items, Home/End, Escape closes and hands focus back, Tab closes
+ * and lets focus continue naturally.
+ */
+function useMenuKeys(
+  open: boolean,
+  ref: React.RefObject<HTMLDivElement | null>,
+  onClose: (refocusTrigger: boolean) => void,
+) {
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+
+  useEffect(() => {
+    if (!open) return;
+    const el = ref.current;
+    if (!el) return;
+
+    const items = () => Array.from(
+      el.querySelectorAll<HTMLElement>('[role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'),
+    );
+
+    // Listboxes open on the active option; menus open on the first item (a menu
+    // is a list of commands, and its checked rows are toggles, not the cursor).
+    const initial = items().find(i => i.getAttribute('role') === 'option' && i.getAttribute('aria-selected') === 'true')
+      || items()[0];
+    initial?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation();
+        closeRef.current(true);
+        return;
+      }
+      if (e.key === 'Tab') { closeRef.current(false); return; }
+      const list = items();
+      if (!list.length) return;
+      const at = list.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[(at + 1) % list.length]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); list[(at - 1 + list.length) % list.length]?.focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); list[0]?.focus(); }
+      else if (e.key === 'End') { e.preventDefault(); list[list.length - 1]?.focus(); }
+    };
+
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  }, [open, ref]);
+}
+
 /* ── Scrubber ── */
 function Scrubber({ value, buffered, duration, chapters, onSeek }: { value: number; buffered: Range[]; duration: number; chapters: Chapter[]; onSeek: (t: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -92,20 +174,32 @@ function Scrubber({ value, buffered, duration, chapters, onSeek }: { value: numb
   const pct = duration > 0 ? clamp(shown / duration, 0, 1) : 0;
   const buzz = drag !== null ? drag : (hover ?? shown);
 
+  // Chapter under the pointer — the tooltip names it, so the marker row is
+  // readable without opening the list.
+  const buzzChapter = chapters.reduce<Chapter | undefined>((found, c) => (c.time <= buzz ? c : found), undefined);
+
+  const bubblePct = clamp(duration > 0 ? buzz / duration : 0, 0.03, 0.97);
+  const showBubble = (hover !== null || drag !== null) && duration > 0;
+
   return (
     <div
       ref={ref}
       role="slider" aria-label="Seek"
       aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(shown)}
+      aria-valuetext={`${fmt(shown)} of ${fmt(duration)}`}
       tabIndex={0}
-      style={{ position: 'relative', height: 18, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none', flex: 1 }}
+      style={{ position: 'relative', height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none', flex: 1 }}
       onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); const f = frac(e.clientX); setDrag(f * duration); onSeek(f * duration); }}
       onPointerMove={(e) => { if (!ref.current) return; const f = frac(e.clientX); if (drag !== null) { setDrag(f * duration); onSeek(f * duration); } else setHover(f * duration); }}
       onPointerUp={() => setDrag(null)}
       onPointerLeave={() => { if (drag === null) setHover(null); }}
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') { e.preventDefault(); onSeek(shown - 5); }
-        if (e.key === 'ArrowRight') { e.preventDefault(); onSeek(shown + 5); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); onSeek(shown + 5); }
+        else if (e.key === 'PageDown') { e.preventDefault(); onSeek(shown - 30); }
+        else if (e.key === 'PageUp') { e.preventDefault(); onSeek(shown + 30); }
+        else if (e.key === 'Home') { e.preventDefault(); onSeek(0); }
+        else if (e.key === 'End') { e.preventDefault(); onSeek(duration); }
       }}
     >
       {/* buffered fill — Newsprint @ 0.5 */}
@@ -115,7 +209,7 @@ function Scrubber({ value, buffered, duration, chapters, onSeek }: { value: numb
 
       {/* chapter markers — data-driven, positioned at real timestamps (§7); never decorative ticks */}
       {duration > 0 && chapters.map((c, i) => (
-        <div key={i} title={c.label} style={{ position: 'absolute', left: `${(c.time / duration) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 2, height: 8, background: alpha(palette.newsprint, 0.55), borderRadius: 1 }} />
+        <div key={i} aria-hidden style={{ position: 'absolute', left: `${(c.time / duration) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 2, height: 8, background: alpha(palette.newsprint, 0.55), borderRadius: 1 }} />
       ))}
 
       {/* playhead — Riso Red, 2px, taller than chapter ticks */}
@@ -124,16 +218,40 @@ function Scrubber({ value, buffered, duration, chapters, onSeek }: { value: numb
       {(hover !== null || drag !== null) && (
         <div style={{ position: 'absolute', left: `${(buzz / duration) * 100}%`, top: '50%', transform: 'translate(-50%, -50%)', width: 1, height: 16, background: P.iconActive, opacity: 0.5 }} />
       )}
+
+      {showBubble && (
+        <div style={{
+          position: 'absolute', left: `${bubblePct * 100}%`, bottom: 20,
+          transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 20,
+          display: 'flex', alignItems: 'center', gap: 6,
+          maxWidth: 260, whiteSpace: 'nowrap',
+          background: P.menuBg, border: `1px solid ${P.menuBorder}`,
+          borderRadius: radius.md, padding: '3px 8px',
+          fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
+          color: palette.newsprint,
+        }}>
+          <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(buzz)}</span>
+          {buzzChapter?.label && (
+            <span style={{ color: palette.smoke, overflow: 'hidden', textOverflow: 'ellipsis' }}>{buzzChapter.label}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-/* ── Volume slider (expand on click) — behavior unchanged, moved into left zone ── */
-function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number; muted: boolean; onVolume: (v: number) => void; onToggleMute: () => void }) {
-  const [expanded, setExpanded] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+/* ── Volume ── */
+function VolumeControl({
+  value, muted, slider, onVolume, onToggleMute,
+}: {
+  value: number; muted: boolean; slider: boolean; onVolume: (v: number) => void; onToggleMute: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
   const [drag, setDrag] = useState(false);
-  const collapseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const expanded = slider && (hover || focus || drag);
 
   const setFromEvent = (clientX: number) => {
     const el = ref.current; if (!el) return;
@@ -141,55 +259,73 @@ function VolumeControl({ value, muted, onVolume, onToggleMute }: { value: number
     onVolume(clamp((clientX - rect.left) / rect.width, 0, 1));
   };
 
-  const startCollapse = () => {
-    clearTimeout(collapseTimer.current);
-    collapseTimer.current = setTimeout(() => setExpanded(false), 1500);
-  };
-
-  const handleSpeakerClick = () => {
-    if (expanded) { onToggleMute(); startCollapse(); }
-    else { setExpanded(true); startCollapse(); }
-  };
-
-  useEffect(() => { return () => clearTimeout(collapseTimer.current); }, []);
-
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-      <button aria-label={muted ? 'Unmute' : 'Mute'} onClick={handleSpeakerClick} className="ah-ctl" style={iconBtn}>
+    <div
+      style={{ display: 'flex', alignItems: 'center', gap: 2 }}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      <button
+        aria-label={muted ? 'Unmute' : 'Mute'}
+        aria-pressed={muted}
+        onClick={onToggleMute}
+        className="ah-ctl"
+        style={iconBtn}
+      >
         {muted || value === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
       </button>
       <div
         ref={ref}
-        role="slider" 
-        aria-label="Volume" 
-        aria-valuemin={0} 
-        aria-valuemax={100} 
+        role="slider"
+        aria-label="Volume"
+        aria-valuemin={0}
+        aria-valuemax={100}
         aria-valuenow={Math.round(value * 100)}
+        aria-valuetext={`${Math.round(value * 100)} percent`}
         tabIndex={0}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
         style={{
           width: expanded ? 56 : 0, overflow: 'hidden', transition: 'inline-size 0.2s ease',
-          height: 20, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none',
+          height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none',
         }}
-        onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag(true); setFromEvent(e.clientX); startCollapse(); }}
-        onPointerMove={(e) => { if (drag) { setFromEvent(e.clientX); startCollapse(); } }}
+        onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag(true); setFromEvent(e.clientX); }}
+        onPointerMove={(e) => { if (drag) setFromEvent(e.clientX); }}
         onPointerUp={() => setDrag(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); onVolume(clamp(value + 0.05, 0, 1)); }
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); onVolume(clamp(value - 0.05, 0, 1)); }
+          else if (e.key === 'Home') { e.preventDefault(); onVolume(0); }
+          else if (e.key === 'End') { e.preventDefault(); onVolume(1); }
+        }}
       >
         <div style={{ width: '100%', height: 2, background: P.track, borderRadius: 1, position: 'relative' }}>
-          <div style={{ position: 'absolute', left: 0, height: '100%', width: `${value * 100}%`, background: P.icon, opacity: 0.5 }} />
+          <div style={{ position: 'absolute', left: 0, height: '100%', width: `${value * 100}%`, background: P.icon, opacity: 0.6 }} />
         </div>
       </div>
     </div>
   );
 }
-/* ── Ticket-stub chip popover (§5) — shared treatment for EN / CC / 1080P ── */
-function TicketChip({ label, open, onToggle, ariaLabel, children }: {
+
+/* ── Ticket-stub chip popover (§5) — shared treatment for AUDIO / CC / 1080P ── */
+function TicketChip({ label, open, onToggle, ariaLabel, maxLabelWidth, children }: {
   label: string; open: boolean; onToggle: () => void;
-  ariaLabel: string; children: React.ReactNode;
+  ariaLabel: string; maxLabelWidth?: number; children: React.ReactNode;
 }) {
   const [hov, setHov] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const close = (refocusTrigger: boolean) => {
+    onToggle();
+    if (refocusTrigger) btnRef.current?.focus();
+  };
+  useMenuKeys(open, panelRef, close);
+
   return (
     <div style={{ position: 'relative' }} data-ah-chip>
       <button
+        ref={btnRef}
         aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}
         onClick={(e) => { e.stopPropagation(); onToggle(); }}
         onPointerDown={(e) => e.stopPropagation()}
@@ -199,19 +335,25 @@ function TicketChip({ label, open, onToggle, ariaLabel, children }: {
         style={{
           ...chipBase,
           textTransform: 'uppercase',
-          color: hov ? P.iconActive : palette.smoke,
-          borderColor: hov ? alpha(palette.smoke, 0.7) : alpha(palette.smoke, 0.4),
+          maxWidth: maxLabelWidth,
+          color: hov || open ? P.iconActive : palette.smoke,
+          borderColor: hov || open ? alpha(palette.smoke, 0.7) : alpha(palette.smoke, 0.4),
         }}
       >
-        {label}
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       </button>
       {open && (
-        <div role="listbox" aria-label={ariaLabel} style={{
-          position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
-          background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: radius.md,
-          padding: 4, minWidth: 140,
-          fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
-        }}>
+        <div
+          ref={panelRef}
+          role="listbox"
+          aria-label={ariaLabel}
+          style={{
+            position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
+            background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: radius.md,
+            padding: 4, minWidth: 160, maxWidth: 260,
+            fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
+          }}
+        >
           {children}
         </div>
       )}
@@ -221,136 +363,188 @@ function TicketChip({ label, open, onToggle, ariaLabel, children }: {
 
 /* ── Single option inside a ticket chip popover ── */
 function ChipOption({ active, onSelect, children }: { active: boolean; onSelect: () => void; children: React.ReactNode }) {
-  const [hov, setHov] = useState(false);
+  const [hot, setHot] = useState(false);
   return (
     <button
-      role="option" aria-selected={active}
+      role="option" aria-selected={active} tabIndex={-1}
       onClick={(e) => { e.stopPropagation(); onSelect(); }}
       onPointerDown={(e) => e.stopPropagation()}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
+      onMouseEnter={() => setHot(true)}
+      onMouseLeave={() => setHot(false)}
+      onFocus={() => setHot(true)}
+      onBlur={() => setHot(false)}
       style={{
         display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
-        background: 'none', border: 'none', cursor: 'pointer', padding: '6px 8px',
+        background: hot ? P.menuRow : 'none', border: 'none', cursor: 'pointer',
+        padding: '5px 8px', minHeight: 24, borderRadius: radius.md,
         fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em',
-        color: active ? P.menuActive : hov ? P.menuActive : P.menuInactive,
-        transition: 'color 0.15s',
+        color: active || hot ? P.menuActive : P.menuInactive,
+        transition: 'color 0.15s, background-color 0.15s',
       }}
     >
-      <span style={{ width: 14, display: 'inline-flex' }}>{active && <Check size={12} />}</span>
-      {children}
+      <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }}>{active && <Check size={12} />}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{children}</span>
     </button>
   );
 }
-/* ── Settings drawer (hover-open; secondary-only after §6 removes quality/subs/audio) ── */
-type SettingsCategory = 'speed' | null;
 
-function SettingsDrawer(props: Props) {
+/* ── Settings menu — click/keyboard only, same surface language as the chips ── */
+type SettingsView = 'root' | 'speed';
+
+function SettingsMenu(props: Props) {
   const { rate, onRate, pipSupported, pip, onTogglePip, statsOn, onToggleStats, infoOn, onToggleInfo } = props;
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState<SettingsCategory>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [view, setView] = useState<SettingsView>('root');
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  const openMenu = () => { clearTimeout(timer.current); setOpen(true); };
-  const closeMenu = () => { timer.current = setTimeout(() => { setOpen(false); setCategory(null); }, 300); };
-
-  const pick = (c: SettingsCategory) => setCategory(category === c ? null : c);
-
-  const itemBtn: React.CSSProperties = {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    width: '100%', textAlign: 'left', padding: '7px 14px', fontSize: 11,
-    background: 'none', border: 'none', cursor: 'pointer', fontFamily: font.body,
-    color: P.menuInactive, transition: 'color 0.15s',
+  const close = (refocusTrigger: boolean) => {
+    setOpen(false);
+    setView('root');
+    if (refocusTrigger) btnRef.current?.focus();
   };
+  useMenuKeys(open, panelRef, close);
 
-  const optionBtn = (active: boolean): React.CSSProperties => ({
-    display: 'flex', alignItems: 'center', gap: 8,
-    width: '100%', textAlign: 'left', padding: '5px 14px 5px 28px', fontSize: 11,
-    background: 'none', border: 'none', cursor: 'pointer', fontFamily: font.body,
-    color: active ? P.menuActive : P.menuInactive, transition: 'color 0.15s',
+  const row = (active: boolean): React.CSSProperties => ({
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+    width: '100%', textAlign: 'left', padding: '5px 8px', minHeight: 24,
+    background: 'none', border: 'none', cursor: 'pointer',
+    borderRadius: radius.md, fontFamily: font.body, fontSize: 11,
+    color: active ? P.menuActive : P.menuInactive,
+    transition: 'color 0.15s, background-color 0.15s',
   });
 
-  const divider = <div style={{ height: 1, background: P.menuBorder, margin: '2px 0' }} />;
+  const value = (text: string) => (
+    <span style={{ fontFamily: font.mono, fontSize: 10, color: palette.newsprint, letterSpacing: '0.04em' }}>{text}</span>
+  );
 
-  const backRow = (
-    <button style={{ ...itemBtn, justifyContent: 'flex-start', gap: 6, color: P.menuActive, fontWeight: 600 }} onClick={() => setCategory(null)}>
-      <ChevronRight size={10} style={{ transform: 'rotate(180deg)' }} /> Back
+  const divider = <div role="separator" style={{ height: 1, background: P.menuRule, margin: '3px 4px' }} />;
+
+  const toggleRow = (label: string, on: boolean, onClick: () => void) => (
+    <button
+      role="menuitemcheckbox" aria-checked={on} tabIndex={-1}
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseEnter={e => { e.currentTarget.style.background = P.menuRow; }}
+      onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+      onFocus={e => { e.currentTarget.style.background = P.menuRow; }}
+      onBlur={e => { e.currentTarget.style.background = 'none'; }}
+      style={row(on)}
+    >
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }}>{on && <Check size={12} />}</span>
+        {label}
+      </span>
+      {value(on ? 'On' : 'Off')}
     </button>
   );
 
   return (
-    <div style={{ position: 'relative' }} onMouseEnter={openMenu} onMouseLeave={closeMenu}>
-      <button aria-label="Settings" aria-expanded={open} className="ah-ctl" style={iconBtn}>
-        <Settings size={13} />
+    <div style={{ position: 'relative' }}>
+      <button
+        ref={btnRef}
+        aria-label="Settings"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => { e.stopPropagation(); setOpen(o => !o); setView('root'); }}
+        onPointerDown={(e) => e.stopPropagation()}
+        className={open ? 'ah-ctl ah-ctl-strong' : 'ah-ctl'}
+        style={iconBtn}
+      >
+        <Settings size={14} />
       </button>
+
       {open && (
-        <div style={{
-          position: 'absolute', bottom: '100%', marginBottom: 6, right: 0,
-          background: P.menuBg, border: `1px solid ${P.menuBorder}`,
-          padding: '5px 0', minWidth: 180, fontFamily: font.body, fontSize: 11,
-        }}>
-          {category === null ? (
+        <div
+          ref={panelRef}
+          role="menu"
+          aria-label="Playback settings"
+          style={{
+            position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
+            background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: radius.md,
+            padding: 4, minWidth: 200,
+          }}
+        >
+          {view === 'root' ? (
             <>
-              <button 
-                style={itemBtn} 
-                onClick={() => pick('speed')}
-                aria-expanded={category === 'speed'}
-                aria-current={rate !== 1 ? 'true' : undefined}
+              <button
+                role="menuitem" aria-haspopup="menu" aria-expanded={false} tabIndex={-1}
+                onClick={(e) => { e.stopPropagation(); setView('speed'); }}
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseEnter={e => { e.currentTarget.style.background = P.menuRow; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+                onFocus={e => { e.currentTarget.style.background = P.menuRow; }}
+                onBlur={e => { e.currentTarget.style.background = 'none'; }}
+                style={row(rate !== 1)}
               >
-                Speed <span style={{ color: P.time, fontSize: 10 }}>{rate === 1 ? '1×' : rate + '×'}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }} />
+                  Speed
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {value(rate === 1 ? '1×' : `${rate}×`)}
+                  <ChevronRight size={11} color={palette.smoke} />
+                </span>
               </button>
-              {divider}
               {pipSupported && (
                 <>
-                  <button 
-                    style={itemBtn} 
-                    onClick={onTogglePip}
-                    aria-current={pip ? 'true' : undefined}
-                  >
-                    Picture-in-Picture <span style={{ color: P.time, fontSize: 10 }}>{pip ? 'On' : 'Off'}</span>
-                  </button>
                   {divider}
+                  {toggleRow('Picture-in-Picture', pip, onTogglePip)}
                 </>
               )}
-              <button 
-                style={itemBtn} 
-                onClick={onToggleInfo}
-                aria-current={infoOn ? 'true' : undefined}
+              {divider}
+              {toggleRow('Details overlay', infoOn, onToggleInfo)}
+              {divider}
+              {toggleRow('Video stats', statsOn, onToggleStats)}
+            </>
+          ) : (
+            <>
+              <button
+                role="menuitem" tabIndex={-1}
+                onClick={(e) => { e.stopPropagation(); setView('root'); }}
+                onPointerDown={(e) => e.stopPropagation()}
+                style={{ ...row(true), fontWeight: 600, gap: 6 }}
               >
-                Details overlay <span style={{ color: P.time, fontSize: 10 }}>{infoOn ? 'On' : 'Off'}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <ChevronRight size={11} style={{ transform: 'rotate(180deg)' }} /> Back
+                </span>
               </button>
               {divider}
-              <button 
-                style={itemBtn} 
-                onClick={onToggleStats}
-                aria-current={statsOn ? 'true' : undefined}
-              >
-                Stats <span style={{ color: P.time, fontSize: 10 }}>{statsOn ? 'On' : 'Off'}</span>
-              </button>
-            </>
-          ) : category === 'speed' ? (
-            <>
-              {backRow}
               {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(r => (
-                <button key={r} style={optionBtn(rate === r)} onClick={() => onRate(r)}>
-                  <span style={{ width: 14, display: 'inline-flex' }}>{rate === r && <Check size={12} />}</span>
-                  {r === 1 ? '1×' : r + '×'}
+                <button
+                  key={r}
+                  role="menuitemradio" aria-checked={rate === r} tabIndex={-1}
+                  onClick={(e) => { e.stopPropagation(); onRate(r); close(true); }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseEnter={e => { e.currentTarget.style.background = P.menuRow; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+                  onFocus={e => { e.currentTarget.style.background = P.menuRow; }}
+                  onBlur={e => { e.currentTarget.style.background = 'none'; }}
+                  style={row(rate === r)}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }}>{rate === r && <Check size={12} />}</span>
+                    {r === 1 ? '1× (Normal)' : `${r}×`}
+                  </span>
                 </button>
               ))}
             </>
-          ) : null}
+          )}
         </div>
       )}
     </div>
   );
 }
+
 /* ── Main controls ── */
 export default function PlayerControls(props: Props) {
-  const { playing, buffering, currentTime, duration, buffered, volume, muted,
+  const { playing, currentTime, duration, buffered, volume, muted,
     fullscreen, fullscreenSupported,
-    chapters = [], subtitles, activeSubtitle, audioTracks, activeAudio,
+    chapters = [], chaptersOpen, subtitles, activeSubtitle, audioTracks, activeAudio,
     qualities, qualityHeight,
-    onPlayPause, onSeek, onSkip, onVolume, onToggleMute, onToggleFullscreen } = props;
+    onPlayPause, onSeek, onSkip, onVolume, onToggleMute, onToggleFullscreen, onToggleChapters } = props;
+
+  const isMobile = useCompact();
 
   // Single open ticket-chip popover at a time.
   const [openChip, setOpenChip] = useState<'audio' | 'subs' | 'quality' | null>(null);
@@ -376,13 +570,17 @@ export default function PlayerControls(props: Props) {
   const prevChapter = hasChapters ? [...chapters].reverse().find(c => c.time < currentTime - 0.5) : undefined;
   const nextChapter = hasChapters ? chapters.find(c => c.time > currentTime + 0.5) : undefined;
 
+  const activeAudioLabel = audioTracks.find(a => a.key === activeAudio)?.label
+    || audioTracks[0]?.label
+    || 'AUDIO';
+
   return (
     <div onClick={(e) => e.stopPropagation()} style={{ userSelect: 'none', fontFamily: font.body }}>
 
       {/* ── island bar ── */}
       <div style={{
-        margin: '0 10px 8px',
-        padding: '4px 10px 6px 14px',
+        margin: isMobile ? '0 6px 6px' : '0 10px 8px',
+        padding: isMobile ? '4px 8px 4px 10px' : '4px 10px 6px 14px',
         background: P.island,
         border: `1px solid ${P.border}`,
         borderRadius: radius.md,
@@ -394,7 +592,7 @@ export default function PlayerControls(props: Props) {
         <Scrubber value={currentTime} duration={duration} buffered={buffered} chapters={chapters} onSeek={onSeek} />
 
         {/* ── three-zone transport row (§2) ── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 1 }}>
+        <div role="group" aria-label="Player controls" style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 4 : 8, marginTop: 1 }}>
 
           {/* left zone: timecode + buffering + volume */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
@@ -402,38 +600,50 @@ export default function PlayerControls(props: Props) {
               fontFamily: font.mono, fontSize: 11, color: P.time,
               letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
             }}>
-              {fmt(currentTime)}<span style={{ color: P.track }}> / {fmt(duration)}</span>
+              {fmt(currentTime)}{!isMobile && <span style={{ color: palette.smoke }}> / {fmt(duration)}</span>}
             </div>
-            {buffering && (
+            {props.buffering && !isMobile && (
               <span style={{ fontFamily: font.mono, fontSize: 9, color: P.playhead, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>buffering</span>
             )}
-            <VolumeControl value={muted ? 0 : volume} muted={muted} onVolume={onVolume} onToggleMute={onToggleMute} />
+            <VolumeControl value={muted ? 0 : volume} muted={muted} slider={!isMobile} onVolume={onVolume} onToggleMute={onToggleMute} />
           </div>
 
           <div style={{ flex: 1 }} />
 
           {/* center zone: chapter nav / play / chapter nav (fallback: ±10s when no chapters) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 14 }}>
             {hasChapters ? (
-              <button aria-label="Previous chapter" title="Previous chapter" onClick={() => prevChapter && onSeek(prevChapter.time)} disabled={!prevChapter} className="ah-ctl" style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: prevChapter ? P.icon : alpha(palette.smoke, 0.35), cursor: prevChapter ? 'pointer' : 'default' }}>
-                ‹CH
+              <button
+                aria-label="Previous chapter"
+                onClick={() => prevChapter && onSeek(prevChapter.time)}
+                disabled={!prevChapter}
+                className="ah-ctl"
+                style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em' }}
+              >
+                {isMobile ? '‹' : '‹CH'}
               </button>
             ) : (
-              <button aria-label="Rewind 10s" title="Back 10s" onClick={() => onSkip(-10)} className="ah-ctl" style={iconBtn}>
+              <button aria-label="Rewind 10 seconds" onClick={() => onSkip(-10)} className="ah-ctl" style={iconBtn}>
                 <RotateCcw size={14} />
               </button>
             )}
 
-            <button aria-label={playing ? 'Pause' : 'Play'} onClick={onPlayPause} className="ah-ctl" style={{ ...iconBtn, padding: 6, color: P.iconActive }}>
+            <button aria-label={playing ? 'Pause' : 'Play'} onClick={onPlayPause} className="ah-ctl ah-ctl-strong" style={{ ...iconBtn, padding: 6 }}>
               {playing ? <Pause size={20} /> : <Play size={20} fill={P.centerPlay} color={P.centerPlay} style={{ marginLeft: 2 }} />}
             </button>
 
             {hasChapters ? (
-              <button aria-label="Next chapter" title="Next chapter" onClick={() => nextChapter && onSeek(nextChapter.time)} disabled={!nextChapter} className="ah-ctl" style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em', color: nextChapter ? P.icon : alpha(palette.smoke, 0.35), cursor: nextChapter ? 'pointer' : 'default' }}>
-                CH›
+              <button
+                aria-label="Next chapter"
+                onClick={() => nextChapter && onSeek(nextChapter.time)}
+                disabled={!nextChapter}
+                className="ah-ctl"
+                style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em' }}
+              >
+                {isMobile ? '›' : 'CH›'}
               </button>
             ) : (
-              <button aria-label="Forward 10s" title="Forward 10s" onClick={() => onSkip(10)} className="ah-ctl" style={iconBtn}>
+              <button aria-label="Forward 10 seconds" onClick={() => onSkip(10)} className="ah-ctl" style={iconBtn}>
                 <RotateCw size={14} />
               </button>
             )}
@@ -443,17 +653,18 @@ export default function PlayerControls(props: Props) {
 
           {/* right zone: ticket-stub chips + settings + fullscreen */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {/* Audio chip — only when MORE than one unique language (§5) */}
+            {/* Audio chip — only when MORE than one track exists (§5). No "Default":
+                stereo is the default and it is a real, selectable track. */}
             {audioTracks.length > 1 && (
               <TicketChip
-                label={activeAudio ? (audioTracks.find(function (a) { return a.key === activeAudio; })?.label ?? 'AUTO') : 'AUTO'}
+                label={activeAudioLabel}
                 open={openChip === 'audio'}
                 onToggle={() => setOpenChip(openChip === 'audio' ? null : 'audio')}
                 ariaLabel="Audio track"
+                maxLabelWidth={isMobile ? 84 : 140}
               >
-                <ChipOption active={!activeAudio} onSelect={() => { props.onAudio(null); setOpenChip(null); }}>Default</ChipOption>
                 {audioTracks.map(t => (
-                  <ChipOption key={t.key} active={activeAudio === t.key} onSelect={function () { props.onAudio(t.key); setOpenChip(null); }}>{t.label}</ChipOption>
+                  <ChipOption key={t.key} active={activeAudio === t.key} onSelect={() => { props.onAudio(t.key); setOpenChip(null); }}>{t.label}</ChipOption>
                 ))}
               </TicketChip>
             )}
@@ -468,7 +679,7 @@ export default function PlayerControls(props: Props) {
               >
                 <ChipOption active={!activeSubtitle} onSelect={() => { props.onSubtitle(null); setOpenChip(null); }}>Off</ChipOption>
                 {subtitles.map(t => (
-                  <ChipOption key={t.key ?? t.lang} active={activeSubtitle === (t.key ?? t.lang)} onSelect={function () { props.onSubtitle(t.key ?? t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
+                  <ChipOption key={t.key ?? t.lang} active={activeSubtitle === (t.key ?? t.lang)} onSelect={() => { props.onSubtitle(t.key ?? t.lang); setOpenChip(null); }}>{t.label}</ChipOption>
                 ))}
               </TicketChip>
             )}
@@ -476,19 +687,49 @@ export default function PlayerControls(props: Props) {
             {/* Quality chip — only when more than one selectable rung beyond Auto (§5) */}
             {qualities.length >= 2 && (
               <TicketChip
-                label={qualityHeight === -1 ? 'AUTO' : `${qualityHeight}P`}
+                label={qualityChipLabel(qualityHeight)}
                 open={openChip === 'quality'}
                 onToggle={() => setOpenChip(openChip === 'quality' ? null : 'quality')}
                 ariaLabel="Quality"
               >
                 <ChipOption active={qualityHeight === -1} onSelect={() => { props.onQuality(null); setOpenChip(null); }}>Auto</ChipOption>
                 {qualities.map(q => (
-                  <ChipOption key={q.height} active={qualityHeight === q.height} onSelect={() => { props.onQuality(q.height); setOpenChip(null); }}>{q.height}p</ChipOption>
+                  <ChipOption key={q.height} active={qualityHeight === q.height} onSelect={() => { props.onQuality(q.height); setOpenChip(null); }}>
+                    {q.height}p
+                    {qualityTag(q.height) && (
+                      <span style={{
+                        marginLeft: 6, padding: '1px 5px', borderRadius: radius.pill,
+                        border: `1px solid ${alpha(palette.smoke, 0.5)}`,
+                        color: palette.newsprint, fontSize: 9, letterSpacing: '0.08em',
+                      }}>
+                        {qualityTag(q.height)}
+                      </span>
+                    )}
+                  </ChipOption>
                 ))}
               </TicketChip>
             )}
 
-            <SettingsDrawer {...props} />
+            {/* Chapters — manual only, and only when the film actually has them. */}
+            {hasChapters && (
+              <button
+                aria-label={chaptersOpen ? 'Hide chapters' : 'Show chapters'}
+                aria-pressed={chaptersOpen}
+                onClick={(e) => { e.stopPropagation(); onToggleChapters(); }}
+                onPointerDown={(e) => e.stopPropagation()}
+                className={chaptersOpen ? 'ah-ctl ah-ctl-strong' : 'ah-ctl'}
+                style={{
+                  ...chipBase,
+                  borderColor: chaptersOpen ? alpha(palette.smoke, 0.7) : alpha(palette.smoke, 0.4),
+                  color: chaptersOpen ? P.iconActive : palette.smoke,
+                }}
+              >
+                <ListVideo size={11} />
+                {!isMobile && <span>{chapters.length}</span>}
+              </button>
+            )}
+
+            <SettingsMenu {...props} />
 
             {/* fullscreen — always shown, hidden only when the browser lacks the API (§5) */}
             {fullscreenSupported && (

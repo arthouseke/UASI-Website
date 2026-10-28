@@ -6,6 +6,46 @@ type Quality = { height: number };
 type TextTrack = { key: string; lang: string; label: string; side: boolean };
 type AudioTrack = { key: string; lang: string; kind: string; label: string };
 
+/**
+ * A single read of everything the "Video stats" panel shows. Built on demand
+ * (never in state) so an open panel costs one poll per second instead of a
+ * re-render per media event.
+ */
+export interface PlayerDiagnostics {
+  resolution: { width: number; height: number };
+  /** Height of the variant actually playing (0 = unknown). */
+  activeHeight: number;
+  /** User-pinned rung, or null when ABR is driving. */
+  pinnedHeight: number | null;
+  videoCodec: string;
+  audioCodec: string;
+  frameRate: number;
+  /** Active variant bitrate (bits/s). */
+  bandwidth: number;
+  /** ABR's estimate of the connection (bits/s). */
+  estimatedBandwidth: number;
+  /** Seconds of media buffered ahead of the playhead. */
+  bufferHealth: number;
+  bufferedRanges: Range[];
+  droppedFrames: number;
+  totalFrames: number;
+  decodedFrames: number;
+  audioLabel: string;
+  audioLang: string;
+  audioChannels: number;
+  subtitleLabel: string | null;
+  /** Colour primaries of the playing variant (`srgb` | `rec2020` | `p3`), if declared. */
+  colorGamut: string | null;
+  /** Transfer function of the playing variant (`PQ` | `HLG` | `SDR`), if declared. */
+  hdr: string | null;
+  duration: number;
+  currentTime: number;
+  readyState: number;
+  rate: number;
+  volume: number;
+  muted: boolean;
+}
+
 export interface UseShakaPlayerOptions {
   src: string;
   subtitles?: { lang: string; label: string; url: string }[];
@@ -52,7 +92,10 @@ export interface UseShakaPlayerActions {
   togglePip: () => void;
   selectQuality: (h: number | null) => void;
   selectSubtitle: (key: string | null) => void;
-  selectAudio: (key: string | null) => void;
+  /** Switch to an audio track key (`lang|kind|index`). Stereo is the default. */
+  selectAudio: (key: string) => void;
+  /** One read of the live playback diagnostics (stats panel). */
+  getDiagnostics: () => PlayerDiagnostics;
   retry: () => void;
 }
 
@@ -70,6 +113,25 @@ function langLabel(tag?: string | null): string | null {
   if (!tag) return null;
   return LANG_LABELS[tag.toLowerCase()] || null;
 }
+
+/**
+ * Canonical audio label — always carries the channel layout so two renditions
+ * of the same language (a 5.1 mix and its stereo downmix) read distinctly.
+ * Shared by the track list and the diagnostics panel so they cannot disagree.
+ */
+function audioLabelFor(
+  lang: string,
+  kind: string,
+  overrides?: { key?: string; lang: string; kind: string; label: string }[],
+): string {
+  const base = langLabel(lang) || (lang === 'zxx' || lang === 'mul' || lang === 'mis' ? 'Audio' : lang);
+  const layout = kind === '5' ? '5.1' : 'Stereo';
+  const ov = (overrides || []).find(o => o.lang === lang && o.kind === kind);
+  return ov && ov.label ? ov.label : `${base} · ${layout}`;
+}
+
+/** Persisted audio preference — `lang|kind` (index is not stable across manifests). */
+const AUDIO_PREF_KEY = 'ah_audio';
 
 function describeError(e: unknown): string {
   console.error('[useShakaPlayer] error:', e);
@@ -164,6 +226,13 @@ export function useShakaPlayer(
   // User's pinned rung (null = ABR/Auto). Tracked explicitly so adaptation events
   // can never knock a manual pick back to AUTO.
   const manualHeightRef = useRef<number | null>(null);
+  // Stereo-by-default runs once per load: the manifest's DEFAULT audio group is
+  // often the 5.1 mix, which is the wrong default for laptop/phone speakers.
+  const audioAppliedRef = useRef(false);
+  // Mirror of the track state, for on-demand diagnostics reads (no re-render).
+  const tracksRef = useRef<{ audioTracks: AudioTrack[]; textTracks: TextTrack[]; activeText: string | null; activeAudio: string | null }>({
+    audioTracks: [], textTracks: [], activeText: null, activeAudio: null,
+  });
 
   // Options kept in refs so the load effect depends only on [src, retry].
   const subsRef = useRef(options.subtitles);
@@ -203,6 +272,16 @@ export function useShakaPlayer(
 
   const [retry, setRetry] = useState(0);
 
+  // Keep the diagnostics mirror current without making it a dependency.
+  useEffect(() => {
+    tracksRef.current = {
+      audioTracks: state.audioTracks,
+      textTracks: state.textTracks,
+      activeText: state.activeText,
+      activeAudio: state.activeAudio,
+    };
+  }, [state.audioTracks, state.textTracks, state.activeText, state.activeAudio]);
+
   const toProxyUrl = (u: string): string => {
     try {
       const parsed = new URL(u);
@@ -240,6 +319,7 @@ export function useShakaPlayer(
     downgradedRef.current = false;
     qualityHeightRef.current = -1;
     manualHeightRef.current = null;
+    audioAppliedRef.current = false;
 
     setState(prev => ({
       ...prev, error: null, notice: null, playing: false, loaded: false, buffering: true,
@@ -319,20 +399,30 @@ export function useShakaPlayer(
               const tracks: AudioTrack[] = audioList.map((a, i) => {
                 const lang = a.language || 'zxx';
                 const kind = (a.channelsCount || 0) >= 6 ? '5' : '2';
-                const base = langLabel(lang) || (lang === 'zxx' || lang === 'mul' || lang === 'mis' ? 'Audio' : lang);
-                const layout = kind === '5' ? '5.1' : 'Stereo';
-                // Always append the channel layout so two renditions of the same
-                // language (e.g. a 5.1 mix and its stereo downmix) read distinctly.
-                const ov = (audioLabelsRef.current || []).find(o => o.lang === lang && o.kind === kind);
-                const label = (ov && ov.label) ? ov.label : `${base} · ${layout}`;
-                return { key: `${lang}|${kind}|${i}`, lang, kind, label };
+                return { key: `${lang}|${kind}|${i}`, lang, kind, label: audioLabelFor(lang, kind, audioLabelsRef.current) };
               });
-              const activeIdx = audioList.findIndex(a => a.active);
-              const active = activeIdx >= 0 ? audioList[activeIdx] : null;
-              const activeKey = active
-                ? `${active.language || 'zxx'}|${(active.channelsCount || 0) >= 6 ? '5' : '2'}|${activeIdx}`
-                : null;
-              setState(prev => ({ ...prev, audioTracks: tracks, activeAudio: activeKey }));
+              let activeIdx = audioList.findIndex(a => a.active);
+
+              // One-time default. A persisted pick wins; otherwise stereo does —
+              // never the manifest's DEFAULT group, which is usually the 5.1 mix.
+              if (!audioAppliedRef.current) {
+                audioAppliedRef.current = true;
+                let pref: string | null = null;
+                try { pref = localStorage.getItem(AUDIO_PREF_KEY); } catch { /* noop */ }
+                let target = pref ? tracks.findIndex(t => `${t.lang}|${t.kind}` === pref) : -1;
+                if (target < 0) target = tracks.findIndex(t => t.kind === '2');
+                if (target >= 0 && target !== activeIdx) {
+                  try {
+                    player.selectAudioTrack(audioList[target]);
+                    activeIdx = target;
+                  } catch (err) {
+                    console.warn('[useShakaPlayer] stereo default failed', err);
+                  }
+                }
+              }
+
+              const active = activeIdx >= 0 ? tracks[activeIdx] : null;
+              setState(prev => ({ ...prev, audioTracks: tracks, activeAudio: active ? active.key : null }));
             } catch (err) {
               console.error('[useShakaPlayer] syncAudio error', err);
             }
@@ -691,23 +781,130 @@ export function useShakaPlayer(
     }
   }, [state.textTracks]);
 
-  const selectAudio = useCallback((sel: string | null) => {
+  const selectAudio = useCallback((sel: string) => {
     try {
-      if (!sel) { setState(prev => ({ ...prev, activeAudio: null })); return; }
       const p = shakaRef.current;
       if (!p) { console.warn('[useShakaPlayer] no player for audio'); return; }
       const audioList = p.getAudioTracks();
       const idx = parseInt(sel.split('|')[2], 10);
       const track = Number.isFinite(idx) ? audioList[idx] : null;
       console.info('[useShakaPlayer] audio select', { sel, idx, available: audioList.map(a => a.language + '/' + (a.channelsCount || 0)) });
-      if (track) {
-        p.selectAudioTrack(track);
-        setState(prev => ({ ...prev, activeAudio: sel }));
-      }
+      if (!track) return;
+      p.selectAudioTrack(track);
+      // Persist the layout choice, not the index — indices shift between manifests.
+      try { localStorage.setItem(AUDIO_PREF_KEY, sel.split('|').slice(0, 2).join('|')); } catch { /* noop */ }
+      setState(prev => ({ ...prev, activeAudio: sel }));
     } catch (e) {
       console.error('[useShakaPlayer] selectAudio error', e);
     }
   }, []);
+
+  /**
+   * One synchronous read of everything the diagnostics panel shows. Reads the
+   * engine + media element directly, so polling it costs no React renders.
+   */
+  const getDiagnostics = useCallback((): PlayerDiagnostics => {
+    const v = videoRef.current;
+    const p = shakaRef.current;
+    const ui = tracksRef.current;
+
+    const d: PlayerDiagnostics = {
+      resolution: { width: 0, height: 0 },
+      activeHeight: 0,
+      pinnedHeight: manualHeightRef.current,
+      videoCodec: '',
+      audioCodec: '',
+      frameRate: 0,
+      bandwidth: 0,
+      estimatedBandwidth: 0,
+      bufferHealth: 0,
+      bufferedRanges: [],
+      droppedFrames: 0,
+      totalFrames: 0,
+      decodedFrames: 0,
+      audioLabel: '',
+      audioLang: '',
+      audioChannels: 0,
+      subtitleLabel: null,
+      colorGamut: null,
+      hdr: null,
+      duration: 0,
+      currentTime: 0,
+      readyState: 0,
+      rate: 1,
+      volume: 1,
+      muted: false,
+    };
+
+    if (v) {
+      d.currentTime = v.currentTime || 0;
+      d.duration = isFinite(v.duration) ? v.duration : 0;
+      d.resolution = { width: v.videoWidth || 0, height: v.videoHeight || 0 };
+      d.rate = v.playbackRate || 1;
+      d.volume = v.volume;
+      d.muted = v.muted;
+      d.readyState = v.readyState;
+      try {
+        const q = v.getVideoPlaybackQuality?.();
+        if (q) { d.droppedFrames = q.droppedVideoFrames; d.totalFrames = q.totalVideoFrames; }
+      } catch { /* noop */ }
+      try {
+        const b = v.buffered;
+        for (let i = 0; i < b.length; i++) {
+          d.bufferedRanges.push({ start: b.start(i), end: b.end(i) });
+          if (b.start(i) <= v.currentTime + 0.5 && b.end(i) >= v.currentTime) {
+            d.bufferHealth = Math.max(d.bufferHealth, b.end(i) - v.currentTime);
+          }
+        }
+      } catch { /* noop */ }
+    }
+
+    if (p) {
+      try {
+        const active = p.getVariantTracks().find(t => t.active);
+        if (active) {
+          d.activeHeight = active.height || 0;
+          d.videoCodec = active.videoCodec || '';
+          d.audioCodec = active.audioCodec || '';
+          d.frameRate = active.frameRate || 0;
+          d.bandwidth = active.bandwidth || 0;
+          d.colorGamut = active.colorGamut || null;
+          d.hdr = active.hdr || null;
+        }
+      } catch { /* noop */ }
+      try {
+        // Shaka's stats struct is loosely typed across versions — read defensively.
+        const stats = p.getStats() as unknown as Record<string, number | undefined>;
+        d.estimatedBandwidth = Number(stats.estimatedBandwidth) || 0;
+        if (!d.bandwidth) d.bandwidth = Number(stats.streamBandwidth) || 0;
+        if (!d.decodedFrames) d.decodedFrames = Number(stats.decodedFrames) || 0;
+        if (!d.droppedFrames) d.droppedFrames = Number(stats.droppedFrames) || 0;
+      } catch { /* noop */ }
+      try {
+        const a = p.getAudioTracks().find(t => t.active);
+        if (a) {
+          d.audioLang = a.language || 'zxx';
+          d.audioChannels = a.channelsCount || 0;
+          if (!d.audioCodec) d.audioCodec = a.codecs || '';
+        }
+      } catch { /* noop */ }
+    }
+
+    const activeAudio = ui.audioTracks.find(t => t.key === ui.activeAudio) || ui.audioTracks[0];
+    if (activeAudio) {
+      d.audioLabel = activeAudio.label;
+      if (!d.audioLang) d.audioLang = activeAudio.lang;
+      if (!d.audioChannels) d.audioChannels = activeAudio.kind === '5' ? 6 : 2;
+    }
+
+    const activeSub = ui.textTracks.find(t => t.key === ui.activeText);
+    d.subtitleLabel = activeSub ? activeSub.label : null;
+
+    return d;
+    // `videoRef` is a stable ref object; it is listed so the hook's dependency
+    // contract is explicit (the read target never changes identity). The source
+    // itself is read from the engine, never from the URL, so it is not needed.
+  }, [videoRef]);
 
   const retryLoad = useCallback(() => {
     setState(prev => ({ ...prev, error: null }));
@@ -716,7 +913,7 @@ export function useShakaPlayer(
 
   const actions: UseShakaPlayerActions = {
     playPause, seek, skip, setVolume, toggleMute, setRate, toggleFullscreen, togglePip,
-    selectQuality, selectSubtitle, selectAudio, retry: retryLoad,
+    selectQuality, selectSubtitle, selectAudio, getDiagnostics, retry: retryLoad,
   };
 
   return [state, actions];

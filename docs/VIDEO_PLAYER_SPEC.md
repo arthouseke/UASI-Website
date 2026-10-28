@@ -81,6 +81,8 @@ handlers surface specific messages instead of silent failure.
   selectVariantTrack(variant, clearBuffer true), persists ah_quality, and when nothing at that
   height is decodable it shows an explanatory notice. Every click logs [Player] quality request
   with the per-codec MSE verdicts and method availability.
+- The quality chip reads `AUTO` or the pinned height; **2160 is presented as `4K`** in both the chip
+  and the list, with a Newsprint pill tag on the 2160p row. Every other rung is plain `<height>P`.
 
 ### 5.2 Audio
 
@@ -97,6 +99,13 @@ handlers surface specific messages instead of silent failure.
   selectAudioTrack; (3) selectAudioLanguage. Every click logs [Player] audio key with the Shaka
   audio-track list and method availability.
 - The audio chip is shown only when there are 2+ distinct entries.
+- **Default track: stereo.** The manifest's DEFAULT audio group is usually the 5.1 mix, which is
+  the wrong default for laptop and phone speakers. Once per load (`audioAppliedRef`) the hook picks
+  a persisted `ah_audio` preference (`lang|kind`) if one exists, otherwise the first stereo track,
+  and switches to it. There is no "Default" option in the chip — stereo is a real, selectable track
+  and it is already selected.
+- Selection: `selectAudio(key)` reads the index out of the key (`lang|kind|index`), calls
+  selectAudioTrack, and persists `lang|kind` (indices are not stable across manifests).
 
 ### 5.3 Subtitles
 
@@ -113,20 +122,61 @@ handlers surface specific messages instead of silent failure.
 
 - Pipeline: stage0 runs ffprobe with -show_chapters and stores {start_sec, end_sec, title} on
   films.metadata.chapters; films.ts maps them to {time: start_sec, label: title}.
-- Player: the watch page passes chapters; PlayerControls renders markers on the scrubber and
-  CH-prev / CH-next buttons (the transport shows those instead of the -/+10s buttons whenever
-  chapters exist).
+- Player: the watch page passes chapters; PlayerControls renders markers on the scrubber (positioned
+  at real timestamps, never decorative ticks) and CH-prev / CH-next buttons (the transport shows
+  those instead of the -/+10s buttons whenever chapters exist). The scrubber's hover bubble names
+  the chapter under the pointer alongside the timecode.
+- A chapters chip (list icon + count) opens the chapter list — **manually only, never on pause**.
+  The chip and the panel do not render at all when `chapters.length === 0`.
+- Chapters and the pause details overlay share one frame (`components/player/SidePanel.tsx`): flat
+  Void, hairline left edge, mono header + count, one close `×`, and the same `ah-side-panel`
+  enter/exit motion (`pause-panel-in` 0.28s / `pause-panel-out` 0.22s, held mounted for
+  `SIDE_PANEL_EXIT_MS = 220` so the exit can play). Both close from the `×`, from Escape, or from
+  their own trigger, and both swallow their own pointer events — `pointer-events` only affects
+  hit-testing, not propagation, so without that a click on a chapter row would also play/pause the
+  film behind it.
+- **Chapters is a real layout column.** It renders as a flex sibling of the video stage inside the
+  player shell, so opening it shrinks the video instead of covering it. Below the app's mobile
+  breakpoint (768px, `useCompact`) it switches to `overlay` and floats over the video instead. The
+  details overlay is always an overlay; only chapters reflows the video.
+- Opening chapters suppresses the details overlay for that pause and the pause effect early-returns
+  while it is open (via `rightPanelRef`), so closing the list does not summon the details overlay. It
+  persists during playback until dismissed; seeking from a row does not close it. The active chapter
+  carries a `NOW` tag and a Riso progress rail.
 
 ## 6. Controls and settings
 
-- Transport: play/pause, chapter or -/+10s, volume, back/forward, ticket-stub chips (audio, CC,
-  quality), settings drawer, fullscreen, PiP.
-- Settings drawer: playback speed, quality (Auto + rungs), subtitles, audio, PiP, stats overlay and
-  the pause-info toggle, with a check on the active option.
-- Preferences persist in localStorage: ah_volume, ah_rate, ah_quality, ah_pause_info.
-- Keyboard: space/k, arrows, m, f, p, i (guarded against typing in inputs).
-- PausePanel appears after a real pause (not transient interruptions) and can be dismissed; it
-  carries the film meta and the primary action.
+- Transport (three zones): timecode + volume on the left; chapter nav flanking a larger play button
+  in the centre; ticket-stub chips (audio, CC, quality), chapters, settings and fullscreen on the
+  right. The scrubber sits above the transport inside the island.
+- The island is **permanent inline**: chrome only auto-hides in fullscreen, and only while playing
+  and not buffering (2.6s). Leaving fullscreen always restores it. The cursor is hidden only when
+  fullscreen + chrome hidden + playing.
+- The watch page renders the player full-bleed with **no top banner** (no Back/title/Details strip
+  over the video). The film's dossier stays reachable from the details overlay's "Film Details" link,
+  and browser back still leaves the page. The player shell — the flex row holding the stage plus the
+  panels — is the fullscreen target, so the chapter column is part of fullscreen too.
+- Surface click toggles play/pause after a 200ms deferral, so the first half of a double-click never
+  toggles playback; double-click toggles fullscreen.
+- Settings menu (click/keyboard only — it never opens on hover): Speed (submenu), Picture-in-Picture,
+  Details overlay, Video stats. `role="menu"` with arrows/Home/End, Escape closes and returns focus to
+  the trigger, Tab closes without stealing focus, and only one popover is open at a time. The chip
+  popovers share the same keyboard contract (`useMenuKeys`); listboxes open on the active option,
+  menus on the first item.
+- Every icon/chip control carries `.ah-ctl` (globals.css) so hover, `:focus-visible` and `[disabled]`
+  colours actually apply — an inline `color` used to beat the stylesheet silently. Disabled controls
+  are Smoke at 55% (WCAG 1.4.3 exempts inactive components).
+- Preferences persist in localStorage: ah_volume, ah_rate, ah_quality, ah_audio, ah_pause_info.
+- Keyboard: space/k play-pause, j/l ±10s, ←/→ ±5s, ↑/↓ volume, m mute, n stats, f fullscreen, 0-9
+  seek to a tenth. Focused buttons own Space/Enter and open menus own their arrow keys, so a focused
+  control never double-fires.
+- Scrubber: `role="slider"` with aria-valuetext, ←/→ ±5s, PageUp/PageDown ±30s, Home/End. Volume is
+  a keyboard-operable slider too; the speaker button always toggles mute.
+- PausePanel appears after a real pause (~2s, not transient interruptions), on the same `SidePanel`
+  frame as the chapter list (close `×`, Escape, same in/out motion), and stays an overlay so it never
+  resizes the video. It carries the film meta and the "Film Details" link.
+- The buffering spinner waits ~400ms (`DelayedSpinner` mounts only while buffering) so a micro-stall
+  never flashes.
 
 ## 7. Playback observation (Studio measurement)
 
@@ -138,6 +188,18 @@ percent; the client never computes percentages.
 
 ## 8. Diagnostics
 
+- **Video stats** (Settings → Video stats, or `n`): a top-left click-through overlay that re-samples
+  `getDiagnostics()` at 2 Hz while open. Reads the engine and media element directly, so the panel
+  costs no React renders anywhere else and the hook stays out of state. Sections:
+  Playback (resolution, playing rung, quality mode, dropped/total frames, decoded frames, rate,
+  volume), Stream (video codec, colour space — primaries + transfer function of the playing variant
+  in plain names, audio codec, frame rate, bitrate, ABR connection estimate, buffer health, buffered
+  ranges, duration, position) and Tracks (audio label, language, channel layout, subtitles).
+- The panel reports playback facts only — **no URLs, hostnames, query strings, tokens or ids** — so
+  it can never leak distribution credentials or storage paths. Colour space reads `colorGamut` /
+  `hdr` from the active variant (`srgb` → Rec.709, `rec2020` → Rec.2020, `p3` → Display P3;
+  `PQ` → HDR10, `HLG` → HLG, `SDR` → SDR) and shows `—` when the manifest declares no colour flags,
+  which is the current state for every ladder the packager writes.
 - [VideoPlayer] ladder ready (console.info, visible by default): per variant {height, codec,
   audioGroup, lang, channels} plus the text-track list. One paste tells whether the ladder exposes
   4K VP9 or HEVC, the audio tracks and groups, and the subtitle track.
