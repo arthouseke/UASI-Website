@@ -31,6 +31,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup') ||
     pathname.startsWith('/film') ||
+    pathname.startsWith('/people') ||
     pathname.startsWith('/search')
   ) {
     const onAuthPage =

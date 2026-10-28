@@ -72,6 +72,9 @@ export async function runStage5(supabase, r2, job, workDir) {
     const runtimeSeconds = Number(sourceAsset?.runtime_seconds);
     if (Number.isFinite(runtimeSeconds) && runtimeSeconds > 0) {
       update.runtime = Math.max(1, Math.round(runtimeSeconds / 60));
+      // Exact seconds too: films.runtime is whole minutes, so a 2m21s short
+      // would otherwise read "2m" on the film page.
+      metadata.runtime_seconds = Number(runtimeSeconds.toFixed(2));
     }
 
     const { error } = await supabase.from('films').update(update).eq('id', filmId);

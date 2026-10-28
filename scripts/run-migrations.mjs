@@ -52,6 +52,7 @@ const SQL = [
   '00046_stage4_charge.sql',
   '00047_people_profiles.sql',
   '00048_distribution_country_mode.sql',
+  '00049_asset_rls_hardening.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');

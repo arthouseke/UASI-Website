@@ -7,8 +7,11 @@ import { useBreakpoint } from '@/lib/data';
 import { getAllFilms, getCollections, getEditorialSections } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
 import type { AppCollection, EditorialSection } from '@/lib/films';
+import type { CollectionRef, ScoredFilm, WatchedFilm } from '@/lib/taste';
+import { recommendFromTaste } from '@/lib/taste';
 import { createClient } from '@/lib/supabase/client';
 import SectionHeader from '@/components/ui/SectionHeader';
+import PosterCard from '@/components/film/PosterCard';
 import { palette as p, token as t, alpha, font } from '@/lib/tokens';
 
 function fmtRemaining(minutes: number): string {
@@ -79,7 +82,6 @@ export default function DashboardPage() {
   );
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [sections, setSections] = useState<EditorialSection[]>([]);
 
   useEffect(() => {
@@ -112,7 +114,10 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetch('/api/watch-history').then(r => r.json()).then(d => setHistory(d.history || [])).catch(() => {});
+    // 30 entries: 10 is plenty for the Continue Watching rail, but the taste
+    // row reads the same history to work out what the member actually returns
+    // to. One request, one source of truth.
+    fetch('/api/watch-history?limit=30').then(r => r.json()).then(d => setHistory(d.history || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -157,6 +162,24 @@ export default function DashboardPage() {
       .map(h => ({ film: sourceItems.find(f => f.id === h.film_id), progress: h.progress }))
       .filter((x): x is { film: SourceItem; progress: number } => !!x.film);
   }, [history, sourceItems]);
+
+  // "Based on your taste" — the same editorial engine the film page uses, fed
+  // by what this member actually watched. No engagement metrics, no popularity,
+  // no per-film boost: shared credits, curated collections and genres only.
+  const tasteRow = useMemo<ScoredFilm[]>(() => {
+    if (films.length === 0 || history.length === 0) return [];
+    const byId = new Map(films.map(f => [f.id, f]));
+    const watched: WatchedFilm[] = history
+      .map(h => ({ film: byId.get(h.film_id) as Film, progress: h.progress }))
+      .filter((x): x is WatchedFilm => !!x.film);
+    if (watched.length === 0) return [];
+    const refs: CollectionRef[] = dbCollections.map(c => ({
+      name: c.name,
+      slug: c.slug,
+      filmIds: c.films.map(f => f.id),
+    }));
+    return recommendFromTaste(watched, films, refs, { limit: 12 });
+  }, [films, history, dbCollections]);
 
   const heroSlides = useMemo(() => {
     if (continueFilms.length === 0) return HERO_SLIDES;
@@ -295,20 +318,41 @@ export default function DashboardPage() {
         <section style={{ padding: isMobile ? '48px 24px' : isTablet ? '60px 44px' : '72px 64px' }}>
           <SectionHeader label="Continue Watching" />
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
-            {continueFilms.map(({ film, progress }) => (
-              <div key={film.id} role="link" tabIndex={0} onClick={() => watch(film.id)} onKeyDown={(e) => e.key === 'Enter' && watch(film.id)} style={{ flexShrink: 0, width: isMobile ? 140 : 160, cursor: 'pointer' }}
-                onMouseEnter={() => setHoveredIdx(film.id)} onMouseLeave={() => setHoveredIdx(null)}>
-                <div style={{ position: 'relative', width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: hoveredIdx === film.id ? `1.5px solid ${alpha(t.apparatus, 0.6)}` : `1px solid ${alpha(t.text, 0.06)}`, transition: 'border 0.2s' }}>
-                  <img src={film.url} alt={film.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: alpha(p.newsprint, 0.12) }}>
-                    <div style={{ height: '100%', background: t.apparatus, width: `${Math.min(progress, 100)}%` }} />
-                  </div>
-                </div>
-                <div style={{ marginTop: 8 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: t.muted, fontFamily: font.body, lineHeight: 1.3 }}>{film.title}</div>
-                  <div style={{ fontFamily: font.mono, fontSize: 9, letterSpacing: '0.08em', color: t.apparatus, marginTop: 3 }}>{film.runtime ? `${fmtRemaining(film.runtime * (1 - progress / 100))} left` : `${Math.round(progress)}%`}</div>
-                </div>
-              </div>
+            {continueFilms.slice(0, 10).map(({ film, progress }) => (
+              <PosterCard
+                key={film.id}
+                film={{ id: film.id, title: film.title, year: film.year, portrait: film.url }}
+                href={`/watch/${film.id}`}
+                width={isMobile ? 140 : 160}
+                progress={progress}
+                caption={
+                  film.runtime
+                    ? `${fmtRemaining(film.runtime * (1 - progress / 100))} left`
+                    : `${Math.round(progress)}%`
+                }
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Based on your taste — the same editorial engine as the film page's
+          Suggested rail, seeded by what this member actually finished. */}
+      {tasteRow.length > 0 && (
+        <section style={{ padding: isMobile ? '0 24px 56px' : isTablet ? '0 44px 64px' : '0 64px 68px' }}>
+          <SectionHeader
+            label="Based on Your Taste"
+            hint="Shared directors, writers, collections and genres — never watch counts"
+          />
+          <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
+            {tasteRow.map(({ film, reason }) => (
+              <PosterCard
+                key={film.id}
+                film={film}
+                href={`/film/${film.id}`}
+                width={isMobile ? 140 : 160}
+                reason={reason}
+              />
             ))}
           </div>
         </section>
@@ -342,7 +386,10 @@ export default function DashboardPage() {
                     <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: 13, lineHeight: 1.7, color: alpha(t.text, 0.55), margin: '0 0 22px', maxWidth: 520 }}>{s.person?.bio || s.meta.bio}</p>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: featuredFilms.length ? 28 : 0 }}>
-                    <button onClick={() => router.push(`/search?q=${encodeURIComponent(s.person?.name || s.meta.name || s.title)}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.4)}`, padding: '10px 22px', fontFamily: font.body, fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
+                    <button onClick={() => {
+                      const target = s.person?.id || (Number(s.meta.person_id) > 0 ? Number(s.meta.person_id) : null);
+                      router.push(target ? `/people/${target}` : `/search?q=${encodeURIComponent(s.person?.name || s.meta.name || s.title)}`);
+                    }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.muted, 0.4)}`, padding: '10px 22px', fontFamily: font.body, fontWeight: 600, fontSize: 10, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase', cursor: 'pointer', transition: 'all 0.2s' }}
                       onMouseEnter={e => { e.currentTarget.style.borderColor = t.apparatus; e.currentTarget.style.color = t.text; }}
                       onMouseLeave={e => { e.currentTarget.style.borderColor = alpha(t.muted, 0.4); e.currentTarget.style.color = t.muted; }}>
                       View full profile <ArrowRight size={11} />

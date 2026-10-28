@@ -2,14 +2,23 @@ import type { ExtraItem } from './media';
 
 export interface FilmCrewMember {
   person: string;
+  /** Display label, e.g. 'Director', 'Original Writer', 'Composer'. */
   role: string;
+  /** Canonical role key as stored (e.g. 'Screenwriter', 'Director'). */
+  roleKey?: string;
+  /** Department the role belongs to — the Cast & Crew grouping key. */
+  department?: string;
   photoUrl?: string;
+  /** people.id, when the credit is linked to the People library. */
+  personId?: number;
 }
 
 export interface FilmCastMember {
   person: string;
   character?: string;
   photoUrl?: string;
+  /** people.id, when the credit is linked to the People library. */
+  personId?: number;
 }
 
 export interface Film {
@@ -32,6 +41,8 @@ export interface Film {
   curatorNote?: string;
   type?: 'Film' | 'Short' | 'Series' | 'Documentary';
   runtime?: number;
+  /** Exact runtime in seconds (written at promotion) — used for shorts. */
+  runtimeSeconds?: number;
   studio?: string;
   movement?: string;
   festivals?: string[];

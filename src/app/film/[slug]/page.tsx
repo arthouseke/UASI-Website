@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFilmMetaById } from '@/lib/films-server';
+import { getDeliverySpecs } from '@/lib/delivery';
 import { toAbsolute } from '@/lib/site';
 import FilmDetailClient from './client-page';
 
@@ -58,6 +59,11 @@ export default async function FilmDetailPage({ params }: PageProps) {
   const film = await getFilmMetaById(parseInt(slug, 10));
   if (!film) notFound();
 
+  // Real delivery facts (resolution ladder, audio layouts, subs, HDR) come from
+  // the film's own master playlist. `films.resolution` / `films.audio` are
+  // catalogue metadata the transcoder never writes, so they are only a fallback.
+  const delivery = await getDeliverySpecs(film.videoUrl);
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Movie',
@@ -76,7 +82,7 @@ export default async function FilmDetailPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
-      <FilmDetailClient />
+      <FilmDetailClient delivery={delivery} />
     </>
   );
 }

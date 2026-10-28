@@ -5,10 +5,13 @@ import { alpha, font, token } from "@/lib/tokens";
  * surfaces as the consistent editorial section opener: a Riso rule, the
  * uppercase label in the accent voice, and a Smoke hairline that fades out.
  * Keeping it in one place so the two surfaces can't drift.
+ *
+ * `hint` is an optional plain-language note (mono, secondary) for rows that owe
+ * the member an explanation — e.g. how a recommendation row was chosen.
  */
-export default function SectionHeader({ label }: { label: string }) {
+export default function SectionHeader({ label, hint }: { label: string; hint?: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 28 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 28, flexWrap: "wrap" }}>
       <div style={{ width: 4, height: 28, background: token.accent, flexShrink: 0 }} />
       <span
         style={{
@@ -22,8 +25,13 @@ export default function SectionHeader({ label }: { label: string }) {
       >
         {label}
       </span>
+      {hint && (
+        <span style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.02em", color: token.muted }}>
+          {hint}
+        </span>
+      )}
       <div
-        style={{ flex: 1, height: 1, background: `linear-gradient(to right, ${alpha("#9BA0AC", 0.3)}, transparent)` }}
+        style={{ flex: 1, minWidth: 40, height: 1, background: `linear-gradient(to right, ${alpha("#9BA0AC", 0.3)}, transparent)` }}
       />
     </div>
   );

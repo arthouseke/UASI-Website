@@ -3,7 +3,7 @@ import { ALL_FILMS as FALLBACK } from '@/lib/allFilms';
 import type { Film, FilmCrewMember, FilmCastMember } from '@/lib/allFilms';
 import type { ExtraItem } from '@/lib/media';
 import type { Database } from '@/lib/supabase/types';
-import { crewRoleLabel, crewRoleOrder } from '@/lib/crewRoles';
+import { crewRoleDepartment, crewRoleLabel, crewRoleOrder } from '@/lib/crewRoles';
 import { buildPersonCredits, spotlightRole, type CreditFilm, type RawActingCredit, type RawCrewCredit } from '@/lib/peopleCredits';
 
 type FilmRow = Database['public']['Tables']['films']['Row'];
@@ -28,12 +28,25 @@ function ensureArray<T>(val: T | T[]): T[] {
 
 function mapRowToFilm(row: FilmWithJoins): Film {
   const crew = (row.film_crew || [])
-    .map(c => ({ person: c.people?.name || 'Unknown', role: crewRoleLabel(c.role), photoUrl: c.people?.photo_url || undefined, _sortOrder: crewRoleOrder(c.role) }))
+    .map(c => ({
+      person: c.people?.name || 'Unknown',
+      role: crewRoleLabel(c.role),
+      roleKey: c.role,
+      department: crewRoleDepartment(c.role),
+      photoUrl: c.people?.photo_url || undefined,
+      personId: c.people ? c.person_id : undefined,
+      _sortOrder: crewRoleOrder(c.role),
+    }))
     .sort((a, b) => a._sortOrder - b._sortOrder)
     .map(({ _sortOrder, ...rest }) => rest as FilmCrewMember);
   const cast = (row.film_cast || [])
     .sort((a, b) => a.billing_order - b.billing_order || a.person_id - b.person_id)
-    .map(c => ({ person: c.people?.name || 'Unknown', character: c.character_name || undefined, photoUrl: c.people?.photo_url || undefined } as FilmCastMember));
+    .map(c => ({
+      person: c.people?.name || 'Unknown',
+      character: c.character_name || undefined,
+      photoUrl: c.people?.photo_url || undefined,
+      personId: c.people ? c.person_id : undefined,
+    } as FilmCastMember));
   const director = crew.filter(c => c.role === 'Director').map(c => c.person).join(', ');
   const screenwriters = crew.filter(c => c.role === 'Screenwriter').map(c => c.person).join(', ');
   const fallbackFrames = row.hero_url ? [row.hero_url] : [];
@@ -60,6 +73,7 @@ function mapRowToFilm(row: FilmWithJoins): Film {
     curatorNote: row.curator_note || undefined,
     type: (row.film_type as Film['type']) || undefined,
     runtime: row.runtime || undefined,
+    runtimeSeconds: Number((row as any).metadata?.runtime_seconds) || undefined,
     studio: row.studio || undefined,
     movement: row.movement || undefined,
     festivals: row.festivals || [],

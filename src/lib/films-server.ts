@@ -11,6 +11,8 @@ export interface FilmMeta {
   year: string;
   publishedAt: string | null;
   updatedAt: string | null;
+  /** Delivery manifest (HLS) — read server-side for real per-film specs. */
+  videoUrl: string | null;
 }
 
 interface CrewJoin {
@@ -28,11 +30,12 @@ interface FilmMetaRow {
   year: string;
   published_at: string | null;
   updated_at: string | null;
+  video_url: string | null;
   film_crew?: CrewJoin[] | null;
 }
 
 const META_SELECT =
-  'id,title,synopsis,hero_url,poster_url,genres,year,published_at,updated_at,film_crew(role,people(name))';
+  'id,title,synopsis,hero_url,poster_url,genres,year,published_at,updated_at,video_url,film_crew(role,people(name))';
 
 function toFilmMeta(row: FilmMetaRow): FilmMeta {
   const director = (row.film_crew || [])
@@ -51,6 +54,7 @@ function toFilmMeta(row: FilmMetaRow): FilmMeta {
     year: row.year,
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
+    videoUrl: row.video_url,
   };
 }
 
