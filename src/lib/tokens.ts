@@ -156,8 +156,8 @@ export const player = {
   icon: "rgba(237,230,214,0.65)",
   /** Icon color on hover / active. */
   iconActive: palette.newsprint,
-  /** Timestamp mono text. */
-  time: "rgba(237,230,214,0.5)",
+  /** Timestamp mono text (primary read-out). */
+  time: palette.newsprint,
   /** Menu dropdown background. */
   menuBg: "rgba(5,5,5,0.96)",
   /** Menu border. */
@@ -166,6 +166,14 @@ export const player = {
   menuActive: palette.newsprint,
   /** Menu inactive item. */
   menuInactive: palette.smoke,
+  /** Menu row fill on hover / keyboard focus. */
+  menuRow: "rgba(237,230,214,0.07)",
+  /** Menu hairline divider (stronger than the panel border). */
+  menuRule: "rgba(237,230,214,0.12)",
+  /** Right-hand panel fill (details / chapters) — flat Void, no scrim. */
+  panelBg: palette.void,
+  /** Right-hand panel hairline edge. */
+  panelEdge: "rgba(237,230,214,0.16)",
   /** Center play icon (clean white, no circle). */
   centerPlay: palette.newsprint,
 } as const;
