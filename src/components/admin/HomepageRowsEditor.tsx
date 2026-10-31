@@ -101,8 +101,19 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
     if (!pendingDelete) return;
     if (pendingDelete.id) {
       const supabase = await supabasePromise;
-      const { error } = await (supabase.from('editorial_sections') as any).delete().eq('id', pendingDelete.id);
+      // `.select('id')` so a 0-row delete cannot masquerade as success: Supabase
+      // answers 204 with no error when RLS filters the row out, which is how a
+      // row can vanish from this list and still be there on the next load.
+      const { data, error } = await (supabase.from('editorial_sections') as any)
+        .delete()
+        .eq('id', pendingDelete.id)
+        .select('id');
       if (error) { setErrorMsg(error.message); setPendingDelete(null); return; }
+      if (!Array.isArray(data) || data.length === 0) {
+        setErrorMsg('That row could not be removed — the database refused the delete.');
+        setPendingDelete(null);
+        return;
+      }
       clearCache();
     }
     setSections(prev => prev.filter(s => s.key !== pendingDelete.key).map((s, i) => ({ ...s, sort_order: i + 1 })));

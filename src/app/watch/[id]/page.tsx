@@ -8,6 +8,7 @@ import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
 import { uuid } from '@/lib/utils';
 import { token } from '@/lib/tokens';
+import { resolveResume } from '@/lib/resume';
 
 const TEXT = token.text;
 
@@ -17,34 +18,6 @@ function fmtRuntime(min: number | undefined): string | undefined {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
-/** The shape `/api/watch-history?film_id=` returns for one film. */
-interface ResumeEntry {
-  progress?: number;
-  position_seconds?: number;
-}
-
-const RESUME_MIN_SECONDS = 5;
-const RESUME_FINISHED_PERCENT = 95;
-const RESUME_TAIL_SECONDS = 10;
-
-/**
- * Where playback should start.
- *
- * A film you finished starts over — resuming a member into the closing credits
- * is not a courtesy. Anything under five seconds is noise from a stray
- * timeupdate, and the last ten seconds are trimmed so a stored position at the
- * very end cannot fire `ended` the instant playback begins.
- */
-function resumeStart(entry: ResumeEntry | null, runtimeMinutes: number | undefined): number {
-  const position = Math.round(Number(entry?.position_seconds) || 0);
-  const progress = Number(entry?.progress) || 0;
-  if (!entry || position < RESUME_MIN_SECONDS) return 0;
-  if (progress >= RESUME_FINISHED_PERCENT) return 0;
-  const total = (runtimeMinutes || 0) * 60;
-  if (total > 0) return Math.min(position, Math.max(0, total - RESUME_TAIL_SECONDS));
-  return position;
 }
 
 export default function WatchPage() {
@@ -94,7 +67,7 @@ export default function WatchPage() {
 
     Promise.all([getFilmBySlug(id), resumeReq]).then(([f, entry]) => {
       setFilm(f);
-      setStartAt(resumeStart(entry, f?.runtime));
+      setStartAt(resolveResume(entry, f?.runtime).startAt);
       setLoading(false);
     });
   }, [id]);

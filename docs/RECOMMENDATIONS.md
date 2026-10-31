@@ -20,8 +20,12 @@ The reason is the engine's audit trail: it is what the tests assert and what a
 human reads when checking why a film scored, and it is available to any future
 surface. It is **not rendered as a caption** — the rails show posters, titles and
 years only, because a one-line explanation under every card turned an editorial
-row into a debug readout. The auditable claim is made once, by the section's own
-explainer, not repeated per card.
+row into a debug readout. On the film page the auditable claim is still made
+once, by the Suggested rail's own explainer; it is not repeated per card. The
+dashboard's taste row goes further and carries no standing hint either — the
+former "Shared directors, writers, collections and genres — never watch counts"
+line was removed as over-explanation. What the engine excludes is a guarantee
+(§ 2), not caption copy.
 
 ## 2. What this is not
 

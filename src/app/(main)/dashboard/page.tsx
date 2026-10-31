@@ -12,17 +12,8 @@ import { recommendFromTaste } from '@/lib/taste';
 import { createClient } from '@/lib/supabase/client';
 import SectionHeader from '@/components/ui/SectionHeader';
 import PosterCard from '@/components/film/PosterCard';
+import { remainingLabel } from '@/lib/resume';
 import { palette as p, token as t, alpha, font } from '@/lib/tokens';
-
-function fmtRemaining(minutes: number): string {
-  const m = Math.max(0, Math.round(minutes));
-  if (m >= 60) {
-    const h = Math.floor(m / 60);
-    const rem = m % 60;
-    return rem ? `${h}h ${rem}m` : `${h}h`;
-  }
-  return `${m}m`;
-}
 
 function SealMark() {
   return (
@@ -35,7 +26,6 @@ function SealMark() {
   );
 }
 
-interface SourceItem { id: number; url: string; title: string; year: string; genre: string; tagline: string; runtime?: number; }
 interface HistoryItem { film_id: number; progress: number; watched_at: string }
 interface HeroConfigRow {
   active?: boolean;
@@ -65,6 +55,7 @@ interface HeroSlide {
   isContinue?: boolean;
   progress?: number;
   runtime?: number;
+  synopsis?: string;
 }
 
 export default function DashboardPage() {
@@ -127,10 +118,6 @@ export default function DashboardPage() {
     return () => mq.removeEventListener('change', h);
   }, []);
 
-  const sourceItems = useMemo((): SourceItem[] =>
-    films.map(f => ({ id: f.id, url: f.portrait, title: f.title, year: f.year, genre: f.genres[0] || '', tagline: f.tagline || '', runtime: f.runtime })),
-  [films]);
-
   const HERO_SLIDES = useMemo<HeroSlide[]>(() => {
     if (!configSlides || configSlides.length === 0) return [];
     return configSlides
@@ -157,11 +144,13 @@ export default function DashboardPage() {
   }, [configSlides, films]);
 
   const continueFilms = useMemo(() => {
+    // Full Film objects, not a trimmed poster shape: the hero needs the
+    // landscape still and the synopsis, and the row needs the portrait.
     return history
       .filter(h => h.progress > 0 && h.progress < 100)
-      .map(h => ({ film: sourceItems.find(f => f.id === h.film_id), progress: h.progress }))
-      .filter((x): x is { film: SourceItem; progress: number } => !!x.film);
-  }, [history, sourceItems]);
+      .map(h => ({ film: films.find(f => f.id === h.film_id), progress: h.progress }))
+      .filter((x): x is { film: Film; progress: number } => !!x.film);
+  }, [history, films]);
 
   // "Based on your taste" — the same editorial engine the film page uses, fed
   // by what this member actually watched. No engagement metrics, no popularity,
@@ -188,10 +177,14 @@ export default function DashboardPage() {
       id: c.film.id,
       label: 'Continue Watching',
       title: c.film.title,
-      image: c.film.url,
+      // A hero is a landscape frame. The poster belongs in the rail below it, so
+      // the continue slide follows the same chain the curated slides use and only
+      // falls back to the portrait when the film has no still at all.
+      image: c.film.landscapePromo || c.film.landscapeArtwork || c.film.hero || c.film.portrait || '',
       year: c.film.year,
-      genre: c.film.genre,
+      genre: c.film.genres[0] || '',
       tagline: c.film.tagline || undefined,
+      synopsis: c.film.synopsis || undefined,
       note_mode: 'curator',
       tags: [],
       isContinue: true,
@@ -271,9 +264,33 @@ export default function DashboardPage() {
               <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{active.genre}</span>
             </div>
             {active.isContinue ? (
-              <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: t.apparatus, marginBottom: 16 }}>
-                {active.runtime ? `${fmtRemaining(active.runtime * (1 - (active.progress || 0) / 100))} left` : `CONTINUE FROM ${Math.round(active.progress || 0)}%`}
-              </div>
+              <>
+                {/* The remaining time is data, so it is mono — but Newsprint, not
+                    Blue: Protest Blue at 12px on Void is 3.8:1 and fails § 8. The
+                    apparatus mark on this slide is the progress rail at the foot. */}
+                <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: alpha(t.text, 0.85), marginBottom: 10 }}>
+                  {remainingLabel(active.runtime, active.progress) ?? `CONTINUE FROM ${Math.round(active.progress || 0)}%`}
+                </div>
+                {active.synopsis && (
+                  <p
+                    style={{
+                      fontFamily: font.body,
+                      fontWeight: 300,
+                      fontSize: isMobile ? 13 : 15,
+                      lineHeight: 1.6,
+                      color: alpha(t.text, 0.6),
+                      margin: '0 0 18px',
+                      maxWidth: 480,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {active.synopsis}
+                  </p>
+                )}
+              </>
             ) : active.note_mode === 'tagline' ? (
               active.tagline && (
                 <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: alpha(t.text, 0.6), margin: '0 0 16px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.tagline}&rdquo;</p>
@@ -321,14 +338,12 @@ export default function DashboardPage() {
             {continueFilms.slice(0, 10).map(({ film, progress }) => (
               <PosterCard
                 key={film.id}
-                film={{ id: film.id, title: film.title, year: film.year, portrait: film.url }}
+                film={{ id: film.id, title: film.title, year: film.year, portrait: film.portrait }}
                 href={`/watch/${film.id}`}
                 width={isMobile ? 140 : 160}
                 progress={progress}
                 caption={
-                  film.runtime
-                    ? `${fmtRemaining(film.runtime * (1 - progress / 100))} left`
-                    : `${Math.round(progress)}%`
+                  remainingLabel(film.runtime, progress) ?? `${Math.round(progress)}%`
                 }
               />
             ))}
@@ -340,10 +355,7 @@ export default function DashboardPage() {
           Suggested rail, seeded by what this member actually finished. */}
       {tasteRow.length > 0 && (
         <section style={{ padding: isMobile ? '0 24px 56px' : isTablet ? '0 44px 64px' : '0 64px 68px' }}>
-          <SectionHeader
-            label="Based on Your Taste"
-            hint="Shared directors, writers, collections and genres — never watch counts"
-          />
+          <SectionHeader label="Based on Your Taste" />
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
             {tasteRow.map(({ film }) => (
               <PosterCard

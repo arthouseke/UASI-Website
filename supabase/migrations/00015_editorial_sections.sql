@@ -36,50 +36,16 @@ UPDATE films SET arthouse = FALSE
 WHERE arthouse = TRUE
   AND LOWER(title) NOT IN ('interstellar', 'aftersun', 'the lighthouse', 'parasite', 'la haine', 'city of god');
 
--- Seed homepage rails with the existing editorial picks, resolved by film title.
-INSERT INTO editorial_sections (key, title, section_type, meta, film_ids, sort_order) VALUES
-('next-watch', 'Continue the Story', 'row', '{}'::jsonb,
-  ARRAY(
-    SELECT id FROM films WHERE LOWER(title) IN
-    ('parasite', 'the lighthouse', 'aftersun', 'la haine', 'interstellar',
-     'there will be blood', 'pulp fiction', 'goodfellas', 'blade runner',
-     'the godfather', 'taxi driver', 'the shining')
-  ),
-  1),
-
-('because-you-connected', 'Because You Connected With Parasite...', 'themes',
-  jsonb_build_object('themes', jsonb_build_array(
-    jsonb_build_object(
-      'title', 'Class Satire',
-      'description', 'Dark humor, social commentary, and the politics of inequality',
-      'film_ids', ARRAY(SELECT id FROM films WHERE LOWER(title) IN ('snowpiercer', 'the godfather'))
-    ),
-    jsonb_build_object(
-      'title', 'Twisted Families',
-      'description', 'Dysfunctional dynamics, secrets, and domestic tension',
-      'film_ids', ARRAY(SELECT id FROM films WHERE LOWER(title) IN ('the departed', 'no country for old men'))
-    ),
-    jsonb_build_object(
-      'title', 'Dark Comedy',
-      'description', 'Crime, violence, and laughter in the same breath',
-      'film_ids', ARRAY(SELECT id FROM films WHERE LOWER(title) IN ('pulp fiction'))
-    )
-  )),
-  '{}'::integer[],
-  2),
-
-('director-spotlight', 'Director Spotlight', 'director',
-  jsonb_build_object(
-    'name', 'Christopher Nolan',
-    'bio', 'British-American filmmaker known for structurally complex, emotionally resonant cinema that balances commercial ambition with artistic integrity. His films have grossed over $5 billion worldwide, earning 11 Academy Awards.',
-    'portrait_url', '/assets/images/directors/Christopher Nolan.webp',
-    'stats', jsonb_build_array('11 Academy Awards', '12 Films', '25-Year Career')
-  ),
-  ARRAY(
-    SELECT id FROM films WHERE LOWER(title) IN
-    ('following', 'memento', 'insomnia', 'batman begins', 'the prestige',
-     'the dark knight', 'inception', 'the dark knight rises', 'interstellar',
-     'dunkirk', 'tenet', 'oppenheimer')
-  ),
-  3)
-ON CONFLICT (key) DO NOTHING;
+-- No content seeds here. See the note in 00044_editorial_placement.sql.
+--
+-- `scripts/run-migrations.mjs` re-applies every file on every run (there is no
+-- applied-ledger), so a seed INSERT is not a one-time event: a row deleted in
+-- the CMS comes straight back on the next migration run. That is exactly what
+-- happened to `next-watch` / `because-you-connected` (deleted by an admin, then
+-- resurrected by a later run, `created_at` a month after their first insert).
+-- Editorial rows are content, and the admin owns them, so nothing in this repo
+-- seeds `editorial_sections` — the same lesson as the 00008 articles seed.
+--
+-- A fresh database therefore starts with no rows here on purpose: the Home rails
+-- that matter (Continue Watching, Based on Your Taste) are code, and Discover
+-- renders its five rails from `DEFAULT_ROWS` when this table is empty.

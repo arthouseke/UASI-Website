@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { Film } from '@/lib/allFilms';
@@ -117,55 +117,91 @@ function SectionTitle({ title, count }: { title: string; count?: number }) {
 }
 
 /**
- * A person's portrait at list scale.
+ * One person, one card.
  *
- * The cast cards are 2:3 poster frames; a crew list of 20 names cannot carry
- * poster frames, so the same idea is compressed instead: a 30px tile in the
- * system radius, initials in the display face when the People library has no
- * portrait yet (which is the common case — an older film's camera operator
- * rarely has one). The roster is honest either way, and it reads at the same
- * rhythm as the cast row above it.
+ * Cast and crew render through the same component because they are the same
+ * thing — a face, a name, and the line that says what they did. Cast passes the
+ * character; crew passes the role. When the People library has no portrait the
+ * card falls back to the display-face initial rather than an empty frame, which
+ * is the ordinary case for an older film's crew.
  */
-function Portrait({ name, photoUrl }: { name: string; photoUrl?: string }) {
+function PersonCard({
+  name,
+  personId,
+  photoUrl,
+  sub,
+}: {
+  name: string;
+  personId?: number;
+  photoUrl?: string;
+  sub?: string;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      style={{
-        width: 30,
-        height: 30,
-        flexShrink: 0,
-        overflow: 'hidden',
-        borderRadius: radius.md,
-        background: alpha(token.text, 0.04),
-        border: `1px solid ${alpha(token.text, 0.1)}`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {photoUrl ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={photoUrl}
-          alt=""
-          loading="lazy"
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-        />
-      ) : (
-        <span
+    <div>
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          aspectRatio: '2 / 3',
+          overflow: 'hidden',
+          borderRadius: radius.md,
+          background: alpha(token.text, 0.04),
+          border: `1px solid ${alpha(token.text, 0.1)}`,
+        }}
+      >
+        {photoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={photoUrl}
+            alt=""
+            loading="lazy"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        ) : (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: font.display,
+              fontWeight: 700,
+              fontSize: 30,
+              color: alpha(token.muted, 0.8),
+            }}
+          >
+            {name.charAt(0)}
+          </div>
+        )}
+      </div>
+      <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.35 }}>
+        <PersonLink name={name} personId={personId} />
+      </div>
+      {sub && (
+        <div
           style={{
-            fontFamily: font.display,
-            fontWeight: 700,
-            fontSize: 12,
-            color: alpha(token.muted, 0.85),
+            marginTop: 2,
+            fontFamily: font.mono,
+            fontSize: 10,
+            color: token.muted,
+            overflowWrap: 'anywhere',
           }}
         >
-          {name.charAt(0)}
-        </span>
+          {sub}
+        </div>
       )}
-    </span>
+    </div>
   );
 }
+
+/** The card grid both rosters use, so cast and crew cannot drift apart. */
+const CARD_GRID: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))',
+  gap: 18,
+  marginTop: 14,
+};
 
 export default function CastCrew({ film }: { film: Film }) {
   const [showAllCast, setShowAllCast] = useState(false);
@@ -274,62 +310,15 @@ export default function CastCrew({ film }: { film: Film }) {
       {topBilled.length > 0 && (
         <section>
           <SectionTitle title="Cast" count={cast.length} />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))',
-              gap: 18,
-              marginTop: 14,
-            }}
-          >
+          <div style={CARD_GRID}>
             {topBilled.map((member) => (
-              <div key={`${member.person}-${member.character || ''}`}>
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    aspectRatio: '2 / 3',
-                    overflow: 'hidden',
-                    borderRadius: radius.md,
-                    background: alpha(token.text, 0.04),
-                    border: `1px solid ${alpha(token.text, 0.1)}`,
-                  }}
-                >
-                  {member.photoUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={member.photoUrl}
-                      alt=""
-                      loading="lazy"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontFamily: font.display,
-                        fontWeight: 700,
-                        fontSize: 30,
-                        color: alpha(token.muted, 0.8),
-                      }}
-                    >
-                      {member.person.charAt(0)}
-                    </div>
-                  )}
-                </div>
-                <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.35 }}>
-                  <PersonLink name={member.person} personId={member.personId} />
-                </div>
-                {member.character && (
-                  <div style={{ marginTop: 2, fontFamily: font.mono, fontSize: 10, color: token.muted }}>
-                    {member.character}
-                  </div>
-                )}
-              </div>
+              <PersonCard
+                key={`${member.person}-${member.character || ''}`}
+                name={member.person}
+                personId={member.personId}
+                photoUrl={member.photoUrl}
+                sub={member.character}
+              />
             ))}
           </div>
 
@@ -404,61 +393,38 @@ export default function CastCrew({ film }: { film: Film }) {
       {departments.length > 0 && (
         <section>
           <SectionTitle title="Crew" count={crewCreditCount} />
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: '28px 40px',
-              marginTop: 18,
-              alignItems: 'start',
-            }}
-          >
+          {/* One grid, not one grid per department: the faces stay the same size
+              as the cast above, and each department is a full-width header row
+              inside that grid, so a department of one still reads as a group
+              rather than a stranded heading. */}
+          <div style={CARD_GRID}>
             {departments.map(({ department, credits }) => (
-              <div key={department}>
+              <Fragment key={department}>
                 <div
                   style={{
+                    gridColumn: '1 / -1',
+                    marginTop: 14,
+                    paddingBottom: 6,
+                    borderBottom: `1px solid ${alpha(token.text, 0.12)}`,
                     fontFamily: font.mono,
                     fontSize: 10,
                     letterSpacing: '0.14em',
                     textTransform: 'uppercase',
                     color: token.muted,
-                    paddingBottom: 6,
-                    borderBottom: `1px solid ${alpha(token.text, 0.12)}`,
                   }}
                 >
                   {department}
                 </div>
                 {credits.map((credit, i) => (
-                  <div
+                  <PersonCard
                     key={`${department}-${credit.person}-${credit.role}-${i}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '9px 0',
-                      borderBottom: `1px solid ${alpha(token.text, 0.05)}`,
-                      fontSize: 12.5,
-                    }}
-                  >
-                    <Portrait name={credit.person} photoUrl={credit.photoUrl} />
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: 14,
-                        alignItems: 'baseline',
-                        flex: 1,
-                        minWidth: 0,
-                      }}
-                    >
-                      <PersonLink name={credit.person} personId={credit.personId} />
-                      <span style={{ fontFamily: font.mono, fontSize: 10, color: token.muted, textAlign: 'right' }}>
-                        {credit.role}
-                      </span>
-                    </div>
-                  </div>
+                    name={credit.person}
+                    personId={credit.personId}
+                    photoUrl={credit.photoUrl}
+                    sub={credit.role}
+                  />
                 ))}
-              </div>
+              </Fragment>
             ))}
           </div>
         </section>

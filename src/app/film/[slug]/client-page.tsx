@@ -19,6 +19,7 @@ import { useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { EXTRA_KINDS, legacyToExtras } from '@/lib/media';
 import MediaPlayerModal from '@/components/media/MediaPlayerModal';
+import { remainingLabel, resolveResume, type WatchProgressEntry } from '@/lib/resume';
 
 type Tab = 'suggested' | 'extras' | 'crew' | 'details';
 
@@ -51,6 +52,12 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
   const [recommendations, setRecommendations] = useState<ScoredFilm[]>([]);
   const [collectionNames, setCollectionNames] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  // Watch state for this film — decides whether the primary action offers to
+  // resume. Fetched in parallel with the film (the slug is the film id), so the
+  // button renders once with the right label instead of flipping under the
+  // member's cursor.
+  const [progressPercent, setProgressPercent] = useState<number | null>(null);
+  const [resumeStart, setResumeStart] = useState(0);
 
   const { isMobile } = useBreakpoint();
   const [added, setAdded] = useState(false);
@@ -66,13 +73,25 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
         setLoading(false);
         return;
       }
-      const found = await getFilmBySlug(slug);
+      // The slug is the film id, so both reads start together — no waterfall and
+      // no "Watch Now" flashing before "Resume".
+      const numericId = Number(slug);
+      const entryReq: Promise<WatchProgressEntry | null> = Number.isFinite(numericId) && numericId > 0
+        ? fetch(`/api/watch-history?film_id=${numericId}`)
+            .then((r) => r.json())
+            .then((d) => (d?.entry ?? null) as WatchProgressEntry | null)
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const [found, entry] = await Promise.all([getFilmBySlug(slug), entryReq]);
       if (cancelled) return;
       if (!found) {
         setLoading(false);
         return;
       }
       setFilm(found);
+      setProgressPercent(entry ? Number(entry.progress) || 0 : null);
+      setResumeStart(resolveResume(entry, found.runtime).startAt);
       // Hydrate the watchlist flag inside the same async load: reading
       // localStorage synchronously in an effect body is a cascading render.
       try {
@@ -221,6 +240,10 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
   const audio = audioSummary(delivery) || film.audio || '';
   const metaItems = [film.year, runtime, film.rating, quality, audio].filter(Boolean);
   const padX = isMobile ? 20 : 48;
+  // Same rule the watch page uses to decide where playback begins, so the label
+  // can never promise a resume that will not happen (or hide one that will).
+  const isResuming = resumeStart > 0;
+  const leftLabel = isResuming ? remainingLabel(film.runtime, progressPercent) : null;
 
   return (
     <div
@@ -403,8 +426,24 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
                 e.currentTarget.style.opacity = '1';
               }}
             >
-              <Play size={13} fill={control.onText} color={control.onText} aria-hidden="true" /> Watch Now
+              <Play size={13} fill={control.onText} color={control.onText} aria-hidden="true" />
+              {isResuming ? 'Resume' : 'Watch Now'}
             </button>
+            {leftLabel && (
+              <span
+                style={{
+                  fontFamily: font.mono,
+                  fontSize: 11,
+                  letterSpacing: '0.08em',
+                  color: alpha(token.text, 0.72),
+                  minHeight: 24,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                {leftLabel}
+              </span>
+            )}
 
             {film.trailerUrl && (
               <button

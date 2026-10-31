@@ -18,13 +18,23 @@ file. Nav items: Home (active), Discover, Search, The First Draft.
 
 ## Hero
 
-- **3 slides currently live**, each an individually curated pick (not
+- **3 curated slides live**, each an individually curated pick (not
   algorithmic): eyebrow label states why it's showing — "Featured Film,"
   "This Week's Selection," etc. — never unlabeled.
-- **A 4th slide — Continue Watching — is pending**, blocked on
-  watch-history tracking existing at all. Will lead the rotation once
-  built (continuity content goes first), matching the earlier decision
-  that Slide 1 should be personalized, editorial picks after.
+- **The Continue Watching slide leads the rotation when the viewer has one**,
+  built from `/api/watch-history` in progress (0 < progress < 100), most recent
+  first. Continuity content goes first; the curated picks follow. When nothing is
+  in progress the hero is the curated slides alone — no placeholder slide.
+  - Its image follows the same landscape chain the curated slides use:
+    `landscapePromo || landscapeArtwork || hero || portrait`. A hero is a
+    landscape frame; the poster belongs in the rail below it. (Both landscape
+    columns are NULL on every published film today, so this resolves to
+    `hero_url` — which is what the curated slides already use.)
+  - The mono line above the title is `1h 12m left` from `remainingLabel()`
+    (`src/lib/resume.ts`), falling back to `CONTINUE FROM 45%` when the runtime
+    is unknown.
+  - Its synopsis renders under the title, clamped to three lines, exactly like
+    the curated slides' notes.
 - **Auto-rotates every ~10s, pauses on hover/focus.** Confirmed
   real-build behavior — diverges from this project's general
   "no-auto-motion-on-high-frequency-screens" instinct, and that's fine:
@@ -77,12 +87,15 @@ where earned — e.g. a film currently sitting in Needs Attention on the
 Films page correctly shows no seal here. The mark stays meaningful
 because it's conditional, not decorative on every card it touches.
 
-## Continue Watching — not yet built
+## Continue Watching — built
 
-Pending the same watch-history dependency as the hero's 4th slide. When
-built: cards show a progress-fill bar (Protest Blue, matches the
-apparatus/measurement color role) and remaining time in IBM Plex Mono.
-Same static-card treatment as everywhere else — no hover motion.
+Backed by `/api/watch-history` (written only by playback, never by the browser
+— see `RECOMMENDATIONS.md` § 7). Cards show the portrait, title and year, plus a
+progress-fill bar (Protest Blue, the apparatus/measurement role) and the
+remaining time in IBM Plex Mono from `remainingLabel()`. Same static-card
+treatment as everywhere else — no hover motion. The row renders only when
+something is genuinely in progress; finishing a film removes it rather than
+leaving a completed card behind.
 
 ## Footer
 

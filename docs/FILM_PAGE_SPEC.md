@@ -46,9 +46,36 @@ The rebuild gives the page **one bar, one tablist, and a record**.
 - Two scrims: a 100deg Void gradient for the text side and a bottom-up Void
   gradient so the tab bar reads against the image.
 - Stack: optional `Arthouse Original` pill → `h1` title (Syne 800) → tagline
-  (italic, Newsprint 72%) → **meta strip** → synopsis → `Watch now` (Riso
-  primary) + `My List` (secondary).
+  (italic, Newsprint 72%) → **meta strip** → synopsis → primary action
+  (`Watch Now`, or `Resume` with a mono `1h 12m left` beside it) + `My List`
+  (secondary).
 - Height: 92vh desktop / 86vh mobile, `minHeight: 520`.
+
+### 3b. The primary action tells the truth about resume
+
+A member who is halfway through a film is not being offered "Watch Now" — they
+are being offered the rest of it. The hero reads the film's own watch-history
+entry and changes **one word**, not the layout:
+
+| State | Button | Beside it |
+| --- | --- | --- |
+| Never started, or finished (≥95%) | `Watch Now` | — |
+| Mid-film with a stored position | `Resume` | mono `1h 12m left` (24px min height) |
+
+- The history read (`GET /api/watch-history?film_id=<id>`) starts **in
+  parallel** with `getFilmBySlug`, because the slug *is* the film id. The button
+  therefore renders once with the right label; there is no flash of "Watch Now"
+  before "Resume".
+- **The label and the playback position come from the same function.**
+  `src/lib/resume.ts` exports `resolveResume(entry, runtimeMinutes)` and both
+  this page and `/watch/[id]` call it. A button that promises a resume the watch
+  page will not perform (or hides one it will) is a lie, and duplicating the
+  arithmetic in two files is how that happens.
+- `remainingLabel()` derives `1h 12m left` from `runtime × (1 − progress)`; when
+  either half is unknown it returns null and the label is simply not rendered —
+  the button still says `Resume`.
+- Anonymous visitors have no history, so the fetch resolves to `null`, the entry
+  is missing, and the button reads `Watch Now`. The hero never waits on it.
 
 ### 3a. The meta strip is real per-film data
 
@@ -136,11 +163,16 @@ SUGGESTED · [EXTRAS] · [CAST & CREW] · DETAILS
    their `(uncredited)` suffix.
 3. **CREW — n** — every remaining credit grouped by department in alphabetical
    order (ART, CAMERA, COSTUME & MAKE-UP, DIRECTING, EDITING, MUSIC,
-   PRODUCTION, SOUND, WRITING …). Each row leads with the same portrait
-   treatment as cast, compressed to list scale: a 30px `radius.md` tile
-   (`people.photo_url`), initials in the display face when the People library
-   has no photo — which is the common case for older films — then `Name` /
-   `Role`. Crew reads at the same rhythm as the cast row above it.
+   PRODUCTION, SOUND, WRITING …). Crew is **the same card as cast**: the 2:3
+   portrait frame, `people.photo_url`, and the display-face initial when the
+   People library has no photo — the ordinary case here (4 of 14 crew credits on
+   film 288 have one). Only the caption line differs: cast prints the character
+   name, crew prints the role.
+   It is **one grid**, not one grid per department: each department is a full-width
+   header row (`gridColumn: '1 / -1'`, mono uppercase, hairline rule under it)
+   inside the shared `repeat(auto-fill, minmax(132px, 1fr))` grid, so a
+   department of one still reads as a group instead of a stranded heading, and
+   nothing shrinks to a thumbnail to make it fit.
 4. **Every name links to `/people/[id]`.** Links keep Newsprint text in all
    states — Protest Blue as 12.5px text on Void is 3.8:1 and fails § 8 — and
    the apparatus voice moves to the underline instead. Every link is
@@ -206,11 +238,13 @@ public list).
 Sits directly after Continue Watching, powered by `recommendFromTaste()` over
 `GET /api/watch-history?limit=30`.
 
-- Heading **BASED ON YOUR TASTE**, with the standing hint: *Shared directors,
-  writers, collections and genres — never watch counts.*
+- Heading **BASED ON YOUR TASTE**. Nothing else beside the heading — the
+  "never watch counts" line was removed as over-explanation: it told the member
+  what the row is *not*, which is the engine's own justification, not
+  editorial copy.
 - Cards reuse `PosterCard` (the same card as Continue Watching and Known for).
-  No reason caption — the standing hint above the row is the only explanation,
-  and the engine's per-card reason stays an internal audit trail.
+  No reason caption and no standing hint: the row is poster → title → year.
+  The engine's per-card reason stays an internal audit trail (`RECOMMENDATIONS.md`).
 - The row renders **only** when a candidate clears the threshold. No filler row
   of unrelated films to fill a grid; no "trending instead" fallback.
 - Films below 5% progress are not evidence of taste and never become seeds;
@@ -253,6 +287,7 @@ Verified in-browser, not assumed:
 | `src/components/film/CastCrew.tsx` | Hierarchy + department-grouped credits |
 | `src/components/film/FilmRecord.tsx` | The Details record |
 | `src/lib/delivery.ts` | `master.m3u8` parser + 6h cache |
+| `src/lib/resume.ts` | One resume rule, shared by the watch page and the film page |
 | `src/lib/taste.ts` | The engine (`RECOMMENDATIONS.md`) |
 | `src/lib/peopleCredits.ts` / `people-server.ts` | Public credit reading + gate |
 | `src/app/(main)/people/[id]/page.tsx` | Public person page |
