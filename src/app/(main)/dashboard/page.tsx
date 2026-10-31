@@ -345,13 +345,12 @@ export default function DashboardPage() {
             hint="Shared directors, writers, collections and genres — never watch counts"
           />
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
-            {tasteRow.map(({ film, reason }) => (
+            {tasteRow.map(({ film }) => (
               <PosterCard
                 key={film.id}
                 film={film}
                 href={`/film/${film.id}`}
                 width={isMobile ? 140 : 160}
-                reason={reason}
               />
             ))}
           </div>

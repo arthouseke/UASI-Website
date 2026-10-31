@@ -26,7 +26,6 @@ export default function PosterCard({
   href,
   width,
   progress,
-  reason,
   caption,
   seal = false,
   onClick,
@@ -36,8 +35,6 @@ export default function PosterCard({
   width: number;
   /** 0..100 — renders the Blue progress rail under the poster. */
   progress?: number;
-  /** Mono caption under the title (e.g. 'Same director · Kelly Reichardt'). */
-  reason?: string;
   /** Replaces the year line. */
   caption?: string;
   seal?: boolean;
@@ -108,11 +105,6 @@ export default function PosterCard({
         {(caption || film.year) && (
           <div style={{ marginTop: 2, fontFamily: font.mono, fontSize: 10, color: token.muted }}>
             {caption || film.year}
-          </div>
-        )}
-        {reason && (
-          <div style={{ marginTop: 4, fontFamily: font.mono, fontSize: 10, lineHeight: 1.45, color: token.muted }}>
-            {reason}
           </div>
         )}
       </div>

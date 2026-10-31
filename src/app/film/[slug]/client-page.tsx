@@ -17,10 +17,15 @@ import CastCrew from '@/components/film/CastCrew';
 import { alpha, control, font, radius, token } from '@/lib/tokens';
 import { useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
-import { legacyToExtras } from '@/lib/media';
+import { EXTRA_KINDS, legacyToExtras } from '@/lib/media';
 import MediaPlayerModal from '@/components/media/MediaPlayerModal';
 
 type Tab = 'suggested' | 'extras' | 'crew' | 'details';
+
+/** `bts` is a storage key, not a label. The chip reads "Behind the Scenes". */
+function extraKindLabel(kind: string): string {
+  return EXTRA_KINDS.find((k) => k.value === kind)?.label ?? kind;
+}
 
 function formatRuntime(seconds: number | undefined, minutes: number | undefined): string {
   if (seconds && seconds > 0) {
@@ -598,6 +603,12 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = alpha(token.muted, 0.3);
                 }}
+                onFocus={(e) => {
+                  e.currentTarget.style.borderColor = token.apparatus;
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.borderColor = alpha(token.muted, 0.3);
+                }}
               >
                 <div
                   style={{
@@ -686,7 +697,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
                             color: token.text,
                           }}
                         >
-                          {item.kind}
+                          {extraKindLabel(item.kind)}
                         </div>
                       </div>
                       <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

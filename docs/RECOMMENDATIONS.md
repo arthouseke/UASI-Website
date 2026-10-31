@@ -15,8 +15,13 @@ one engine:
 | Home → *Based on Your Taste* | `recommendFromTaste()` | the member's watch history | the dashboard row directly after Continue Watching |
 
 Both return `ScoredFilm[]`: the film, a score, a 0–1 confidence, and **one
-plain-language reason**. The reason is not decoration — it is the audit trail.
-A member must be able to read why a film is on screen and disagree with it.
+plain-language reason** (`Same director · Kelly Reichardt`, `Shares 3 genres`).
+The reason is the engine's audit trail: it is what the tests assert and what a
+human reads when checking why a film scored, and it is available to any future
+surface. It is **not rendered as a caption** — the rails show posters, titles and
+years only, because a one-line explanation under every card turned an editorial
+row into a debug readout. The auditable claim is made once, by the section's own
+explainer, not repeated per card.
 
 ## 2. What this is not
 
@@ -107,8 +112,8 @@ director.
    history and completion is `0.3 + 0.7 × progress`.
 3. The 12 most recent qualifying films are seeds.
 4. A candidate's score is the weighted sum across seeds; its **reason** comes
-   from the single best-scoring seed, so the caption always names one real
-   relation instead of averaging into vagueness.
+   from the single best-scoring seed, so the audit trail always names one real
+   relation instead of averaging into vagueness (not rendered — see § 1).
 5. The row only appears when a candidate clears `threshold = 1.5` against its
    best seed. No qualifying candidate ⇒ **no row at all**, rather than a
    filler row of unrelated films.
@@ -116,6 +121,17 @@ director.
 
 The dashboard fetches `GET /api/watch-history?limit=30` (clamped 1–50) so the
 taste row can read deeper than the 10 cards Continue Watching needs.
+
+History is written by playback, never by the browser: `/watch/[id]` reports
+watched seconds to `POST /api/studio/playback`, which resolves the member from the
+session cookie and calls the service-role `record_watch_progress` RPC (migration
+`00050`). `progress` takes `GREATEST(existing, new)`, so rewinding or restarting a
+finished film can never lower the bar, and `position_seconds` carries the resume
+point — monotonic within one viewing session (the player reports its furthest
+second), overwritten by the next session so a deliberate restart is honoured.
+`GET /api/watch-history` is read-only on purpose — a client must not be able to
+declare its own completion. Until this path existed, nothing in the app wrote the
+table and every member's rails were permanently empty.
 
 ## 8. Collections are the editorial lever
 

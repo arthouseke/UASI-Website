@@ -64,6 +64,24 @@ export interface Database {
         Insert: { film_id: number; session_id: string; user_id?: string | null };
         Update: { user_id?: string | null };
       };
+      /**
+       * Member watch state. Written only by POST /api/studio/playback through the
+       * `record_watch_progress` RPC (service role); read by Continue Watching,
+       * the taste row, the profile's watched list and the player's resume.
+       * `position_seconds` is the resume point (monotonic within one viewing
+       * session, overwritten by the next), `progress` is 0–100 and never
+       * decreases for a member (the RPC takes GREATEST of the two).
+       */
+      watch_history: {
+        Row: { id: string; user_id: string; film_id: number; progress: number; position_seconds: number; watched_at: string };
+        Insert: { user_id: string; film_id: number; progress?: number; position_seconds?: number; watched_at?: string };
+        Update: { progress?: number; position_seconds?: number; watched_at?: string };
+      };
+      watchlist: {
+        Row: { id: string; user_id: string; film_id: number; created_at: string };
+        Insert: { user_id: string; film_id: number; created_at?: string };
+        Update: Record<string, never>;
+      };
       qualifying_views: {
         Row: { id: number; creator_id: string | null; film_id: number; user_id: string | null; session_id: string; completion_pct: number; payout_whole_ksh: number; watched_at: string };
         Insert: { creator_id?: string | null; film_id: number; session_id: string; completion_pct: number; payout_whole_ksh: number; user_id?: string | null };
@@ -132,6 +150,17 @@ export interface Database {
       is_super_admin: { Args: Record<string, never>; Returns: boolean };
       has_admin_permission: { Args: { key: string }; Returns: boolean };
       claim_transcode_job: { Args: { worker: string }; Returns: Database['public']['Tables']['transcode_jobs']['Row'][] };
+      /**
+       * The single writer of `watch_history`. Service-role only (EXECUTE is
+       * revoked from anon/authenticated) — the player reports to
+       * POST /api/studio/playback and the server does the bookkeeping.
+       * `progress` is clamped 0–100 and stored as GREATEST(existing, new) so a
+       * rewind or a rewatch can never lower the bar.
+       */
+      record_watch_progress: {
+        Args: { p_user_id: string; p_film_id: number; p_progress: number; p_position_seconds: number };
+        Returns: null;
+      };
     };
   };
 }

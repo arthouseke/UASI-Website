@@ -19,11 +19,40 @@ function fmtRuntime(min: number | undefined): string | undefined {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
+/** The shape `/api/watch-history?film_id=` returns for one film. */
+interface ResumeEntry {
+  progress?: number;
+  position_seconds?: number;
+}
+
+const RESUME_MIN_SECONDS = 5;
+const RESUME_FINISHED_PERCENT = 95;
+const RESUME_TAIL_SECONDS = 10;
+
+/**
+ * Where playback should start.
+ *
+ * A film you finished starts over — resuming a member into the closing credits
+ * is not a courtesy. Anything under five seconds is noise from a stray
+ * timeupdate, and the last ten seconds are trimmed so a stored position at the
+ * very end cannot fire `ended` the instant playback begins.
+ */
+function resumeStart(entry: ResumeEntry | null, runtimeMinutes: number | undefined): number {
+  const position = Math.round(Number(entry?.position_seconds) || 0);
+  const progress = Number(entry?.progress) || 0;
+  if (!entry || position < RESUME_MIN_SECONDS) return 0;
+  if (progress >= RESUME_FINISHED_PERCENT) return 0;
+  const total = (runtimeMinutes || 0) * 60;
+  if (total > 0) return Math.min(position, Math.max(0, total - RESUME_TAIL_SECONDS));
+  return position;
+}
+
 export default function WatchPage() {
   const params = useParams();
   const id = params?.id as string;
   const [film, setFilm] = useState<Film | null>(null);
   const [loading, setLoading] = useState(true);
+  const [startAt, setStartAt] = useState(0);
   // Secure-context-safe UUID (crypto.randomUUID() is undefined over plain HTTP
   // to a LAN IP). Lazy useState initializer: runs once per mount, safe in render.
   const [sessionId] = useState(function uuidOnce() { return uuid(); });
@@ -53,8 +82,19 @@ export default function WatchPage() {
 
   useEffect(() => {
     if (!id) return;
-    getFilmBySlug(id).then(f => {
+    const filmId = Number(id);
+    // Film + resume position in one go: the player mounts only once the stored
+    // position is known, so resume never races the first seek.
+    const resumeReq = Number.isFinite(filmId)
+      ? fetch(`/api/watch-history?film_id=${filmId}`)
+          .then((r) => r.json())
+          .then((d) => d?.entry ?? null)
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    Promise.all([getFilmBySlug(id), resumeReq]).then(([f, entry]) => {
       setFilm(f);
+      setStartAt(resumeStart(entry, f?.runtime));
       setLoading(false);
     });
   }, [id]);
@@ -90,6 +130,7 @@ export default function WatchPage() {
             subtitleLabels={film.subtitleLabels}
             sessionId={sessionId}
             onPlaybackProgress={reportPlayback}
+            startAt={startAt}
           />
         ) : (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#000' }}>

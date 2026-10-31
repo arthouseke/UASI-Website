@@ -116,6 +116,57 @@ function SectionTitle({ title, count }: { title: string; count?: number }) {
   );
 }
 
+/**
+ * A person's portrait at list scale.
+ *
+ * The cast cards are 2:3 poster frames; a crew list of 20 names cannot carry
+ * poster frames, so the same idea is compressed instead: a 30px tile in the
+ * system radius, initials in the display face when the People library has no
+ * portrait yet (which is the common case — an older film's camera operator
+ * rarely has one). The roster is honest either way, and it reads at the same
+ * rhythm as the cast row above it.
+ */
+function Portrait({ name, photoUrl }: { name: string; photoUrl?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        width: 30,
+        height: 30,
+        flexShrink: 0,
+        overflow: 'hidden',
+        borderRadius: radius.md,
+        background: alpha(token.text, 0.04),
+        border: `1px solid ${alpha(token.text, 0.1)}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {photoUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={photoUrl}
+          alt=""
+          loading="lazy"
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+      ) : (
+        <span
+          style={{
+            fontFamily: font.display,
+            fontWeight: 700,
+            fontSize: 12,
+            color: alpha(token.muted, 0.85),
+          }}
+        >
+          {name.charAt(0)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export default function CastCrew({ film }: { film: Film }) {
   const [showAllCast, setShowAllCast] = useState(false);
 
@@ -153,7 +204,7 @@ export default function CastCrew({ film }: { film: Film }) {
   const restCast = cast.slice(TOP_BILLED);
 
   const departments = useMemo(() => {
-    const map = new Map<string, { person: string; role: string; personId?: number; order: number }[]>();
+    const map = new Map<string, { person: string; role: string; personId?: number; photoUrl?: string; order: number }[]>();
     for (const member of film.crew || []) {
       const key = member.roleKey || member.role;
       // The header already carries directing + writing — repeating them here
@@ -161,7 +212,13 @@ export default function CastCrew({ film }: { film: Film }) {
       if (key === 'Director' || ['Screenwriter', 'Writer', 'Original Writer', 'Story'].includes(key)) continue;
       const department = member.department || crewRoleDepartment(key);
       const list = map.get(department) || [];
-      list.push({ person: member.person, role: crewRoleLabel(key), personId: member.personId, order: crewRoleOrder(key) });
+      list.push({
+        person: member.person,
+        role: crewRoleLabel(key),
+        personId: member.personId,
+        photoUrl: member.photoUrl,
+        order: crewRoleOrder(key),
+      });
       map.set(department, list);
     }
     return [...map.entries()]
@@ -376,18 +433,29 @@ export default function CastCrew({ film }: { film: Film }) {
                     key={`${department}-${credit.person}-${credit.role}-${i}`}
                     style={{
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: 14,
-                      alignItems: 'baseline',
-                      padding: '8px 0',
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '9px 0',
                       borderBottom: `1px solid ${alpha(token.text, 0.05)}`,
                       fontSize: 12.5,
                     }}
                   >
-                    <PersonLink name={credit.person} personId={credit.personId} />
-                    <span style={{ fontFamily: font.mono, fontSize: 10, color: token.muted, textAlign: 'right' }}>
-                      {credit.role}
-                    </span>
+                    <Portrait name={credit.person} photoUrl={credit.photoUrl} />
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 14,
+                        alignItems: 'baseline',
+                        flex: 1,
+                        minWidth: 0,
+                      }}
+                    >
+                      <PersonLink name={credit.person} personId={credit.personId} />
+                      <span style={{ fontFamily: font.mono, fontSize: 10, color: token.muted, textAlign: 'right' }}>
+                        {credit.role}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>

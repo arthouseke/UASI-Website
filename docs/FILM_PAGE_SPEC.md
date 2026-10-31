@@ -112,12 +112,15 @@ SUGGESTED · [EXTRAS] · [CAST & CREW] · DETAILS
   shared director, writer, curated collection, genre or theme. Watch counts,
   popularity and release dates are not inputs, so nothing can be promoted into
   this row."
-- Each card carries **one plain-language reason** in mono 10px Smoke, prefixed
-  by a `—` at 55% Smoke: `Same director · Kelly Reichardt`,
-  `Shares 3 genres`, `Curated together · Neon Noir`, `With Timothée Chalamet`.
-- The reason is the audit trail, not decoration. If a card cannot explain
-  itself it does not belong on the rail (`isMeaningful()` drops context-only
-  matches — a shared decade/country/language is never enough).
+- Each card shows **poster, title, year only**. The engine still computes one
+  plain-language relation per card (`Same director · Kelly Reichardt`,
+  `Shares 3 genres`, `Curated together · Neon Noir`) and it remains the audit
+  trail the tests assert, but the rail does not print it — a caption under every
+  poster read as a debug readout, not editorial. The claim is made once, by the
+  explainer above.
+- A card that cannot explain itself does not belong on the rail
+  (`isMeaningful()` drops context-only matches — a shared decade/country/language
+  is never enough).
 - Confidence is shown as a thin rule length, never as a star rating or a
   percentage score.
 
@@ -133,7 +136,11 @@ SUGGESTED · [EXTRAS] · [CAST & CREW] · DETAILS
    their `(uncredited)` suffix.
 3. **CREW — n** — every remaining credit grouped by department in alphabetical
    order (ART, CAMERA, COSTUME & MAKE-UP, DIRECTING, EDITING, MUSIC,
-   PRODUCTION, SOUND, WRITING …), each row `Name` / `Role`.
+   PRODUCTION, SOUND, WRITING …). Each row leads with the same portrait
+   treatment as cast, compressed to list scale: a 30px `radius.md` tile
+   (`people.photo_url`), initials in the display face when the People library
+   has no photo — which is the common case for older films — then `Name` /
+   `Role`. Crew reads at the same rhythm as the cast row above it.
 4. **Every name links to `/people/[id]`.** Links keep Newsprint text in all
    states — Protest Blue as 12.5px text on Void is 3.8:1 and fails § 8 — and
    the apparatus voice moves to the underline instead. Every link is
@@ -185,8 +192,8 @@ public list).
 - Identity: 2:3 portrait or initials, `h1` name, facts (Department, Born, Died,
   From, Also known as), bio, IMDb link.
 - `n films on Arthouse · x acting · y crew`.
-- **Known for** — up to six films as poster cards with the shared reason
-  treatment.
+- **Known for** — up to six films as poster cards (the shared `PosterCard`, no
+  caption).
 - **Acting** and **Crew** credit lists, each film linking back to
   `/film/[id]` (24px minimum target).
 - `people-server.ts` reads with the service role, so it **re-applies the
@@ -201,8 +208,9 @@ Sits directly after Continue Watching, powered by `recommendFromTaste()` over
 
 - Heading **BASED ON YOUR TASTE**, with the standing hint: *Shared directors,
   writers, collections and genres — never watch counts.*
-- Cards reuse `PosterCard` (the same card as Continue Watching and Known for)
-  with the reason caption underneath.
+- Cards reuse `PosterCard` (the same card as Continue Watching and Known for).
+  No reason caption — the standing hint above the row is the only explanation,
+  and the engine's per-card reason stays an internal audit trail.
 - The row renders **only** when a candidate clears the threshold. No filler row
   of unrelated films to fill a grid; no "trending instead" fallback.
 - Films below 5% progress are not evidence of taste and never become seeds;

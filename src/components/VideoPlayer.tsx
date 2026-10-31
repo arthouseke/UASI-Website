@@ -28,6 +28,11 @@ interface Props {
    */
   sessionId?: string;
   onPlaybackProgress?: (watchedSeconds: number, duration: { known: boolean; seconds?: number }) => void;
+  /**
+   * Resume position in seconds, applied once on the first playable frame.
+   * The caller decides whether to resume at all (a finished film starts over).
+   */
+  startAt?: number;
 }
 
 const CHROME_HIDE_MS = 2600;
@@ -55,11 +60,11 @@ function DelayedSpinner() {
   );
 }
 
-export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, audioLabels, subtitleLabels, chapters, onEnded, onPlaybackProgress }: Props) {
+export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, audioLabels, subtitleLabels, chapters, onEnded, onPlaybackProgress, startAt }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const [p, actions] = useShakaPlayer(videoRef, containerRef, { src, subtitles, audioLabels, subtitleLabels, onEnded, onPlaybackProgress });
+  const [p, actions] = useShakaPlayer(videoRef, containerRef, { src, subtitles, audioLabels, subtitleLabels, onEnded, onPlaybackProgress, startAt });
 
   const [chromeHidden, setChromeHidden] = useState(false);
   const [playedOnce, setPlayedOnce] = useState(false);

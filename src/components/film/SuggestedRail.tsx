@@ -9,10 +9,11 @@ import { alpha, font, radius, token } from '@/lib/tokens';
 /**
  * "If this stayed with you" — the film page's recommendation rail.
  *
- * Every card carries the relation that put it there ("Same director · Kelly
- * Reichardt", "Curated together · Neon Noir"). The reason is the product: the
- * rail is an editorial statement the member can audit, not a black box. It is
- * rendered in mono so it reads as a caption, not marketing copy.
+ * The engine still computes a plain-language relation for every card (it is
+ * how the recommendation is audited in tests and how `taste.ts` explains
+ * itself), but the rail does not print it. A caption under every poster turned
+ * an editorial row into a debug readout; the section's own paragraph already
+ * says what the row is and what it will never be.
  */
 export default function SuggestedRail({ items }: { items: ScoredFilm[] }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -63,7 +64,7 @@ export default function SuggestedRail({ items }: { items: ScoredFilm[] }) {
           scrollSnapType: 'x proximity',
         }}
       >
-        {items.map(({ film, reason }) => (
+        {items.map(({ film }) => (
           <Link
             key={film.id}
             href={`/film/${film.id}`}
@@ -108,24 +109,6 @@ export default function SuggestedRail({ items }: { items: ScoredFilm[] }) {
               </div>
               <div style={{ marginTop: 2, fontFamily: font.mono, fontSize: 10, color: token.muted }}>
                 {film.year}
-              </div>
-              {/* The reason — the whole point of the rail. Smoke, not Blue: it
-                  is a caption, and Blue at 10px is 3.8:1 on Void (§ 8). */}
-              <div
-                style={{
-                  marginTop: 5,
-                  fontFamily: font.mono,
-                  fontSize: 10,
-                  lineHeight: 1.45,
-                  color: token.muted,
-                  display: 'flex',
-                  gap: 5,
-                }}
-              >
-                <span aria-hidden="true" style={{ color: alpha(token.muted, 0.55) }}>
-                  —
-                </span>
-                <span>{reason}</span>
               </div>
             </div>
           </Link>

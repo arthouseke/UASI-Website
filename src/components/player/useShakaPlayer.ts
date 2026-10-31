@@ -55,6 +55,13 @@ export interface UseShakaPlayerOptions {
   subtitleLabels?: { lang: string; label: string }[];
   onEnded?: () => void;
   onPlaybackProgress?: (watchedSeconds: number, duration: { known: boolean; seconds?: number }) => void;
+  /**
+   * Resume position in seconds — applied once, on the first `canplay` of a
+   * given `src`. The watch page passes the member's stored
+   * `watch_history.position_seconds`; the caller is responsible for the
+   * "finished films start over" guard, the player only seeks.
+   */
+  startAt?: number;
 }
 
 export interface UseShakaPlayerState {
@@ -654,6 +661,34 @@ export function useShakaPlayer(
       video.removeEventListener('leavepictureinpicture', onPipLeave);
     };
   }, [videoRef]);
+
+  // ── Resume position (once per src) ────────────────────────────────────────
+  // The watch page hands us the member's stored position. Seek once, on the
+  // first frame that can play, and never again — re-seeking on every canplay
+  // would fight the viewer's own scrubbing.
+  const resumeAppliedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const startAt = Number(options.startAt || 0);
+    if (!Number.isFinite(startAt) || startAt <= 0) return;
+    if (resumeAppliedFor.current === options.src) return;
+
+    const apply = () => {
+      if (resumeAppliedFor.current === options.src) return;
+      const duration = isFinite(video.duration) ? video.duration : 0;
+      // Never seek into the last ten seconds: a position near the end would
+      // otherwise fire `ended` the moment playback starts.
+      const target = duration > 0 ? Math.min(startAt, Math.max(0, duration - 10)) : startAt;
+      if (target <= 0) return;
+      try { video.currentTime = target; } catch { /* not seekable yet */ }
+      resumeAppliedFor.current = options.src;
+    };
+
+    if (video.readyState >= 3) { apply(); return; }
+    video.addEventListener('canplay', apply);
+    return () => video.removeEventListener('canplay', apply);
+  }, [options.src, options.startAt, videoRef]);
 
   // ── Fullscreen change ─────────────────────────────────────────────────────
   useEffect(() => {
