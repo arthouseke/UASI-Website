@@ -265,10 +265,12 @@ export default function DashboardPage() {
             </div>
             {active.isContinue ? (
               <>
-                {/* The remaining time is data, so it is mono — but Newsprint, not
-                    Blue: Protest Blue at 12px on Void is 3.8:1 and fails § 8. The
-                    apparatus mark on this slide is the progress rail at the foot. */}
-                <div style={{ fontFamily: font.mono, fontSize: 12, letterSpacing: '0.1em', color: alpha(t.text, 0.85), marginBottom: 10 }}>
+                {/* The remaining time is apparatus, so it is Blue — but Blue at
+                    12px on Void is 3.8:1 and fails § 8. At 19px/600 it is WCAG
+                    large text (threshold 3:1), so it clears the bar and reads as
+                    the status line it is. The progress rail at the foot carries
+                    the same state as the second, non-textual cue. */}
+                <div style={{ fontFamily: font.mono, fontSize: 19, fontWeight: 600, letterSpacing: '0.08em', color: t.apparatus, textTransform: 'uppercase', marginBottom: 10 }}>
                   {remainingLabel(active.runtime, active.progress) ?? `CONTINUE FROM ${Math.round(active.progress || 0)}%`}
                 </div>
                 {active.synopsis && (

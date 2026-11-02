@@ -32,7 +32,11 @@ export default function PosterCard({
 }: {
   film: PosterFilm;
   href: string;
-  width: number;
+  /**
+   * Pixel width inside a rail, or `'100%'` when the card sits in a grid cell
+   * (Discover's expanded wall). The card is the same component either way.
+   */
+  width: number | string;
   /** 0..100 — renders the Blue progress rail under the poster. */
   progress?: number;
   /** Replaces the year line. */

@@ -41,6 +41,11 @@ export interface Database {
         Insert: { key: string; title: string; section_type?: string; meta?: Record<string, unknown>; film_ids?: number[]; enabled?: boolean; sort_order?: number };
         Update: { key?: string; title?: string; section_type?: string; meta?: Record<string, unknown>; film_ids?: number[]; enabled?: boolean; sort_order?: number };
       };
+      articles: {
+        Row: { id: number; title: string; subtitle: string; type: string; author: string; body: string[]; hero_image: string | null; featured: boolean; issue: number; read_time: string | null; related_film_id: number | null; published: boolean; published_at: string | null; created_at: string; updated_at: string };
+        Insert: { title: string; subtitle?: string; type?: string; author?: string; body?: string[]; hero_image?: string | null; featured?: boolean; issue?: number; read_time?: string | null; related_film_id?: number | null; published?: boolean; published_at?: string | null };
+        Update: { title?: string; subtitle?: string; type?: string; author?: string; body?: string[]; hero_image?: string | null; featured?: boolean; issue?: number; read_time?: string | null; related_film_id?: number | null; published?: boolean; published_at?: string | null };
+      };
       subscriptions: {
         Row: { id: string; user_id: string; stripe_subscription_id: string | null; mpesa_transaction_id: string | null; status: string; plan: string; amount: number; currency: string; current_period_start: string; current_period_end: string; created_at: string; updated_at: string };
         Insert: { user_id: string; plan: string; amount: number; currency?: string; current_period_end: string };
