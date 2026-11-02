@@ -72,18 +72,32 @@ export function RowsEditor({ placement, films, heading, description, featured = 
       meta: s.meta, film_ids: s.film_ids, enabled: s.enabled, sort_order: i + 1, placement,
     }));
     if (featured) {
-      payloads.push({
-        key: FEATURED_ROW_KEY,
-        title: 'Front door',
-        eyebrow: 'Front door',
-        source: 'curated',
-        section_type: 'row',
-        meta: { featured_film_id: featuredId },
-        film_ids: [],
-        enabled: true,
-        sort_order: 0,
-        placement,
-      });
+      if (featuredId === null) {
+        // Clearing the pick removes the row instead of writing `null` into it:
+        // an empty front door is not content, it is the absence of a pick, and
+        // /browse already falls back to the newest Arthouse Original.
+        const { error: clearError } = await (supabase.from('editorial_sections') as any)
+          .delete()
+          .eq('key', FEATURED_ROW_KEY);
+        if (clearError) {
+          setErrorMsg(clearError.message);
+          setSaving(false);
+          return;
+        }
+      } else {
+        payloads.push({
+          key: FEATURED_ROW_KEY,
+          title: 'Front door',
+          eyebrow: 'Front door',
+          source: 'curated',
+          section_type: 'row',
+          meta: { featured_film_id: featuredId },
+          film_ids: [],
+          enabled: true,
+          sort_order: 0,
+          placement,
+        });
+      }
     }
     const { error } = await (supabase.from('editorial_sections') as any).upsert(payloads, { onConflict: 'key' });
     if (error) {

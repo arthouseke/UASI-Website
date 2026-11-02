@@ -112,3 +112,12 @@ surface color), not by switching to a separate muted color token.
   transitions, never blur. Homepage has no equivalent conditional-reveal
   moment anyway — its absence here isn't a gap to fill, just a pattern
   that doesn't apply to this context.
+
+## Companion page: Discover
+
+Home is the page for a member who already knows what they want to watch next.
+Discover (`/browse`) is the page for a member who does not, and it has its own
+contract: a front door chosen by an admin, a personal door built from the
+editorial engine, four code-owned ways in, the admin's editorial rows, and one
+film at a time - every row finite, every row ending in place, and zero links
+into `/search`. See `docs/DISCOVER_SPEC.md`.
