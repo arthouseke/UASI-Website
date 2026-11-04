@@ -23,28 +23,68 @@ export const sectionInput: React.CSSProperties = { width: '100%', maxWidth: 480,
 export const sectionTextarea: React.CSSProperties = { ...sectionInput, resize: 'vertical', lineHeight: 1.5, maxWidth: 480 };
 export const miniInput: React.CSSProperties = { flex: 1, padding: '7px 10px', background: alpha(token.text, 0.05), border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md };
 
-export function FilmSearchInput({ films, value, onChange, placeholder }: { films: FilmLite[]; value: number | null; onChange: (id: number | null) => void; placeholder?: string }) {
+/**
+ * Searchable film picker.
+ *
+ * The trigger used to be a `div` with `onClick`, so the control was invisible to
+ * the keyboard: it could not be focused, opened or read by assistive tech. It is
+ * a real button now (`aria-haspopup`/`aria-expanded`), the list is a listbox of
+ * option buttons, and Escape closes the popover and returns focus to the trigger.
+ */
+export function FilmSearchInput({ films, value, onChange, placeholder, ariaLabel }: { films: FilmLite[]; value: number | null; onChange: (id: number | null) => void; placeholder?: string; ariaLabel?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = films.find(f => f.id === value);
   const filtered = films.filter(f => f.title.toLowerCase().includes(q.toLowerCase()));
 
+  const close = () => {
+    setOpen(false);
+    setQ('');
+    triggerRef.current?.focus();
+  };
+
   return (
     <div style={{ position: 'relative' }}>
-      <div onClick={() => setOpen(!open)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, cursor: 'pointer', borderRadius: radius.md, fontSize: 13, color: selected ? token.text : token.muted }}>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel || placeholder || 'Select film'}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 34, padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, cursor: 'pointer', borderRadius: radius.md, fontSize: 13, fontFamily: font.body, textAlign: 'left', color: selected ? token.text : token.muted }}
+      >
         {selected ? <><Film size={13} color={token.accent} /> {selected.title} <span style={{ color: token.muted, fontSize: 11 }}>({selected.year})</span></> : <span>{placeholder || 'Select film...'}</span>}
-      </div>
+      </button>
       {open && (
         <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, marginTop: 4, background: token.surface, border: `1px solid ${control.chrome}`, borderRadius: radius.md, maxHeight: 280, overflow: 'auto' }}>
           <div style={{ padding: '8px', borderBottom: `1px solid ${alpha(token.text, 0.06)}` }}>
-            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search..." style={{ width: '100%', padding: '6px 10px', background: alpha(token.text, 0.06), border: `1px solid ${control.chrome}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }} />
+            <input
+              autoFocus
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
+              placeholder="Search..."
+              aria-label="Filter films by title"
+              style={{ width: '100%', padding: '6px 10px', background: alpha(token.text, 0.06), border: `1px solid ${control.chrome}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }}
+            />
           </div>
-          {filtered.slice(0, 100).map(f => (
-            <div key={f.id} onClick={() => { onChange(f.id); setOpen(false); setQ(''); }} style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', gap: 8, background: f.id === value ? alpha(token.apparatus, 0.12) : 'transparent', color: f.id === value ? token.text : alpha(token.text, 0.7) }}>
-              <Film size={12} color={token.accent} /> {f.title} <span style={{ color: token.muted, fontSize: 10 }}>{f.year}</span>
-            </div>
-          ))}
-          {filtered.length === 0 && <div style={{ padding: '12px', fontSize: 11, color: token.muted, textAlign: 'center' }}>No films found</div>}
+          <div role="listbox" aria-label={ariaLabel || placeholder || 'Films'}>
+            {filtered.slice(0, 100).map(f => (
+              <button
+                key={f.id}
+                type="button"
+                role="option"
+                aria-selected={f.id === value}
+                onClick={() => { onChange(f.id); setOpen(false); setQ(''); triggerRef.current?.focus(); }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 32, padding: '8px 12px', background: f.id === value ? alpha(token.apparatus, 0.12) : 'transparent', border: 'none', borderRadius: 0, cursor: 'pointer', fontSize: 12, fontFamily: font.body, textAlign: 'left', color: f.id === value ? token.text : alpha(token.text, 0.7) }}
+              >
+                <Film size={12} color={token.accent} /> {f.title} <span style={{ color: token.muted, fontSize: 10 }}>{f.year}</span>
+              </button>
+            ))}
+            {filtered.length === 0 && <div style={{ padding: '12px', fontSize: 11, color: token.muted, textAlign: 'center' }}>No films found</div>}
+          </div>
         </div>
       )}
     </div>
@@ -68,7 +108,7 @@ export function FilmPicker({ label, ids, onIds, films }: { label: string; ids: n
         {ids.length === 0 && <span style={{ fontSize: 11, color: token.muted, fontFamily: font.body }}>No films yet</span>}
       </div>
       <div style={{ maxWidth: 320 }}>
-        <FilmSearchInput films={films} value={null} onChange={(id) => { if (id && !ids.includes(id)) onIds([...ids, id]); }} placeholder="+ Add film" />
+        <FilmSearchInput films={films} value={null} onChange={(id) => { if (id && !ids.includes(id)) onIds([...ids, id]); }} placeholder="+ Add film" ariaLabel={`Add a film to ${label}`} />
       </div>
     </div>
   );

@@ -8,16 +8,14 @@ import { Switch } from '@/components/ui/Selection';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { clearCache } from '@/lib/films';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
-import { useIsMobile, FilmPicker, FilmSearchInput, ThemesEditor, sectionInput, type FilmLite, type SectionDraft } from './adminEditors';
-import { FEATURED_ROW_KEY } from '@/lib/discover';
+import { useIsMobile, FilmPicker, ThemesEditor, sectionInput, type FilmLite, type SectionDraft } from './adminEditors';
 
 const ROW_COLUMNS = 'id,key,title,eyebrow,source,section_type,meta,film_ids,enabled,sort_order,placement';
 
 export type Placement = 'home' | 'discover';
 
-export function RowsEditor({ placement, films, heading, description, featured = false }: { placement: Placement; films: FilmLite[]; heading: string; description: string; featured?: boolean }) {
+export function RowsEditor({ placement, films, heading, description }: { placement: Placement; films: FilmLite[]; heading: string; description: string }) {
   const [sections, setSections] = useState<SectionDraft[]>([]);
-  const [featuredId, setFeaturedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -47,16 +45,7 @@ export function RowsEditor({ placement, films, heading, description, featured = 
         enabled: r.enabled !== false,
         sort_order: Number(r.sort_order || 0),
       })) as SectionDraft[];
-      if (featured) {
-        // The front door is one film, not a rail: it lives on its own row so it
-        // has somewhere to persist, but it never appears in the rail list.
-        const frontRow = rows.find(r => r.key === FEATURED_ROW_KEY);
-        const id = Number(frontRow?.meta?.featured_film_id);
-        setFeaturedId(Number.isFinite(id) && id > 0 ? id : null);
-        setSections(rows.filter(r => r.key !== FEATURED_ROW_KEY));
-      } else {
-        setSections(rows);
-      }
+      setSections(rows);
     }
     setLoading(false);
   };
@@ -71,34 +60,6 @@ export function RowsEditor({ placement, films, heading, description, featured = 
       key: s.key, title: s.title, eyebrow: s.eyebrow, source: s.source, section_type: s.section_type,
       meta: s.meta, film_ids: s.film_ids, enabled: s.enabled, sort_order: i + 1, placement,
     }));
-    if (featured) {
-      if (featuredId === null) {
-        // Clearing the pick removes the row instead of writing `null` into it:
-        // an empty front door is not content, it is the absence of a pick, and
-        // /browse already falls back to the newest Arthouse Original.
-        const { error: clearError } = await (supabase.from('editorial_sections') as any)
-          .delete()
-          .eq('key', FEATURED_ROW_KEY);
-        if (clearError) {
-          setErrorMsg(clearError.message);
-          setSaving(false);
-          return;
-        }
-      } else {
-        payloads.push({
-          key: FEATURED_ROW_KEY,
-          title: 'Front door',
-          eyebrow: 'Front door',
-          source: 'curated',
-          section_type: 'row',
-          meta: { featured_film_id: featuredId },
-          film_ids: [],
-          enabled: true,
-          sort_order: 0,
-          placement,
-        });
-      }
-    }
     const { error } = await (supabase.from('editorial_sections') as any).upsert(payloads, { onConflict: 'key' });
     if (error) {
       setErrorMsg(error.message);
@@ -179,27 +140,6 @@ export function RowsEditor({ placement, films, heading, description, featured = 
 
       {errorMsg && (
         <div role="alert" style={{ padding: '10px 14px', background: alpha(control.danger, 0.12), border: `1px solid ${alpha(control.danger, 0.4)}`, color: control.danger, fontSize: 12, fontFamily: font.body, marginBottom: 16, borderRadius: radius.md }}>{errorMsg}</div>
-      )}
-
-      {featured && !loading && (
-        <div style={{ background: token.surface, border: `1px solid ${alpha(token.text, 0.07)}`, borderRadius: radius.md, padding: 18, marginBottom: 16 }}>
-          <div style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: token.text, fontWeight: 700, fontFamily: font.body, marginBottom: 6 }}>
-            Front door
-          </div>
-          <p style={{ margin: '0 0 12px', fontSize: 12, color: token.muted, fontFamily: font.body, lineHeight: 1.5, maxWidth: 560 }}>
-            The one film at the top of Discover. Leave it empty and the page falls back to the newest Arthouse Original.
-          </p>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: 220, maxWidth: 320 }}>
-              <FilmSearchInput films={films} value={featuredId} onChange={setFeaturedId} placeholder="Choose the front-door film…" />
-            </div>
-            {featuredId !== null && (
-              <button onClick={() => setFeaturedId(null)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 28, padding: '6px 12px', background: 'transparent', border: `1px solid ${alpha(token.muted, 0.4)}`, color: token.muted, fontFamily: font.body, fontSize: 11, cursor: 'pointer', borderRadius: radius.md }}>
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
       )}
 
       {loading ? (
@@ -308,7 +248,7 @@ export function RowsEditor({ placement, films, heading, description, featured = 
       <ConfirmModal
         open={Boolean(pendingDelete)}
         title="Delete row"
-        message={pendingDelete ? `Delete “${pendingDelete.title || pendingDelete.key}” from ${placement === 'home' ? 'the homepage' : 'Discover'}? This cannot be undone.` : ''}
+        message={pendingDelete ? `Delete “${pendingDelete.title || pendingDelete.key}” from the homepage? This cannot be undone.` : ''}
         confirmLabel="Delete"
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}

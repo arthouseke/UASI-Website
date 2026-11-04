@@ -16,6 +16,7 @@ import type { Film } from '@/lib/allFilms';
 import type { CollectionRef, ScoredFilm, WatchedFilm } from '@/lib/taste';
 import { recommendFromTaste } from '@/lib/taste';
 import { FEATURED_ROW_KEY } from '@/lib/discover';
+import { DEFAULT_DOORS, buildDoorPool, doorKind, resolveDoorFilms } from '@/lib/discoverRules';
 import { alpha, font, radius, token } from '@/lib/tokens';
 
 /**
@@ -62,24 +63,6 @@ interface Lens {
   value: string;
   films: Film[];
 }
-
-const AFRICA = [
-  'Kenya', 'Nigeria', 'South Africa', 'Senegal', 'Congo', 'Ghana', 'Ethiopia', 'Tanzania',
-  'Uganda', 'Egypt', 'Morocco', 'Tunisia', 'Algeria', 'Zimbabwe', 'Rwanda', 'Cameroon',
-  'Zambia', 'Mozambique', 'Madagascar', 'Mali', 'Burkina Faso', 'Ivory Coast', 'Côte d\'Ivoire',
-];
-
-/**
- * Used only when the database has no `discover` rows at all — a fresh install.
- * Editorial rows are content the admin owns, so nothing seeds them; the page
- * still has to be a page. Same precedent as Home's code-owned rails.
- */
-const DEFAULT_DOORS: { key: string; label: string; note: string; gold: boolean }[] = [
-  { key: 'discover-collections', label: 'Curated Collections', note: 'Not algorithms. Someone actually chose these.', gold: false },
-  { key: 'discover-new-arrivals', label: 'New Arrivals', note: 'Recently added to the library.', gold: false },
-  { key: 'discover-continent', label: 'The Continent', note: 'Films from Kenya and across Africa — the reason this platform exists.', gold: true },
-  { key: 'discover-first-draft', label: 'From The First Draft', note: 'Essays that led us to a film, not the other way around.', gold: false },
-];
 
 /** Group films by a string key, biggest group first. */
 function groupBy(list: Film[], keyOf: (f: Film) => string | null | undefined): Lens[] {
@@ -285,24 +268,27 @@ function BrowsePage() {
     const frontRow = sections.find(s => byId.has(Number(s.meta?.featured_film_id)));
     const frontFilm = frontRow ? byId.get(Number(frontRow.meta?.featured_film_id)) : undefined;
     if (frontFilm) {
-      return { film: frontFilm, note: String(frontRow?.meta?.note || '') };
+      return {
+        film: frontFilm,
+        // Two distinct slots, owned separately in the admin console:
+        //   blurb -> the body paragraph under the title
+        //   note  -> the mono caption between the paragraph and the CTAs
+        // The note is deliberately NOT in the paragraph chain, or an admin who
+        // writes both would print the same sentence twice.
+        blurb: String(frontRow?.meta?.blurb || ''),
+        note: String(frontRow?.meta?.note || ''),
+      };
     }
     // Fallback so the front door is never empty: the newest Arthouse Original,
     // else the newest release.
     const film = films.find(f => f.arthouse) ?? newestRelease(films);
-    return film ? { film, note: '' } : null;
+    return film ? { film, blurb: '', note: '' } : null;
   }, [films, sections]);
 
-  const newArrivals = useMemo(
-    () =>
-      [...films]
-        .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || '') || b.id - a.id)
-        .slice(0, 24),
-    [films],
-  );
-  const newcomerFilms = useMemo(() => films.filter(f => f.isDebut), [films]);
-  const continentFilms = useMemo(() => films.filter(f => AFRICA.includes(f.originCountry)), [films]);
   const featuredCollections = useMemo(() => collections.filter(c => c.films.length > 0), [collections]);
+  // The rule-backed sets, built once. `resolveDoorFilms` is the same function the
+  // admin editor calls, so its preview cannot disagree with this page.
+  const doorPool = useMemo(() => buildDoorPool(films), [films]);
 
   const doors = useMemo<Door[]>(() => {
     const specs = sections.length > 0
@@ -319,16 +305,11 @@ function BrowsePage() {
 
     return specs
       .map((spec): Door => {
-        const kind: Door['kind'] =
-          spec.key === 'discover-collections' ? 'collections'
-          : spec.key === 'discover-first-draft' ? 'essays'
-          : 'films';
-        let list = spec.curated;
-        if (kind === 'films' && list.length === 0) {
-          if (spec.key === 'discover-continent') list = continentFilms;
-          else if (spec.key === 'discover-newcomers') list = newcomerFilms;
-          else list = newArrivals;
-        }
+        const kind = doorKind(spec.key);
+        // A door with nothing to show is dropped, never back-filled with the
+        // newest films: an empty door used to resolve to `newArrivals`, so a
+        // newly added row silently became a second New Arrivals rail.
+        const list = kind === 'films' ? resolveDoorFilms(spec.key, spec.curated, doorPool) : spec.curated;
         return { key: spec.key, label: spec.label, note: spec.note, gold: spec.gold, kind, films: list };
       })
       .filter(d =>
@@ -336,7 +317,7 @@ function BrowsePage() {
         : d.kind === 'essays' ? essays.length > 0
         : d.films.length > 0,
       );
-  }, [sections, featuredCollections, essays, continentFilms, newcomerFilms, newArrivals]);
+  }, [sections, featuredCollections, essays, doorPool]);
 
   // "In the company of X" — the same editorial engine as Home and the film
   // page: shared directors, writers, collections and genres, never watch counts.
@@ -649,10 +630,10 @@ function BrowsePage() {
                   .filter(Boolean)
                   .join(' · ')}
               </div>
-              {(featured.note || featured.film.tagline || featured.film.synopsis) && (
+              {(featured.blurb || featured.film.tagline || featured.film.synopsis) && (
                 <p
                   style={{
-                    margin: '16px 0 22px',
+                    margin: '16px 0 0',
                     maxWidth: 560,
                     fontFamily: font.body,
                     fontSize: 14,
@@ -664,10 +645,24 @@ function BrowsePage() {
                     overflow: 'hidden',
                   }}
                 >
-                  {featured.note || featured.film.tagline || featured.film.synopsis}
+                  {featured.blurb || featured.film.tagline || featured.film.synopsis}
                 </p>
               )}
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {featured.note && (
+                <div
+                  style={{
+                    margin: '10px 0 0',
+                    fontFamily: font.mono,
+                    fontSize: 10.5,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: token.muted,
+                  }}
+                >
+                  {featured.note}
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
                 <Link
                   href={`/watch/${featured.film.id}`}
                   style={{

@@ -49,10 +49,17 @@ synopsis, **Watch** and **Details**.
   the newest Arthouse Original, else the newest release by year. The door is
   never empty, and the fallback is a rule about our own catalogue, not a
   ranking signal.
-- **Optional note.** `meta.note` on the same row renders under the synopsis.
+- **Optional intro paragraph.** `meta.blurb` replaces the film's own copy under
+  the title; when it is blank the page falls back to the film's tagline, then its
+  synopsis.
+- **Optional caption.** `meta.note` renders as a quiet mono apparatus line
+  *between* the paragraph and the Watch/Details buttons (`0.08em`, uppercase,
+  Smoke). It is deliberately **not** in the paragraph's fallback chain — an admin
+  who fills both fields must not print the same sentence twice.
 - If the featured film is not in the public catalogue (unpublished, or a
   `release_at` in the future), the row does not match and the fallback runs —
-  a scheduled film can never leak through the front door.
+  a scheduled film can never leak through the front door. The admin console warns
+  before that happens (see § 9).
 
 ## 4. In the company of {title}
 
@@ -95,14 +102,29 @@ door row) renders in `sort_order`. Three kinds, decided by `key`:
 |---|---|---|
 | `discover-collections` | collections | the collection cards |
 | `discover-first-draft` | essays | articles that lead to a film |
-| anything else | films | the row's `film_ids`, else a code rule (`discover-continent` → African origin, `discover-newcomers` → debuts, otherwise newest 24) |
+| `discover-new-arrivals` | films | `film_ids` if hand-picked, else the 24 most recently published |
+| `discover-continent` | films | `film_ids` if hand-picked, else African origin |
+| anything else | films | `film_ids` — **and nothing else** |
 
+- **The rules live in one module** (`src/lib/discoverRules.ts`): `doorKind()`,
+  `buildDoorPool()` and `resolveDoorFilms()`. The page and the admin console both
+  call it, so an admin preview cannot disagree with what renders.
+- **A hand-picked list always wins.** "Pick these myself" copies the resolved set
+  into `film_ids`; "Reset to rule" clears it. `film_ids.length > 0` *is* the mode,
+  so no column was added.
+- **An empty door is dropped, never back-filled.** This used to fall through to
+  the newest 24, so a newly added row silently became a second New Arrivals rail
+  — the duplicate-set failure § 8 forbids, reachable in three clicks.
+- **`discover-newcomers` is retired.** It resolved to `films.filter(isDebut)`,
+  identical to the Debut lens, so it could only ever duplicate a set already on
+  the page. A row with that key now resolves curated-only.
 - The admin owns `eyebrow`, `meta.note` and visibility; a hidden row just is not
-  returned.
-- **Gold is not ours to sprinkle.** The gold left rule on a door's note renders
-  only when that row sets `meta.accent === 'gold'` — one door today
-  (*The Continent*), consistent with DESIGN.md's one-per-screen rule.
-- Rows with nothing to show are dropped rather than rendered empty.
+  returned. The page prints `eyebrow || title`, so the console's field is named
+  "Label on the page" rather than "Title".
+- **Gold is not ours to sprinkle.** The gold left rule on a door renders only
+  when that row sets `meta.accent === 'gold'` — consistent with DESIGN.md's
+  one-per-screen rule, which the console enforces structurally: the accent is a
+  single page-level select, not a toggle per card.
 - With **no** `discover` rows at all, `DEFAULT_DOORS` renders the four built-in
   doors (a fresh install must still be a page). Editorial rows are content the
   admin owns, so nothing re-seeds them — see `docs/PLAN.md` Phase 25.
@@ -147,18 +169,52 @@ cannot disagree — and the change is announced through `aria-live="polite"`.
 
 ## 9. Admin surface
 
-**Admin → Content → Discover** (`DiscoverEditor` → `RowsEditor` with
-`featured`):
+**Admin → Content → Discover** (`src/components/admin/discover/`).
 
-- A **Front door** block at the top: `FilmSearchInput` over the full catalogue
-  (search + pick), with **Clear** once a film is chosen. The block explains the
-  fallback in place.
-- The rows below it, in order, with add / reorder / visibility / delete.
-- `Save all` writes the featured row at `sort_order = 0` (or deletes it when
-  cleared) in the same call as the rows, and invalidates the section cache so
-  `/browse` reflects the change on the next load.
-- Copy states which shapes are code-owned and therefore not editable here: the
-  *In the company of…* rail and the ways-in lenses.
+The console is shaped like the page, top to bottom, because the previous surface
+was the Homepage editor with a `featured` flag: it exposed controls `/browse`
+never reads (Title, Curated/Algorithm, `section_type`) and hid the ones it does
+(which films a door renders, the gold rule, the front-door caption).
+
+**What the admin owns looks like a container; what code owns looks like a
+statement:**
+
+1. **Front door** — poster (2:3), title, `year · runtime · genres`, a film
+   picker, **Intro paragraph** (`meta.blurb`), **Caption** (`meta.note`) and
+   **Clear**. Under the fields a readout states which copy the page will print
+   (`your intro paragraph` / `the film's tagline` / `the film's synopsis`), and a
+   warning appears when the pick is a draft or a scheduled film, naming the film
+   the page falls back to.
+2. **In the company of {title}** — code-owned statement.
+3. **Ways in** — code-owned statement with live catalogue counts (top decades,
+   movements, countries, debuts).
+4. **Your doors** — one card per door: label, note, `LIVE`/`HIDDEN`, up/down,
+   delete, and its real content (a poster strip for films, name+count chips for
+   collections, title chips for essays). Rule-driven doors state the rule in
+   words and offer **Pick these myself**; hand-picked ones offer **Reset to
+   rule**. Picked films that are not publicly visible are flagged inline — they
+   will not appear.
+5. **If you only watch one** — code-owned statement.
+
+- **Gold** is one page-level control (`Gold accent: [None ▾]`). Choosing a door
+  moves the rule; the chosen door shows the gold left rule and a `GOLD` tag.
+- **Save model:** the panel holds a draft against a loaded baseline. The sticky
+  bar appears only when something differs (`N unsaved changes` · Discard · Save)
+  and `beforeunload` guards the tab while dirty. `Discard` reloads; nothing is
+  written until `Save`.
+- **One save** upserts every door (existing ids kept, `sort_order` rewritten),
+  deletes removed rows and deletes the front-door row when cleared, then calls
+  `clearCache()` so `/browse` reflects it. Deletes use `.select('id')` so a
+  0-row delete cannot masquerade as success.
+- **Blocking validation:** a door with no label, or a films door that would
+  resolve to nothing, cannot be saved — the error renders on that card. An empty
+  door is never persisted as a duplicate rail.
+- **Empty state is honest:** with zero `discover` rows the panel offers the four
+  `DEFAULT_DOORS` as **Create these four doors**, and says that deleting every
+  door restores the built-ins rather than emptying the page.
+- Counts and previews are taken from `status in ('published','public')` **and**
+  a released `release_at`, i.e. the set the public read returns, not the wider
+  admin list.
 
 ## 10. Accessibility — measured, not assumed
 

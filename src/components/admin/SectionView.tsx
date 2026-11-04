@@ -8,7 +8,7 @@ import { token, font, control, radius, alpha } from '@/lib/tokens';
 const FilmsTab = dynamic(() => import('./FilmsTab'), { loading: () => <SectionSkeleton /> });
 const UploadFilmTab = dynamic(() => import('./UploadFilmTab'));
 const HomepageEditor = dynamic(() => import('./HomepageEditor'), { loading: () => <SectionSkeleton /> });
-const DiscoverEditor = dynamic(() => import('./DiscoverEditor'), { loading: () => <SectionSkeleton /> });
+const DiscoverEditor = dynamic(() => import('./discover/DiscoverEditor'), { loading: () => <SectionSkeleton /> });
 const CollectionsEditor = dynamic(() => import('./CollectionsEditor'), { loading: () => <SectionSkeleton /> });
 const FirstDraftTab = dynamic(() => import('./FirstDraftTab'), { loading: () => <SectionSkeleton /> });
 const SubmissionsTab = dynamic(() => import('./SubmissionsTab'), { loading: () => <SectionSkeleton /> });

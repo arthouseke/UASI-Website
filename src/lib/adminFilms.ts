@@ -13,6 +13,7 @@ export interface AdminFilmRow {
   arthouse: boolean;
   isDebut: boolean;
   originCountry: string;
+  movement: string;
   genres: string[];
   runtime: number | null;
   tagline: string;
@@ -20,6 +21,8 @@ export interface AdminFilmRow {
   hero: string;
   slug: string | null;
   publishedAt: string | null;
+  /** NULL means "already released". A future value is scheduled and invisible. */
+  releaseAt: string | null;
   createdAt: string;
   updatedAt: string;
   needsAttentionAt: string | null;
@@ -29,9 +32,9 @@ export interface AdminFilmRow {
 
 const LIST_COLUMNS = [
   'id', 'title', 'year', 'status', 'visibility', 'arthouse', 'is_debut',
-  'origin_country', 'genres', 'runtime', 'tagline', 'poster_url', 'hero_url',
+  'origin_country', 'genres', 'runtime', 'tagline', 'poster_url', 'hero_url', 'movement',
   'published_at', 'created_at', 'updated_at', 'needs_attention_at',
-  'needs_attention_reason', 'slug', 'video_url', 'movie_file_url',
+  'needs_attention_reason', 'slug', 'video_url', 'movie_file_url', 'release_at',
 ].join(',');
 
 let cache: AdminFilmRow[] | null = null;
@@ -70,6 +73,7 @@ export async function getAdminFilmList(): Promise<AdminFilmRow[]> {
       arthouse: row.arthouse === true,
       isDebut: row.is_debut === true,
       originCountry: String(row.origin_country || ''),
+      movement: String(row.movement || ''),
       genres: Array.isArray(row.genres) ? (row.genres as string[]) : [],
       runtime: row.runtime == null ? null : Number(row.runtime),
       tagline: String(row.tagline || ''),
@@ -77,6 +81,7 @@ export async function getAdminFilmList(): Promise<AdminFilmRow[]> {
       hero: String(row.hero_url || ''),
       slug: (row.slug as string | null) ?? null,
       publishedAt: (row.published_at as string | null) ?? null,
+      releaseAt: (row.release_at as string | null) ?? null,
       createdAt: String(row.created_at || ''),
       updatedAt: String(row.updated_at || row.created_at || ''),
       needsAttentionAt: (row.needs_attention_at as string | null) ?? null,
