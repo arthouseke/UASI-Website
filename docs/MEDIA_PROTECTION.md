@@ -7,8 +7,11 @@ of a **private** R2 bucket. Nothing else can read `cmaf/`.
 This document is the contract: token format, Worker routes, the rollout order,
 the free-tier ceiling, and what this does *not* protect against.
 
-Status: **Phase 28** — the code is in place and verified; the Worker is not
-deployed and the bucket is still public (see [Rollout](#rollout)).
+Status: **Phase 28 done — deployed and cut over.** The Worker is live at
+`https://arthouse-media.arthouseke.workers.dev`, `MEDIA_ORIGIN` points at it, and
+the R2 bucket's public (`r2.dev`) access is **disabled** — that host returns 401
+for every key, including packaged ladders and original sources. See
+[Rollout](#7-rollout) for what was done and in what order.
 
 ---
 
@@ -172,39 +175,68 @@ R2 egress is free, so the constraint is Worker requests, never bandwidth.
 
 ## 7. Rollout
 
-The order is load-bearing. Doing (4) before (2) takes the site down.
+The order is load-bearing. Doing (4) before (2) takes the site down. **All five
+steps below are done** — the sequence is kept as the record of how the cutover
+happened and as the order to follow if it ever has to be repeated.
 
-1. **Deploy the Worker with the bucket still public.**
-   `cd workers/media && npx wrangler deploy`, then
-   `npx wrangler secret put MEDIA_SIGNING_SECRET` and
-   `npx wrangler secret put MEDIA_KEY_MASTER` (same values as `.env.local`).
-   Check `GET /health`, then fetch a real ladder through `/p/…` and confirm the
-   playlist comes back rewritten with no `r2.dev` in it.
+1. **Deploy the Worker with the bucket still public.** ✅
+   `cd workers/media && npx wrangler deploy` → version
+   `9f3fd147-7114-4432-bd0e-2d65b97138b8`, bindings `MEDIA` → `arthouse-media`,
+   `MEDIA_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000`,
+   observability on. Secrets set with `wrangler secret bulk` from `.env.local`
+   (`MEDIA_SIGNING_SECRET`, `MEDIA_KEY_MASTER`) — the values were never printed.
+   `GET /health` OK; a real ladder fetched through `/p/…` came back rewritten with
+   no `r2.dev` in it.
 
-2. **Cut the app over.** Set `MEDIA_ORIGIN=https://arthouse-media.<account>.workers.dev`
-   in the app environment. Every player now resolves its URL from
-   `/api/media/token`.
+2. **Cut the app over.** ✅ `MEDIA_ORIGIN` is set in `.env.local` to the deployed
+   origin. Every player now resolves its URL from `/api/media/token`.
 
-3. **Verify playback**, including: a published film, a draft in the wizard
-   preview (owner scope), an audio track switch 30 minutes in, and a subtitle
-   track. A 401 anywhere means a token kind is wrong, not that auth is broken.
+3. **Verify playback.** ✅ Published film, restart-with-private-bucket, audio track
+   switch mid-film, subtitles — see [Verification](#10-verification).
 
-4. **Make the bucket private.** Remove the public R2 access / `r2.dev` route.
-   Only now is the hole actually closed.
+4. **Make the bucket private.** ✅ `npx wrangler r2 bucket dev-url disable
+   arthouse-media`. Only now is the hole actually closed. Cache-busted probes
+   return **401** for `master.m3u8`, `seg_1.m4s` **and `sources/<film>/source.mkv`**
+   — that last one matters, because the original upload was publicly readable
+   under the old bucket and was the worst part of the leak.
 
-5. **Backfill.** The 287 existing films stay plaintext and remain playable
-   because they are delivered through the same Worker; only the *package* is
-   unencrypted until re-encoded (Phase 30). Re-packaging a film produces a new
-   `jobId`, so each film flips over independently with no downtime.
+5. **Backfill.** N/A — see the correction below.
 
-`MEDIA_ORIGIN` unset is the bridge: `fetchMediaEntry()` falls back to the stored
-public URL so nothing breaks before step 1. Two answers are deliberately **not**
-bridged — `401` and `404` — because handing either of those a legacy public URL
-would reopen the hole the token endpoint exists to close.
+### Two corrections to what this document used to claim
 
-`R2_PUBLIC_URL` and `/api/media` (plus `toProxyUrl` in `useShakaPlayer`) are the
-pre-Worker path and become dead code after step 4. Delete them once every film is
-re-packaged.
+- **There is nothing to backfill.** The old text said "the 287 existing films stay
+  plaintext". In fact **one film of 287 has any media at all**: film 636
+  (*Canary Clip*, job 49) is the only row with `video_url`/`movie_file_url`. The
+  rest of the catalogue is metadata-only. "New uploads only" for Phase 30 is
+  therefore the whole library, not a 1-in-287 wait.
+- **`R2_PUBLIC_URL` must not be deleted.** It is no longer a delivery path, but
+  the transcoder uses it as a **key prefix** — `scripts/worker.mjs` strips
+  `${R2_PUBLIC_URL}/` and reads the object over the S3 API — and
+  `uploadServer.ts` builds stored source pointers from it. Removing it breaks
+  ingestion.
+
+### The bridge, and what it no longer bridges to
+
+`MEDIA_ORIGIN` unset is still the bridge in code: `fetchMediaEntry()` falls back to
+the stored public URL. With the bucket private that URL now 401s, so the bridge is
+**no longer a working path** — `MEDIA_ORIGIN` is required in every environment
+that serves video, including previews. Two answers are deliberately not bridged —
+`401` and `404` — because handing either one a legacy public URL would reopen the
+hole the token endpoint exists to close.
+
+### Edge cache
+
+URLs fetched from `r2.dev` *before* the switch can still be served from
+Cloudflare's edge cache for a short window. A plain request may look like it still
+works; a **cache-busted** request is the honest test and is what was used above.
+
+### Legacy path removed
+
+`/api/media/route.ts`, `/api/media/[...rest]/route.ts` and `toProxyUrl` in
+`useShakaPlayer.ts` are deleted — with the bucket private and every film delivered
+through the Worker they had nothing left to do. `/api/media/token` and
+`/api/media/approve-downgrade` remain.
+
 
 ## 8. Secrets
 
@@ -255,12 +287,23 @@ containment, and a full rewrite of the real `master.m3u8`, `stream_4.m3u8` and
 `master.mpd` for film 636 with no `r2.dev` host surviving and DASH `$Number$`
 templates intact.
 
+### Against the deployed Worker
+
+| suite | result | what it covered |
+|---|---|---|
+| live fetch | **17/17** | `/health`; no-token 401; wrong-secret 401; a film-636 token refused on another film (403); master playlist 200 with `application/vnd.apple.mpegurl` + `private, no-store`; no `r2.dev` host in the rewritten body; every URI attribute points at the Worker; a child playlist served on a freshly minted token; 36 segments; `Range` → 206 with exactly the requested 1024 bytes; `video/mp4`; `accept-ranges: bytes`; a `seg` token refused on a playlist route (401) |
+| CORS | **12/12** | preflight 204; origin echoed rather than `*`; `range` allowed; `content-range` exposed; 206 carries `access-control-allow-origin`; a foreign origin gets `null`; `POST` 405 |
+| app side | **8/8** | a stored `r2.dev` ladder mints a Worker URL with no `r2.dev` host; path shape `/p/636/49/master.m3u8` preserved; non-ladder URLs are not minted; `legacyPublicUrl` round-trips; the minted URL is accepted by the live Worker; anonymous token request 401; a missing film 401s **identically** to a film that isn't yours |
+| browser playback | pass | throwaway member played film 636 to 141.5 s of 141.48 s — **100 requests, 8 playlists + 64 segments, all on `workers.dev`, 0 to `r2.dev`, 0 failures**; audio switched Stereo → 5.1 at 1:40 into the film (`ah_audio = zxx|5`) with no error; 13 subtitle cues displaying |
+| after the bucket went private | pass | same film reloaded: duration 141.48, `readyState` 4, no player error, 14 Worker requests, 0 `r2.dev`, 0 failures |
+
 Commands:
 
 ```powershell
 npx tsc -p workers/media/tsconfig.json --noEmit   # Worker types
 npx tsc --noEmit                                  # app types (workers excluded)
 cd workers/media; npx wrangler deploy
+npx wrangler tail arthouse-media                  # live Worker logs
 ```
 
 `workers` is excluded from the root `tsconfig.json` on purpose: it targets

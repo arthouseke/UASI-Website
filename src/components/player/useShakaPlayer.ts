@@ -289,22 +289,6 @@ export function useShakaPlayer(
     };
   }, [state.audioTracks, state.textTracks, state.activeText, state.activeAudio]);
 
-  // Legacy delivery bridge. Films packaged before Phase 28 store a public
-  // `r2.dev` URL, and that host needs the local proxy for its `.m4s` MIME quirk
-  // (Shaka maps `.m4s` → `video/iso.segment`, which MSE rejects). Worker URLs
-  // are a different host, so they pass through here untouched — this filter
-  // becomes dead code once every film is re-packaged and the bucket is private,
-  // which is when `/api/media` can be deleted.
-  const toProxyUrl = (u: string): string => {
-    try {
-      const parsed = new URL(u);
-      if (parsed.protocol === 'https:' && parsed.hostname.endsWith('r2.dev')) {
-        return `/api/media?u=${encodeURIComponent(u)}`;
-      }
-    } catch { /* keep original */ }
-    return u;
-  };
-
   const codecOk = useCallback((codec?: string | null): boolean => {
     if (!codec) return false;
     const candidates: string[] = [codec];
@@ -367,13 +351,6 @@ export function useShakaPlayer(
           const player = new shakaNs.Player();
           if (token !== loadToken.current) { void player.destroy(); return; }
           shakaRef.current = player;
-
-          const net = player.getNetworkingEngine();
-          if (net) {
-            net.registerRequestFilter((_type, request) => {
-              request.uris = request.uris.map(toProxyUrl);
-            });
-          }
 
           await player.attach(video);
 
@@ -553,7 +530,7 @@ export function useShakaPlayer(
       const tt = v.addTextTrack('subtitles', s.label, s.lang);
       tt.mode = 'disabled';
       nativeSubsRef.current.set(key, tt);
-      fetch(toProxyUrl(s.url))
+      fetch(s.url)
         .then(r => { if (!r.ok) throw new Error('sub fetch failed'); return r.text(); })
         .then(text => {
           if (typeof VTTCue === 'undefined') return;
