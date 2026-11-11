@@ -1,0 +1,29 @@
+{
+  // Arthouse media Worker — the only delivery path for film media.
+  //
+  // Secrets (never in this file):
+  //   npx wrangler secret put MEDIA_SIGNING_SECRET
+  //   npx wrangler secret put MEDIA_KEY_MASTER      (Phase 30, AES-128)
+  //
+  // For local `wrangler dev`, put the same values in `.dev.vars` (gitignored).
+  "name": "arthouse-media",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+
+  "observability": {
+    "enabled": true
+  },
+
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "arthouse-media"
+    }
+  ],
+
+  "vars": {
+    // Browser origins allowed to embed the stream. Extend with the production
+    // domain when one exists. `*` disables the check (development only).
+    "MEDIA_ALLOWED_ORIGINS": "http://localhost:3000,http://127.0.0.1:3000"
+  }
+}

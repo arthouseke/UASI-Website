@@ -5,11 +5,14 @@
  * transcoder never writes them, so a real upload can serve a 4K HEVC ladder
  * while both columns are NULL. The master playlist is the only truthful source
  * for what a viewer can actually play, so the film page reads it server-side
- * (cached per manifest URL, which is versioned per job and therefore immutable).
+ * (cached per manifest object key, which is versioned per job and immutable).
  *
  * Failure policy: return null. The page then renders fewer facts. It must never
  * show a quality that was not actually measured.
  */
+
+import { mediaEntryForStoredUrl } from '@/lib/mediaToken';
+import { parseMediaRef } from '@/lib/mediaUrl';
 
 export interface DeliveryAudio {
   language: string;
@@ -189,15 +192,28 @@ export function audioSummary(specs: DeliverySpecs | null): string | null {
   return layout;
 }
 
-export async function getDeliverySpecs(url: string | null | undefined): Promise<DeliverySpecs | null> {
+export async function getDeliverySpecs(
+  url: string | null | undefined,
+  filmId?: number,
+): Promise<DeliverySpecs | null> {
   if (!url || !/\.m3u8(\?|$)/i.test(url)) return null;
 
-  const cached = cache.get(url);
+  // Cache on the object key, never the URL: once delivery goes through the
+  // Worker every minted URL carries a fresh token, so a URL-keyed cache would
+  // miss on every single film page. The key is immutable per packaged job.
+  const cacheKey = parseMediaRef(url)?.key || url;
+  const cached = cache.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.value;
+
+  // Prefer the Worker entry URL: it is the only readable path once the bucket is
+  // private. `mediaEntryForStoredUrl` returns null while `MEDIA_ORIGIN` is unset,
+  // which is the pre-cutover bridge back to the stored public object.
+  const entryUrl = filmId ? mediaEntryForStoredUrl(url, 'public', 'server') : null;
+  const target = entryUrl || url;
 
   let value: DeliverySpecs | null = null;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const response = await fetch(target, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (response.ok) {
       value = parseMasterPlaylist(await response.text());
     }
@@ -205,6 +221,6 @@ export async function getDeliverySpecs(url: string | null | undefined): Promise<
     value = null;
   }
 
-  cache.set(url, { value, expires: Date.now() + CACHE_TTL_MS });
+  cache.set(cacheKey, { value, expires: Date.now() + CACHE_TTL_MS });
   return value;
 }

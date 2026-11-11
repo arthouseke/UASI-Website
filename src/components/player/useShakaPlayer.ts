@@ -289,6 +289,12 @@ export function useShakaPlayer(
     };
   }, [state.audioTracks, state.textTracks, state.activeText, state.activeAudio]);
 
+  // Legacy delivery bridge. Films packaged before Phase 28 store a public
+  // `r2.dev` URL, and that host needs the local proxy for its `.m4s` MIME quirk
+  // (Shaka maps `.m4s` → `video/iso.segment`, which MSE rejects). Worker URLs
+  // are a different host, so they pass through here untouched — this filter
+  // becomes dead code once every film is re-packaged and the bucket is private,
+  // which is when `/api/media` can be deleted.
   const toProxyUrl = (u: string): string => {
     try {
       const parsed = new URL(u);

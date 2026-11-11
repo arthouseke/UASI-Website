@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Clock, Minus, Play } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import VideoPlayer from '@/components/VideoPlayer';
 import type { PlayerFilmInfo } from '@/components/PausePanel';
 import type { FilmDraftApi } from './useFilmDraft';
@@ -9,6 +10,7 @@ import type { IngestState } from './useIngestStatus';
 import { card, cardTitle, cardHint } from './wizardStyles';
 import { alpha, token, font, radius } from '@/lib/tokens';
 import { TEXT, ACCENT, MUTED } from './wizardStyles';
+import { fetchMediaEntry } from '@/lib/mediaEntryClient';
 
 // End-of-chain preview: watch the encoded film in the real player, plus the
 // trailer and extras, before publishing. Only meaningful once the pipeline has
@@ -30,6 +32,25 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
   const readiness = draftReadiness(w, w.isEdit);
   const remaining = readiness.filter(r => !r.ok);
   const goLive = goLiveSummary(w);
+
+  // The preview plays a *draft*, so its URL has to be minted for the owner —
+  // `/api/media/token` resolves that scope from the session. `resolved` carries
+  // the inputs it was minted for, so switching films or re-encoding can never
+  // leave a stale source mounted under a new title.
+  const filmId = w.filmId ?? null;
+  const wantKey = filmId && videoUrl ? `${filmId}:${videoUrl}` : null;
+  const [resolved, setResolved] = useState<{ key: string; src: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!wantKey || !filmId || !videoUrl) return;
+    let cancelled = false;
+    fetchMediaEntry(filmId, videoUrl).then((src) => {
+      if (!cancelled) setResolved({ key: wantKey, src });
+    });
+    return () => { cancelled = true; };
+  }, [wantKey, filmId, videoUrl]);
+
+  const previewSrc = resolved && resolved.key === wantKey ? resolved.src : null;
 
   const playerInfo: PlayerFilmInfo = {
     title: w.details.title || 'Untitled Film',
@@ -77,7 +98,13 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
 
       {videoUrl ? (
         <div style={{ aspectRatio: '16 / 9', overflow: 'hidden', background: '#000', border: `1px solid ${token.hairline}`, borderRadius: radius.md }}>
-          <VideoPlayer src={videoUrl} poster={poster} fit="stage" info={playerInfo} />
+          {previewSrc ? (
+            <VideoPlayer src={previewSrc} poster={poster} fit="stage" info={playerInfo} />
+          ) : (
+            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: token.muted }}>
+              Preparing preview…
+            </div>
+          )}
         </div>
       ) : (
         <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 12, lineHeight: 1.6, color: token.muted, border: `1px dashed ${alpha(token.muted, 0.3)}`, borderRadius: radius.md }}>

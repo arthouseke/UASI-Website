@@ -62,7 +62,7 @@ export default async function FilmDetailPage({ params }: PageProps) {
   // Real delivery facts (resolution ladder, audio layouts, subs, HDR) come from
   // the film's own master playlist. `films.resolution` / `films.audio` are
   // catalogue metadata the transcoder never writes, so they are only a fallback.
-  const delivery = await getDeliverySpecs(film.videoUrl);
+  const delivery = await getDeliverySpecs(film.videoUrl, film.id);
 
   const jsonLd = {
     '@context': 'https://schema.org',

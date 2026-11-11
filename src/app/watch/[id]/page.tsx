@@ -9,6 +9,7 @@ import type { PlayerFilmInfo } from '@/components/PausePanel';
 import { uuid } from '@/lib/utils';
 import { token } from '@/lib/tokens';
 import { resolveResume } from '@/lib/resume';
+import { fetchMediaEntry } from '@/lib/mediaEntryClient';
 
 const TEXT = token.text;
 
@@ -26,6 +27,9 @@ export default function WatchPage() {
   const [film, setFilm] = useState<Film | null>(null);
   const [loading, setLoading] = useState(true);
   const [startAt, setStartAt] = useState(0);
+  // The tokenised Worker URL. Resolved alongside the film so the player mounts
+  // once, on the right source, instead of loading a legacy URL and swapping it.
+  const [mediaSrc, setMediaSrc] = useState<string | null>(null);
   // Secure-context-safe UUID (crypto.randomUUID() is undefined over plain HTTP
   // to a LAN IP). Lazy useState initializer: runs once per mount, safe in render.
   const [sessionId] = useState(function uuidOnce() { return uuid(); });
@@ -56,8 +60,10 @@ export default function WatchPage() {
   useEffect(() => {
     if (!id) return;
     const filmId = Number(id);
-    // Film + resume position in one go: the player mounts only once the stored
-    // position is known, so resume never races the first seek.
+    // Film + resume position + media entry in one go: the player mounts only once
+    // the stored position and the delivery URL are both known, so resume never
+    // races the first seek and playback never starts on a URL that is about to
+    // be replaced.
     const resumeReq = Number.isFinite(filmId)
       ? fetch(`/api/watch-history?film_id=${filmId}`)
           .then((r) => r.json())
@@ -65,9 +71,16 @@ export default function WatchPage() {
           .catch(() => null)
       : Promise.resolve(null);
 
-    Promise.all([getFilmBySlug(id), resumeReq]).then(([f, entry]) => {
+    // No fallback here — the stored URL is only reachable after the film row
+    // loads, so the bridge is applied below once it does.
+    const mediaReq = Number.isFinite(filmId)
+      ? fetchMediaEntry(filmId, null)
+      : Promise.resolve(null);
+
+    Promise.all([getFilmBySlug(id), resumeReq, mediaReq]).then(([f, entry, media]) => {
       setFilm(f);
       setStartAt(resolveResume(entry, f?.runtime).startAt);
+      setMediaSrc(media ?? f?.videoUrl ?? null);
       setLoading(false);
     });
   }, [id]);
@@ -80,7 +93,7 @@ export default function WatchPage() {
     return <div style={{ height: '100dvh', background: '#000', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Film not found</div>;
   }
 
-  const videoSrc = film.videoUrl || null;
+  const videoSrc = mediaSrc;
   const runtime = fmtRuntime(film.runtime);
 
   const playerInfo: PlayerFilmInfo = {
