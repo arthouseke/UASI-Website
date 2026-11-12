@@ -18,6 +18,7 @@ export interface Env {
   MEDIA: R2Bucket;
   MEDIA_SIGNING_SECRET: string;
   MEDIA_ALLOWED_ORIGINS?: string;
+  MEDIA_DEV_ORIGIN_PATTERN?: string;
   MEDIA_KEY_MASTER?: string;
   MEDIA_ENCRYPT?: string;
   MEDIA_SEG_TTL_SECONDS?: string;
@@ -60,9 +61,36 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   };
 
   if (allowAll) headers['access-control-allow-origin'] = '*';
-  else if (origin && allowed.includes(origin)) headers['access-control-allow-origin'] = origin;
+  else if (origin && isAllowedOrigin(origin, allowed, env)) {
+    headers['access-control-allow-origin'] = origin;
+  }
 
   return headers;
+}
+
+// Compiling the dev pattern on every request is wasteful on a hot path, and a
+// malformed value must not 500 every segment — a bad pattern simply never
+// matches, which fails closed exactly like an origin missing from the list.
+const originPatternCache = new Map<string, RegExp | null>();
+
+function devOriginPattern(source: string): RegExp | null {
+  const cached = originPatternCache.get(source);
+  if (cached !== undefined) return cached;
+  let compiled: RegExp | null = null;
+  try {
+    compiled = new RegExp(source);
+  } catch {
+    compiled = null;
+  }
+  originPatternCache.set(source, compiled);
+  return compiled;
+}
+
+function isAllowedOrigin(origin: string, allowed: string[], env: Env): boolean {
+  if (allowed.includes(origin)) return true;
+  const pattern = (env.MEDIA_DEV_ORIGIN_PATTERN || '').trim();
+  if (!pattern) return false;
+  return devOriginPattern(pattern)?.test(origin) ?? false;
 }
 
 function plain(message: string, status: number, cors: Record<string, string>): Response {

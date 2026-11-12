@@ -139,8 +139,34 @@ the Shaka/MSE reason above; the real name stays in `?k=`.
 | `GET /s/:film/:job/*` | `seg` token | media object, `Range`-aware, 206 passthrough |
 | `GET /k/:film/:job` | `key` token | AES-128 key (Phase 30; 501 today) |
 
+### CORS is a delivery precondition
+
 CORS is an allowlist (`MEDIA_ALLOWED_ORIGINS`), not `*`. `OPTIONS` is answered for
 the player's preflight. Only `GET`/`HEAD` are accepted.
+
+An origin missing from that list is **not** a 401 and does not look like one. The
+Worker simply omits `access-control-allow-origin`, the browser discards a response
+that was otherwise a 200, and Shaka reports:
+
+```
+Error 1002  severity 2  category 1 (NETWORK)  data[2] === 0
+```
+
+`data[2] === 0` ("no HTTP status") is the signature to recognise. Every error the
+Worker *does* answer — 400, 401, 403, 404, 405 — carries the CORS headers, so a
+real status number means a token or key problem, and `0` means the origin was
+refused. The manifest itself is fine in that case; a direct navigation to the URL
+(a navigation, not a fetch) renders the playlist, which is a quick way to prove it.
+
+`MEDIA_DEV_ORIGIN_PATTERN` exists because the dev machine is reached by LAN
+address as well as localhost, and that address changes with DHCP — an explicit
+list alone breaks playback every time it does. Any origin matching the pattern
+(private-network host on `:3000`) is echoed in addition to the list.
+
+**Remove it before launch** (set it to `""`), and add the real domain to
+`MEDIA_ALLOWED_ORIGINS`. It is a development convenience, not the auth boundary:
+the HMAC token is, and `/api/media/token` is same-origin only, so a third-party
+page cannot mint a token to hand to this Worker.
 
 Files live in `workers/media/src/`:
 
@@ -182,8 +208,10 @@ happened and as the order to follow if it ever has to be repeated.
 1. **Deploy the Worker with the bucket still public.** ✅
    `cd workers/media && npx wrangler deploy` → version
    `9f3fd147-7114-4432-bd0e-2d65b97138b8`, bindings `MEDIA` → `arthouse-media`,
-   `MEDIA_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000`,
-   observability on. Secrets set with `wrangler secret bulk` from `.env.local`
+   `MEDIA_ALLOWED_ORIGINS` = localhost + `127.0.0.1` (+ the LAN address) and
+   `MEDIA_DEV_ORIGIN_PATTERN` covering private-network `:3000` origins (see
+   [CORS](#cors-is-a-delivery-precondition)), observability on. Secrets set with
+   `wrangler secret bulk` from `.env.local`
    (`MEDIA_SIGNING_SECRET`, `MEDIA_KEY_MASTER`) — the values were never printed.
    `GET /health` OK; a real ladder fetched through `/p/…` came back rewritten with
    no `r2.dev` in it.
@@ -205,10 +233,11 @@ happened and as the order to follow if it ever has to be repeated.
 ### Two corrections to what this document used to claim
 
 - **There is nothing to backfill.** The old text said "the 287 existing films stay
-  plaintext". In fact **one film of 287 has any media at all**: film 636
-  (*Canary Clip*, job 49) is the only row with `video_url`/`movie_file_url`. The
-  rest of the catalogue is metadata-only. "New uploads only" for Phase 30 is
-  therefore the whole library, not a 1-in-287 wait.
+  plaintext". In fact **one film of 287 has any media at all** — at cutover that
+  was film 636 (*Canary Clip*, job 49); it was deleted on 2026-11-12 and the one
+  playable row is now film 645 (*Canry Clip*, job 55). The rest of the catalogue
+  is metadata-only. "New uploads only" for Phase 30 is therefore the whole
+  library, not a 1-in-287 wait.
 - **`R2_PUBLIC_URL` must not be deleted.** It is no longer a delivery path, but
   the transcoder uses it as a **key prefix** — `scripts/worker.mjs` strips
   `${R2_PUBLIC_URL}/` and reads the object over the S3 API — and
@@ -293,6 +322,7 @@ templates intact.
 |---|---|---|
 | live fetch | **17/17** | `/health`; no-token 401; wrong-secret 401; a film-636 token refused on another film (403); master playlist 200 with `application/vnd.apple.mpegurl` + `private, no-store`; no `r2.dev` host in the rewritten body; every URI attribute points at the Worker; a child playlist served on a freshly minted token; 36 segments; `Range` → 206 with exactly the requested 1024 bytes; `video/mp4`; `accept-ranges: bytes`; a `seg` token refused on a playlist route (401) |
 | CORS | **12/12** | preflight 204; origin echoed rather than `*`; `range` allowed; `content-range` exposed; 206 carries `access-control-allow-origin`; a foreign origin gets `null`; `POST` 405 |
+| CORS by origin | **10/10 + 6/6 chain** | localhost, `127.0.0.1`, the LAN address, an earlier LAN address and `10.0.0.7` all echo; a `:4000` origin and a foreign `https://` origin get none; a no-token **401** still carries the header so the browser can read the rejection; then master → variant playlist → rendition playlist → `Range` segment (`206`, `content-range` exposed) with the header present at every hop |
 | app side | **8/8** | a stored `r2.dev` ladder mints a Worker URL with no `r2.dev` host; path shape `/p/636/49/master.m3u8` preserved; non-ladder URLs are not minted; `legacyPublicUrl` round-trips; the minted URL is accepted by the live Worker; anonymous token request 401; a missing film 401s **identically** to a film that isn't yours |
 | browser playback | pass | throwaway member played film 636 to 141.5 s of 141.48 s — **100 requests, 8 playlists + 64 segments, all on `workers.dev`, 0 to `r2.dev`, 0 failures**; audio switched Stereo → 5.1 at 1:40 into the film (`ah_audio = zxx|5`) with no error; 13 subtitle cues displaying |
 | after the bucket went private | pass | same film reloaded: duration 141.48, `readyState` 4, no player error, 14 Worker requests, 0 `r2.dev`, 0 failures |
