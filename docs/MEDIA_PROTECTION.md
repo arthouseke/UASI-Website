@@ -199,6 +199,12 @@ narrows who bothers to present one. It also does nothing about a download manage
 on sight of the URL, before any request is refused. Silence it at the source (add
 the site to IDM's "sites that should not be intercepted"), not here.
 
+One side effect, so nobody re-learns it the hard way: the diagnostic from the CORS
+section above — *open the URL in a browser tab and see if it renders* — now returns
+`403`. A top-level navigation is a no-`Origin` GET, so the gate refuses it. That is
+the gate working, not a regression; to fetch a manifest by hand, send an allowed
+`Origin`.
+
 Files live in `workers/media/src/`:
 
 - `index.ts` — routes, CORS, range passthrough
