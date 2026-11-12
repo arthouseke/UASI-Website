@@ -108,7 +108,29 @@ export interface UseShakaPlayerActions {
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-const MAX_AUTO_HEIGHT = 1080;
+/**
+ * Ceiling for the ABR ladder.
+ *
+ * This was 1080, which meant AUTO could never select a 4K rung however large
+ * the screen or however much room the connection had: the player upscaled a
+ * 6.6 Mbps-average 1080p encode to fill a 4K display, next to the 17.8
+ * Mbps-average 4K encode of the same film the ladder already carried. That
+ * reads as "banding plus slightly bumped down", not as a downgrade — both rungs
+ * are 10-bit Main10, so it was resolution and bitrate the whole way.
+ *
+ * `capLevelToPlayerSize` is what stops the ceiling becoming "always pull 4K":
+ * Shaka caps to the element's CSS size × device pixel ratio, so a small window
+ * stays on a small rung and fullscreen takes the top one. A manual pick is
+ * unaffected — it disables ABR outright.
+ */
+const MAX_HEIGHT = 2160;
+
+/** Auto-ABR config: display-aware, capped at the ladder's ceiling. */
+const autoAbr = () => ({
+  enabled: true,
+  capLevelToPlayerSize: true,
+  restrictions: { maxHeight: MAX_HEIGHT },
+});
 
 const LANG_LABELS: Record<string, string> = {
   en: 'English', eng: 'English', es: 'Spanish', spa: 'Spanish', fr: 'French', fra: 'French',
@@ -359,16 +381,15 @@ export function useShakaPlayer(
           const prefHeight = Number(qualityPref);
           manualHeightRef.current = qualityPref !== 'auto' && Number.isFinite(prefHeight) && prefHeight > 0 ? prefHeight : null;
           player.configure({
-            abr: {
-              enabled: qualityPref === 'auto',
-              restrictions: { maxHeight: qualityPref !== 'auto' && prefHeight >= 2160 ? prefHeight : MAX_AUTO_HEIGHT },
-            },
+            abr: qualityPref === 'auto'
+              ? autoAbr()
+              : { enabled: false, restrictions: { maxHeight: Math.max(prefHeight || 0, MAX_HEIGHT) } },
           });
 
           const syncQuals = () => {
             const tracks = player.getVariantTracks();
             const all = Array.from(new Set(tracks.map(t => t.height).filter((h): h is number => !!h))).sort((a, b) => a - b);
-            const heights = all.filter(h => h < 2160 || tracks.some(t => t.height === h && codecOk(t.videoCodec)));
+            const heights = all.filter(h => tracks.some(t => t.height === h && codecOk(t.videoCodec)));
             const active = tracks.find(t => t.active);
             const activeHeight = active?.height && active.height > 0 ? active.height : -1;
             qualityHeightRef.current = activeHeight;
@@ -424,8 +445,8 @@ export function useShakaPlayer(
             if (activeHeight >= 2160 && !downgradedRef.current) {
               downgradedRef.current = true;
               try { localStorage.setItem('ah_quality', 'auto'); } catch { /* noop */ }
-              try { player.configure({ abr: { enabled: true, restrictions: { maxHeight: MAX_AUTO_HEIGHT } } }); } catch { /* noop */ }
-              setState(prev => ({ ...prev, notice: 'Playback trouble on 4K — switched to 1080p' }));
+              try { player.configure({ abr: autoAbr() }); } catch { /* noop */ }
+              setState(prev => ({ ...prev, notice: 'Playback trouble on 4K — switched to auto' }));
               setTimeout(() => setState(prev => ({ ...prev, notice: null })), 4000);
               void player.unload()
                 .then(() => player.load(src))
@@ -468,7 +489,7 @@ export function useShakaPlayer(
               const pool = player.getVariantTracks().filter(t => t.height === h && codecOk(t.videoCodec));
               const variant = pool[0];
               if (variant) {
-                player.configure({ abr: { enabled: false, restrictions: { maxHeight: Math.max(h, 2160) } } });
+                player.configure({ abr: { enabled: false, restrictions: { maxHeight: Math.max(h, MAX_HEIGHT) } } });
                 player.selectVariantTrack(variant, true);
                 syncQuals();
               }
@@ -746,7 +767,7 @@ export function useShakaPlayer(
       if (h === null) {
         try { localStorage.setItem('ah_quality', 'auto'); } catch { /* noop */ }
         manualHeightRef.current = null;
-        player.configure({ abr: { enabled: true, restrictions: { maxHeight: MAX_AUTO_HEIGHT } } });
+        player.configure({ abr: autoAbr() });
         setState(prev => ({ ...prev, qualityHeight: -1 }));
         qualityHeightRef.current = -1;
         return;
@@ -767,7 +788,7 @@ export function useShakaPlayer(
       console.info('[useShakaPlayer] quality switch', { from: active?.height, to: h, preservedAudio: variant.audioGroupId === activeGroup });
       try { localStorage.setItem('ah_quality', String(h)); } catch { /* noop */ }
       manualHeightRef.current = h;
-      player.configure({ abr: { enabled: false, restrictions: { maxHeight: Math.max(h, 2160) } } });
+      player.configure({ abr: { enabled: false, restrictions: { maxHeight: Math.max(h, MAX_HEIGHT) } } });
       player.selectVariantTrack(variant, true);
       qualityHeightRef.current = h;
       setState(prev => ({ ...prev, qualityHeight: h }));

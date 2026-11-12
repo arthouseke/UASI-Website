@@ -3,6 +3,8 @@ import {
   Syne,
   Hanken_Grotesk,
   IBM_Plex_Mono,
+  Montserrat,
+  Roboto,
   Big_Shoulders } from "next/font/google";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -24,6 +26,27 @@ const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+});
+
+/**
+ * Caption faces — viewer-owned, never used in chrome.
+ *
+ * The one documented departure from DESIGN.md's four-family table: the player
+ * offers Montserrat or Roboto for subtitles because the viewer is reading
+ * running dialogue at whatever size and contrast the scene allows, and that is a
+ * different job from the product's typography. One weight each, latin subset,
+ * so the cost is two small self-hosted files.
+ */
+const captionMontserrat = Montserrat({
+  variable: "--font-caption-montserrat",
+  subsets: ["latin"],
+  weight: ["500"],
+});
+
+const captionRoboto = Roboto({
+  variable: "--font-caption-roboto",
+  subsets: ["latin"],
+  weight: ["500"],
 });
 
 const bigShoulders = Big_Shoulders({
@@ -78,7 +101,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full", hanken.variable, syne.variable, plexMono.variable, bigShoulders.variable, "font-sans", "dark")}
+      className={cn("h-full", hanken.variable, syne.variable, plexMono.variable, bigShoulders.variable, captionMontserrat.variable, captionRoboto.variable, "font-sans", "dark")}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

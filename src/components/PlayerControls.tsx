@@ -6,6 +6,16 @@ import {
   RotateCcw, RotateCw, Settings, ChevronRight, Check, ListVideo,
 } from 'lucide-react';
 import { player as P, font, palette, alpha, radius } from '@/lib/tokens';
+import {
+  CAPTION_BACKGROUND_LABEL,
+  CAPTION_FONT_LABEL,
+  CAPTION_FONT_OPTIONS,
+  CAPTION_SIZE_LABEL,
+  captionSummary,
+  type CaptionBackground,
+  type CaptionPrefs,
+  type CaptionSize,
+} from '@/lib/captionPrefs';
 
 type Range = { start: number; end: number };
 
@@ -53,6 +63,15 @@ interface Props {
   activeAudio: string | null;
   statsOn: boolean;
   infoOn: boolean;
+  /** Viewer caption styling — shared by both caption renderers. */
+  captionPrefs: CaptionPrefs;
+  onCaptionPrefs: (patch: Partial<CaptionPrefs>) => void;
+  /**
+   * Reports whether a menu is open, so the fullscreen chrome auto-hide can hold
+   * off. Without it, reading a caption change for 2.6s in fullscreen would
+   * unmount the very menu you are using.
+   */
+  onMenuToggle?: (open: boolean) => void;
   onPlayPause: () => void;
   onSeek: (t: number) => void;
   onSkip: (d: number) => void;
@@ -113,11 +132,17 @@ const chipBase: React.CSSProperties = {
  * Shared popover keyboard contract: focus the selected/first item on open,
  * arrow between items, Home/End, Escape closes and hands focus back, Tab closes
  * and lets focus continue naturally.
+ *
+ * `view` is the settings submenu's current level. A submenu here is a view
+ * swap, not an expansion, so the row that was focused when it was opened no
+ * longer exists — without re-running on `view`, focus would fall to `<body>`
+ * and a keyboard user would be stranded outside the menu they just opened.
  */
 function useMenuKeys(
   open: boolean,
   ref: React.RefObject<HTMLDivElement | null>,
   onClose: (refocusTrigger: boolean) => void,
+  view = 'root',
 ) {
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
@@ -133,7 +158,9 @@ function useMenuKeys(
 
     // Listboxes open on the active option; menus open on the first item (a menu
     // is a list of commands, and its checked rows are toggles, not the cursor).
+    // A submenu opens on its current choice, which is what the viewer came to change.
     const initial = items().find(i => i.getAttribute('role') === 'option' && i.getAttribute('aria-selected') === 'true')
+      || (view === 'root' ? undefined : items().find(i => i.getAttribute('aria-checked') === 'true'))
       || items()[0];
     initial?.focus();
 
@@ -155,7 +182,7 @@ function useMenuKeys(
 
     el.addEventListener('keydown', onKey);
     return () => el.removeEventListener('keydown', onKey);
-  }, [open, ref]);
+  }, [open, ref, view]);
 }
 
 /* ── Scrubber ── */
@@ -389,10 +416,10 @@ function ChipOption({ active, onSelect, children }: { active: boolean; onSelect:
 }
 
 /* ── Settings menu — click/keyboard only, same surface language as the chips ── */
-type SettingsView = 'root' | 'speed';
+type SettingsView = 'root' | 'speed' | 'captions';
 
 function SettingsMenu(props: Props) {
-  const { rate, onRate, pipSupported, pip, onTogglePip, statsOn, onToggleStats, infoOn, onToggleInfo } = props;
+  const { rate, onRate, pipSupported, pip, onTogglePip, statsOn, onToggleStats, infoOn, onToggleInfo, captionPrefs, onCaptionPrefs } = props;
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SettingsView>('root');
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -403,7 +430,16 @@ function SettingsMenu(props: Props) {
     setView('root');
     if (refocusTrigger) btnRef.current?.focus();
   };
-  useMenuKeys(open, panelRef, close);
+  useMenuKeys(open, panelRef, close, view);
+
+  // Hold the chrome open while this menu is (the settings menu is the one that
+  // stays open across several picks, e.g. reading three caption sizes).
+  const { onMenuToggle } = props;
+  useEffect(() => {
+    if (!onMenuToggle) return;
+    onMenuToggle(open);
+    return () => onMenuToggle(false);
+  }, [open, onMenuToggle]);
 
   const row = (active: boolean): React.CSSProperties => ({
     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
@@ -419,6 +455,10 @@ function SettingsMenu(props: Props) {
   );
 
   const divider = <div role="separator" style={{ height: 1, background: P.menuRule, margin: '3px 4px' }} />;
+
+  // No subtitle track, no caption controls — the same rule the CC chip follows.
+  // A styling menu for captions that cannot appear is a dead control.
+  const hasCaptions = (props.subtitles?.length ?? 0) > 0;
 
   const toggleRow = (label: string, on: boolean, onClick: () => void) => (
     <button
@@ -436,6 +476,73 @@ function SettingsMenu(props: Props) {
         {label}
       </span>
       {value(on ? 'On' : 'Off')}
+    </button>
+  );
+
+  /** A row that opens a submenu, with its current value on the right. */
+  const submenuRow = (label: string, summary: string, active: boolean, target: SettingsView) => (
+    <button
+      role="menuitem" aria-haspopup="menu" tabIndex={-1}
+      onClick={(e) => { e.stopPropagation(); setView(target); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseEnter={e => { e.currentTarget.style.background = P.menuRow; }}
+      onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+      onFocus={e => { e.currentTarget.style.background = P.menuRow; }}
+      onBlur={e => { e.currentTarget.style.background = 'none'; }}
+      style={row(active)}
+    >
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }} />
+        {label}
+      </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        {value(summary)}
+        <ChevronRight size={11} color={palette.smoke} />
+      </span>
+    </button>
+  );
+
+  /**
+   * A caption choice. Unlike Speed, picking one keeps the submenu open: the
+   * whole point is watching the words on screen change size, box and face.
+   */
+  const choiceRow = (label: string, active: boolean, onPick: () => void) => (
+    <button
+      role="menuitemradio" aria-checked={active} tabIndex={-1}
+      onClick={(e) => { e.stopPropagation(); onPick(); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseEnter={e => { e.currentTarget.style.background = P.menuRow; }}
+      onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+      onFocus={e => { e.currentTarget.style.background = P.menuRow; }}
+      onBlur={e => { e.currentTarget.style.background = 'none'; }}
+      style={row(active)}
+    >
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }}>{active && <Check size={12} />}</span>
+        {label}
+      </span>
+    </button>
+  );
+
+  /** A submenu section heading — apparatus voice, never a menu item. */
+  const groupLabel = (text: string) => (
+    <div style={{
+      padding: '5px 8px 2px',
+      fontFamily: font.mono, fontSize: 9, letterSpacing: '0.1em',
+      textTransform: 'uppercase', color: palette.smoke,
+    }}>{text}</div>
+  );
+
+  const backRow = (
+    <button
+      role="menuitem" tabIndex={-1}
+      onClick={(e) => { e.stopPropagation(); setView('root'); }}
+      onPointerDown={(e) => e.stopPropagation()}
+      style={{ ...row(true), fontWeight: 600, gap: 6 }}
+    >
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <ChevronRight size={11} style={{ transform: 'rotate(180deg)' }} /> Back
+      </span>
     </button>
   );
 
@@ -462,30 +569,13 @@ function SettingsMenu(props: Props) {
           style={{
             position: 'absolute', bottom: 'calc(100% + 6px)', right: 0, zIndex: 30,
             background: P.menuBg, border: `1px solid ${P.menuBorder}`, borderRadius: radius.md,
-            padding: 4, minWidth: 200,
+            padding: 4, minWidth: 224,
           }}
         >
           {view === 'root' ? (
             <>
-              <button
-                role="menuitem" aria-haspopup="menu" aria-expanded={false} tabIndex={-1}
-                onClick={(e) => { e.stopPropagation(); setView('speed'); }}
-                onPointerDown={(e) => e.stopPropagation()}
-                onMouseEnter={e => { e.currentTarget.style.background = P.menuRow; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
-                onFocus={e => { e.currentTarget.style.background = P.menuRow; }}
-                onBlur={e => { e.currentTarget.style.background = 'none'; }}
-                style={row(rate !== 1)}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }} />
-                  Speed
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  {value(rate === 1 ? '1×' : `${rate}×`)}
-                  <ChevronRight size={11} color={palette.smoke} />
-                </span>
-              </button>
+              {submenuRow('Speed', rate === 1 ? '1×' : `${rate}×`, rate !== 1, 'speed')}
+              {hasCaptions && submenuRow('Captions', captionSummary(captionPrefs), false, 'captions')}
               {pipSupported && (
                 <>
                   {divider}
@@ -497,18 +587,9 @@ function SettingsMenu(props: Props) {
               {divider}
               {toggleRow('Video stats', statsOn, onToggleStats)}
             </>
-          ) : (
+          ) : view === 'speed' ? (
             <>
-              <button
-                role="menuitem" tabIndex={-1}
-                onClick={(e) => { e.stopPropagation(); setView('root'); }}
-                onPointerDown={(e) => e.stopPropagation()}
-                style={{ ...row(true), fontWeight: 600, gap: 6 }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <ChevronRight size={11} style={{ transform: 'rotate(180deg)' }} /> Back
-                </span>
-              </button>
+              {backRow}
               {divider}
               {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(r => (
                 <button
@@ -528,6 +609,31 @@ function SettingsMenu(props: Props) {
                   </span>
                 </button>
               ))}
+            </>
+          ) : (
+            <>
+              {backRow}
+              {divider}
+              <div role="group" aria-label="Caption size">
+                {groupLabel('Size')}
+                {(['small', 'medium', 'large'] as CaptionSize[]).map(s => (
+                  <div key={s}>{choiceRow(CAPTION_SIZE_LABEL[s], captionPrefs.size === s, () => onCaptionPrefs({ size: s }))}</div>
+                ))}
+              </div>
+              {divider}
+              <div role="group" aria-label="Caption background">
+                {groupLabel('Background')}
+                {(['box', 'none'] as CaptionBackground[]).map(b => (
+                  <div key={b}>{choiceRow(CAPTION_BACKGROUND_LABEL[b], captionPrefs.background === b, () => onCaptionPrefs({ background: b }))}</div>
+                ))}
+              </div>
+              {divider}
+              <div role="group" aria-label="Caption font">
+                {groupLabel('Font')}
+                {CAPTION_FONT_OPTIONS.map(f => (
+                  <div key={f}>{choiceRow(CAPTION_FONT_LABEL[f], captionPrefs.font === f, () => onCaptionPrefs({ font: f }))}</div>
+                ))}
+              </div>
             </>
           )}
         </div>

@@ -7,6 +7,8 @@ import PausePanel, { PlayerFilmInfo } from './PausePanel';
 import PlayerStats from './player/PlayerStats';
 import ChaptersPanel from './player/ChaptersPanel';
 import { useShakaPlayer } from './player/useShakaPlayer';
+import { useCaptionStyle } from './player/useCaptionStyle';
+import { loadCaptionPrefs, saveCaptionPrefs, type CaptionPrefs } from '@/lib/captionPrefs';
 import { player as P, font, palette, alpha, radius } from '@/lib/tokens';
 
 interface Props {
@@ -78,6 +80,20 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     } catch { return true; }
   });
   const [showStats, setShowStats] = useState(false);
+  // True while a player menu is open — the fullscreen auto-hide stands down.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Caption styling is the viewer's, not the film's, so it lives beside the
+  // other sticky preferences (`ah_pause_info`, `ah_quality`, `ah_audio`) and is
+  // restored before the first frame.
+  const [captionPrefs, setCaptionPrefs] = useState<CaptionPrefs>(loadCaptionPrefs);
+  const patchCaptionPrefs = useCallback((patch: Partial<CaptionPrefs>) => {
+    setCaptionPrefs(prev => {
+      const next = { ...prev, ...patch };
+      saveCaptionPrefs(next);
+      return next;
+    });
+  }, []);
+  useCaptionStyle(videoRef, captionPrefs);
   // One right-hand panel at a time: the pause details overlay or the manual
   // chapter list. Chapters never open themselves.
   const [rightPanel, setRightPanel] = useState<'info' | 'chapters' | null>(null);
@@ -98,20 +114,22 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     setPausePanelDismissed(false);
     setChromeHidden(false);
     setRightPanel(null);
+    setMenuOpen(false);
   }
 
   if (p.playing && !playedOnce) setPlayedOnce(true);
 
   // Auto-hide the chrome — FULLSCREEN ONLY. Inline, the island is permanent.
+  // An open menu suspends it: the menu lives inside the chrome.
   useEffect(() => {
     if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
-    if (p.fullscreen && p.playing && !p.buffering && !p.error) {
+    if (p.fullscreen && p.playing && !p.buffering && !p.error && !menuOpen) {
       hideTimer.current = setTimeout(() => setChromeHidden(true), CHROME_HIDE_MS);
     }
     return () => {
       if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
     };
-  }, [p.playing, p.buffering, p.error, p.fullscreen]);
+  }, [p.playing, p.buffering, p.error, p.fullscreen, menuOpen]);
 
   // Leaving fullscreen always restores the chrome. Handled in the external
   // event (not an effect watching state) so it is a real subscription update.
@@ -140,10 +158,10 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const poke = useCallback(() => {
     setChromeHidden(false);
     if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
-    if (p.fullscreen && !p.error && p.playing && !p.buffering) {
+    if (p.fullscreen && !p.error && p.playing && !p.buffering && !menuOpen) {
       hideTimer.current = setTimeout(() => setChromeHidden(true), CHROME_HIDE_MS);
     }
-  }, [p.error, p.playing, p.buffering, p.fullscreen]);
+  }, [p.error, p.playing, p.buffering, p.fullscreen, menuOpen]);
 
   const dismissPausePanel = useCallback(() => {
     setPausePanelDismissed(true);
@@ -277,6 +295,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       aria-roledescription="video player"
       aria-label={info?.title ? `Video player: ${info.title}` : 'Video player'}
       aria-busy={p.buffering || undefined}
+      className="ah-player"
       style={shellStyle}
     >
       <div
@@ -391,6 +410,9 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
                   infoOn={pauseInfo}
                   onToggleInfo={toggleInfo}
                   onToggleChapters={toggleChapters}
+                  captionPrefs={captionPrefs}
+                  onCaptionPrefs={patchCaptionPrefs}
+                  onMenuToggle={setMenuOpen}
                 />
               </div>
             )}

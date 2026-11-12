@@ -63,6 +63,15 @@ weight, or spacing — not with a new use of that color.
 | Utility | IBM Plex Mono | 400–500 | Numbers, timestamps, status, earnings, frame data | Never decorative |
 | Tag / Credit | Big Shoulders | 600 | Small labels, credits, tags | Max 14px, never a headline |
 
+**Caption faces (viewer-owned, not chrome).** The player lets the viewer set
+subtitle size, background and face, and offers **Montserrat** or **Roboto** for
+the last of those. This is the one documented departure from the four families
+above: reading running dialogue — at whatever size the viewer needs and whatever
+contrast the scene happens to give — is a different job from the product's
+typography, and it is the viewer's choice, not ours. Both are self-hosted, one
+weight (500), latin subset. They are loaded for captions only and never used in
+chrome, headings, labels or controls.
+
 ## 5. Grid
 
 - 12-column grid, large margins, consistent spacing, strong alignment.
