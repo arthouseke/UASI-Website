@@ -168,6 +168,37 @@ list alone breaks playback every time it does. Any origin matching the pattern
 the HMAC token is, and `/api/media/token` is same-origin only, so a third-party
 page cannot mint a token to hand to this Worker.
 
+### The Origin gate
+
+Content routes (`/p/`, `/s/`, `/k/`) require a request that presents an allowed
+`Origin`. `/health` does not — it answers probes that have none.
+
+The reason is not CORS. A browser playing the film makes a CORS fetch, so it
+**always** sends `Origin`. A download manager pointed at the same URL fetches it
+itself and sends none. Refusing the second costs real playback nothing (every hop
+was verified to carry the header) and turns "paste the URL into IDM" into "write
+a client that sets a header".
+
+- Origin present and allowed → served.
+- Origin present but not allowed → `403`, and deliberately **not** echoed, so a
+  hostile page learns nothing.
+- Origin absent → `403`, **unless** the token's signed `u` claim is `server`.
+
+That exception is the film page's meta strip. `getDeliverySpecs` parses the
+film's own master playlist on the server — no browser, therefore no `Origin` — and
+Next already marks exactly those tokens `u: 'server'`. The claim is inside the
+HMAC, so it cannot be forged without the signing secret, and those tokens live
+120 s.
+
+**What it does and does not buy.** It stops the default non-browser client: `curl`,
+a download manager, a scraped manifest. It does **not** stop a client that sets an
+`Origin` header — that is a five-line script, and only DRM (Phase 31, out of scope)
+would actually close it. The token remains the auth boundary; the gate only
+narrows who bothers to present one. It also does nothing about a download manager
+*offering* to download: that popup is the client's own browser integration firing
+on sight of the URL, before any request is refused. Silence it at the source (add
+the site to IDM's "sites that should not be intercepted"), not here.
+
 Files live in `workers/media/src/`:
 
 - `index.ts` — routes, CORS, range passthrough
@@ -299,6 +330,9 @@ Stated plainly so nobody assumes more than is true:
 - **Not a rate limit.** One session can pull the whole film once, as fast as the
   network allows. Phase 29's durable object is where per-session pacing belongs.
 - **No concurrency limit.** Phase 29.
+- **Not a wall against a header.** The Origin gate (§ 4) refuses non-browser
+  clients that send no `Origin`, which is every off-the-shelf download manager.
+  A script that sets `Origin: http://localhost:3000` walks straight through it.
 
 What it *does* do: no anonymous access, no guessable public URL, no working link
 you can post, and every fetch attributable to a member id and a playback session
@@ -323,6 +357,7 @@ templates intact.
 | live fetch | **17/17** | `/health`; no-token 401; wrong-secret 401; a film-636 token refused on another film (403); master playlist 200 with `application/vnd.apple.mpegurl` + `private, no-store`; no `r2.dev` host in the rewritten body; every URI attribute points at the Worker; a child playlist served on a freshly minted token; 36 segments; `Range` → 206 with exactly the requested 1024 bytes; `video/mp4`; `accept-ranges: bytes`; a `seg` token refused on a playlist route (401) |
 | CORS | **12/12** | preflight 204; origin echoed rather than `*`; `range` allowed; `content-range` exposed; 206 carries `access-control-allow-origin`; a foreign origin gets `null`; `POST` 405 |
 | CORS by origin | **10/10 + 6/6 chain** | localhost, `127.0.0.1`, the LAN address, an earlier LAN address and `10.0.0.7` all echo; a `:4000` origin and a foreign `https://` origin get none; a no-token **401** still carries the header so the browser can read the rejection; then master → variant playlist → rendition playlist → `Range` segment (`206`, `content-range` exposed) with the header present at every hop |
+| Origin gate | **27/27** | no `Origin` → `403` on `/p/`, `/s/` and `/k/`; `https://evil.example`, a `:4000` origin and `null` → `403`; the LAN origin → `200` + echo; the whole chain (master → variant → rendition → `Range` segment `206`, `content-range` exposed) unaffected; `HEAD` unaffected; a no-token `401` and a film-mismatch `403` still reachable, so the gate did not swallow the route's own refusals; `/health` open with no origin; `POST` `405`; a signed `u:'server'` token allowed with **no** `Origin` (the film page's specs), a member token refused, and a forged `server` claim refused |
 | app side | **8/8** | a stored `r2.dev` ladder mints a Worker URL with no `r2.dev` host; path shape `/p/636/49/master.m3u8` preserved; non-ladder URLs are not minted; `legacyPublicUrl` round-trips; the minted URL is accepted by the live Worker; anonymous token request 401; a missing film 401s **identically** to a film that isn't yours |
 | browser playback | pass | throwaway member played film 636 to 141.5 s of 141.48 s — **100 requests, 8 playlists + 64 segments, all on `workers.dev`, 0 to `r2.dev`, 0 failures**; audio switched Stereo → 5.1 at 1:40 into the film (`ah_audio = zxx|5`) with no error; 13 subtitle cues displaying |
 | after the bucket went private | pass | same film reloaded: duration 141.48, `readyState` 4, no player error, 14 Worker requests, 0 `r2.dev`, 0 failures |

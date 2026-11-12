@@ -45,14 +45,38 @@ function segmentTtl(env: Env): number {
   return Math.min(Math.max(raw, 300), 24 * 60 * 60);
 }
 
-function corsHeaders(request: Request, env: Env): Record<string, string> {
-  const origin = request.headers.get('origin') || '';
+/**
+ * Who is asking, and may they fetch content at all?
+ *
+ * Resolved once per request because the answer drives two things: the CORS
+ * headers to echo, and the Origin gate below. Computing it twice per segment
+ * would mean splitting `MEDIA_ALLOWED_ORIGINS` twice on the hottest path in the
+ * product.
+ */
+interface OriginPolicy {
+  /** the request's Origin header, '' when absent */
+  origin: string;
+  allowAll: boolean;
+  /** true when this request may fetch `/p/`, `/s/` or `/k/` */
+  permitted: boolean;
+}
+
+function originPolicy(request: Request, env: Env): OriginPolicy {
   const allowed = (env.MEDIA_ALLOWED_ORIGINS || '')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
   const allowAll = allowed.includes('*');
+  const origin = request.headers.get('origin') || '';
 
+  return {
+    origin,
+    allowAll,
+    permitted: allowAll || (!!origin && isAllowedOrigin(origin, allowed, env)),
+  };
+}
+
+function corsHeaders(policy: OriginPolicy): Record<string, string> {
   const headers: Record<string, string> = {
     'access-control-allow-headers': 'range, accept, content-type',
     'access-control-allow-methods': 'GET, HEAD, OPTIONS',
@@ -60,12 +84,46 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
     vary: 'origin',
   };
 
-  if (allowAll) headers['access-control-allow-origin'] = '*';
-  else if (origin && isAllowedOrigin(origin, allowed, env)) {
-    headers['access-control-allow-origin'] = origin;
+  if (policy.allowAll) headers['access-control-allow-origin'] = '*';
+  else if (policy.origin && policy.permitted) {
+    headers['access-control-allow-origin'] = policy.origin;
   }
 
   return headers;
+}
+
+/**
+ * Content routes — the ones that return film bytes.
+ *
+ * `/health` is deliberately not in here: it answers probes that have no origin,
+ * and locking it would break the liveness check for no protective value.
+ */
+const CONTENT_ROUTES = new Set(['p', 's', 'k']);
+
+/** Route prefix → the token kind that route accepts. */
+const ROUTE_TOKEN_KIND: Record<string, 'man' | 'seg' | 'key'> = {
+  p: 'man',
+  s: 'seg',
+  k: 'key',
+};
+
+/**
+ * Server-to-server reads.
+ *
+ * The film page's meta strip (renditions, audio layout, colour space) parses the
+ * film's **own** master playlist on the server, where there is no browser and
+ * therefore no `Origin`. Next marks exactly those tokens `u: 'server'` — a
+ * signed claim minted only by `getDeliverySpecs`, never handed to a browser.
+ *
+ * Honouring it is deliberately narrower than accepting "no Origin at all": it
+ * requires a valid HMAC over the claim, which a download manager cannot forge
+ * without the signing secret. These tokens also live 120 s.
+ */
+async function isServerRead(url: URL, env: Env, route: string): Promise<boolean> {
+  const kind = ROUTE_TOKEN_KIND[route];
+  if (!kind) return false;
+  const claims = await verifyToken(url.searchParams.get('t'), env.MEDIA_SIGNING_SECRET, kind);
+  return claims?.u === 'server';
 }
 
 // Compiling the dev pattern on every request is wasteful on a hot path, and a
@@ -253,7 +311,8 @@ async function serveKey(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const cors = corsHeaders(request, env);
+    const policy = originPolicy(request, env);
+    const cors = corsHeaders(policy);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -268,6 +327,34 @@ export default {
           status: 200,
           headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' },
         });
+      }
+
+      // The Origin gate.
+      //
+      // A browser playing the film is making a CORS fetch, which always carries
+      // `Origin`; a download manager pointed at the same URL fetches it itself
+      // and carries none. Refusing the second costs real playback nothing (every
+      // hop was verified to send it) and turns "paste the URL into IDM" into
+      // "write a client that sets a header".
+      //
+      // Two deliberate exceptions: a request with a non-allowed Origin is refused
+      // outright, while a request with *no* Origin is allowed through only for a
+      // signed `u: 'server'` token (the film page's metadata read).
+      //
+      // Stated plainly: this is a speed bump, not a wall. A client that sets an
+      // `Origin` passes, which is why only DRM would actually close this and why
+      // DRM is out of scope (docs/MEDIA_PROTECTION.md § 9). The token is still
+      // the auth boundary — this only narrows who bothers to present one.
+      if (CONTENT_ROUTES.has(segments[0]) && !policy.permitted) {
+        const serverRead = !policy.origin && (await isServerRead(url, env, segments[0]));
+        if (!serverRead) {
+          // Logged because it is the rejection that should never happen during
+          // legitimate playback: an absent Origin is a non-browser client.
+          if (!policy.origin) {
+            console.warn('[arthouse-media] blocked a no-origin request', url.pathname);
+          }
+          return plain('forbidden origin', 403, cors);
+        }
       }
 
       if (segments[0] === 'p') return await servePlaylist(request, url, env, cors, segments);
