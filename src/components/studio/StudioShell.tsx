@@ -10,6 +10,7 @@ import { useBreakpoint } from '@/lib/data';
 import { STUDIO_CATEGORIES, isStudioActive, studioSectionTitle } from '@/lib/studioNav';
 import { token as t, font as f, alpha as a, palette as p, radius } from '@/lib/tokens';
 import Wordmark from '@/components/Wordmark';
+import AccountAvatar from '@/components/chrome/AccountAvatar';
 
 /**
  * The Studio shell — the Creator surface's answer to `AdminShell`.
@@ -45,7 +46,7 @@ function StudioWordmark({ size, small = false }: { size: number; small?: boolean
   );
 }
 
-export default function StudioShell({ email = '', children }: { email?: string; children: ReactNode }) {
+export default function StudioShell({ email = '', avatarUrl = null, children }: { email?: string; avatarUrl?: string | null; children: ReactNode }) {
   const pathname = usePathname() || '';
   const router = useRouter();
   const { isMobile } = useBreakpoint();
@@ -136,7 +137,10 @@ export default function StudioShell({ email = '', children }: { email?: string; 
         </div>
         {menuOpen && (
           <div style={{ background: t.bg, borderBottom: `1px solid ${a(t.text, 0.06)}` }}>
-            <div style={{ padding: '12px 20px', fontSize: 11, color: a(p.newsprint, 0.75), fontFamily: f.mono }}>{email || 'Creator'}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 20px', fontSize: 11, color: a(p.newsprint, 0.75), fontFamily: f.mono }}>
+              <AccountAvatar src={avatarUrl} email={email} size={22} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || 'Creator'}</span>
+            </div>
             <div style={{ padding: '4px 20px 10px' }}>{browseLink(true)}</div>
             <Link href="/studio/settings" onClick={() => setMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', color: t.text, fontSize: 13, textDecoration: 'none', fontFamily: f.body, fontWeight: 600 }}><UserRound size={14} /> Account &amp; security</Link>
             {navFull}
@@ -147,23 +151,30 @@ export default function StudioShell({ email = '', children }: { email?: string; 
     );
   }
 
+  // The shell is exactly one viewport tall — a frame, not a document that grows
+  // with the page. That is what keeps the account row pinned at the foot of the
+  // rail instead of being pushed below the fold, and it matches the Admin
+  // workbench exactly.
   return (
-    <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
+    <div style={{ height: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
       {/* Sidebar / collapsible rail */}
-      <div style={{ width: collapsed ? 64 : 220, flexShrink: 0, borderRight: `1px solid ${a(t.text, 0.06)}`, display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
+      <div style={{ width: collapsed ? 64 : 220, height: '100%', flexShrink: 0, borderRight: `1px solid ${a(t.text, 0.06)}`, display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
         {!collapsed && (
           <div style={{ padding: '18px 20px 12px', borderBottom: `1px solid ${a(t.text, 0.06)}`, textAlign: 'left' }}>
             <StudioWordmark size={15} />
           </div>
         )}
-        <div style={{ flex: 1, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
-        <div style={{ padding: collapsed ? '8px' : '12px 20px', borderTop: `1px solid ${a(t.text, 0.06)}`, textAlign: collapsed ? 'center' : 'left' }}>
+        {/* Only the nav scrolls, and only when the viewport cannot hold it. The
+            wordmark and the account row live outside the scroller, so neither
+            can be scrolled away. */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
+        <div style={{ flexShrink: 0, padding: collapsed ? '8px' : '12px 20px', borderTop: `1px solid ${a(t.text, 0.06)}`, textAlign: collapsed ? 'center' : 'left' }}>
           {collapsed ? (
-            <Link href="/studio/settings" title="Account & security" aria-label="Account & security" style={itemStyleRail('/studio/settings')}><UserRound size={14} /></Link>
+            <Link href="/studio/settings" title="Account & security" aria-label="Account & security" style={itemStyleRail('/studio/settings')}><AccountAvatar src={avatarUrl} email={email} size={26} /></Link>
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, background: a(p.protest, 0.18), color: t.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, fontFamily: f.mono }}>{(email[0] || 'C').toUpperCase()}</span>
+                <AccountAvatar src={avatarUrl} email={email} size={28} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 11, color: a(p.newsprint, 0.85), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || 'Creator'}</div>
                   <div style={{ fontSize: 9, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase' }}>Creator</div>
@@ -180,14 +191,14 @@ export default function StudioShell({ email = '', children }: { email?: string; 
       </div>
 
       {/* Main: top bar + content */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 20px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
+      <div style={{ flex: 1, minWidth: 0, height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, flexShrink: 0, padding: '0 20px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'relative', zIndex: 40 }}>
           <button onClick={toggleCollapsed} title="Collapse / expand sidebar" aria-label="Toggle sidebar" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.6) }}><PanelLeft size={17} /></button>
           <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{sectionTitle}</div>
           <div style={{ flex: 1 }} />
           {browseLink()}
         </header>
-        <div style={{ flex: 1, overflow: 'auto', padding: '24px clamp(24px, 4vw, 60px)' }}>{children}</div>
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '24px clamp(24px, 4vw, 60px)' }}>{children}</div>
       </div>
     </div>
   );

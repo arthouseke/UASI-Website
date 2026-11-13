@@ -28,7 +28,7 @@ export default async function StudioLayout({ children }: { children: ReactNode }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile } = await (supabase.from('profiles') as any)
-    .select('is_creator')
+    .select('is_creator, avatar_url')
     .eq('id', user.id)
     .single();
   if (!profile?.is_creator) redirect('/dashboard');
@@ -39,5 +39,9 @@ export default async function StudioLayout({ children }: { children: ReactNode }
     return <StudioStepUp devHint={process.env.NODE_ENV !== 'production'} />;
   }
 
-  return <StudioShell email={user.email ?? ''}>{children}</StudioShell>;
+  return (
+    <StudioShell email={user.email ?? ''} avatarUrl={(profile?.avatar_url as string | null | undefined) ?? null}>
+      {children}
+    </StudioShell>
+  );
 }

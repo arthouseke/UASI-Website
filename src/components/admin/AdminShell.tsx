@@ -11,6 +11,7 @@ import { useBreakpoint } from '@/lib/data';
 import { ADMIN_NAV, ADMIN_CATEGORIES, ADMIN_NAV_FLAT } from '@/lib/adminPermissions';
 import { token as t, font as f, alpha as a, palette as p, radius } from '@/lib/tokens';
 import Wordmark from '@/components/Wordmark';
+import AccountAvatar from '@/components/chrome/AccountAvatar';
 import AdminMfaProvider from '@/components/admin/AdminMfaProvider';
 
 const ICONS: Record<string, ReactNode> = {
@@ -37,7 +38,7 @@ function AdminWordmark({ size, small = false }: { size: number; small?: boolean 
   );
 }
 
-export default function AdminShell({ superAdmin, permissions, children, email = '' }: { superAdmin: boolean; permissions: string[]; children: ReactNode; email?: string }) {
+export default function AdminShell({ superAdmin, permissions, children, email = '', avatarUrl = null }: { superAdmin: boolean; permissions: string[]; children: ReactNode; email?: string; avatarUrl?: string | null }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isMobile } = useBreakpoint();
@@ -142,7 +143,10 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
         </div>
         {menuOpen && (
           <div style={{ background: t.bg, borderBottom: `1px solid ${a(t.text, 0.06)}` }}>
-            <div style={{ padding: '12px 20px', fontSize: 11, color: a(p.newsprint, 0.75), fontFamily: f.mono }}>{email || 'Admin'}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 20px', fontSize: 11, color: a(p.newsprint, 0.75), fontFamily: f.mono }}>
+              <AccountAvatar src={avatarUrl} email={email} size={22} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || 'Admin'}</span>
+            </div>
             <Link href="/admin/account" onClick={() => setMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 20px', color: t.text, fontSize: 13, textDecoration: 'none', fontFamily: f.body, fontWeight: 600 }}><UserRound size={14} /> Account &amp; security</Link>
             {navFull}
           </div>
@@ -155,22 +159,29 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
 
   return (
     <AdminMfaProvider>
-    <div style={{ minHeight: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
+    {/* The shell is exactly one viewport tall, never a document that grows: the
+        rail is a frame, so the account row is pinned at its foot and never
+        scrolls away behind a long page. The content column does the scrolling. */}
+    <div style={{ height: '100vh', background: t.bg, color: t.text, fontFamily: f.body, display: 'flex', overflow: 'hidden' }}>
       {/* Sidebar / collapsible rail */}
-      <div style={{ width: collapsed ? 64 : 220, flexShrink: 0, borderRight: `1px solid ${a(t.text, 0.06)}`, display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
+      <div style={{ width: collapsed ? 64 : 220, height: '100%', flexShrink: 0, borderRight: `1px solid ${a(t.text, 0.06)}`, display: 'flex', flexDirection: 'column', background: t.bg, overflow: 'hidden' }}>
         {!collapsed && (
           <div style={{ padding: '18px 20px 12px', borderBottom: `1px solid ${a(t.text, 0.06)}`, textAlign: 'left' }}>
             <AdminWordmark size={15} />
           </div>
         )}
-        <div style={{ flex: 1, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
-        <div style={{ padding: collapsed ? '8px' : '12px 20px', borderTop: `1px solid ${a(t.text, 0.06)}`, textAlign: collapsed ? 'center' : 'left' }}>
+        {/* Only the nav scrolls, and only when the viewport is too short to hold
+            it (Admin carries eleven destinations across five groups). The
+            wordmark and the account row sit outside the scroller so neither
+            can be pushed off screen. */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{collapsed ? navRail : navFull}</div>
+        <div style={{ flexShrink: 0, padding: collapsed ? '8px' : '12px 20px', borderTop: `1px solid ${a(t.text, 0.06)}`, textAlign: collapsed ? 'center' : 'left' }}>
           {collapsed ? (
-            <Link href="/admin/account" title="Account & security" aria-label="Account & security" style={itemStyleRail('/admin/account')}><KeyRound size={14} /></Link>
+            <Link href="/admin/account" title="Account & security" aria-label="Account & security" style={itemStyleRail('/admin/account')}><AccountAvatar src={avatarUrl} email={email} size={26} /></Link>
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, background: a(p.protest, 0.18), color: t.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, fontFamily: f.mono }}>{(email[0] || 'A').toUpperCase()}</span>
+                <AccountAvatar src={avatarUrl} email={email} size={28} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 11, color: a(p.newsprint, 0.85), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email || 'Admin'}</div>
                   <div style={{ fontSize: 9, letterSpacing: '0.08em', color: t.muted, textTransform: 'uppercase' }}>{scope}</div>
@@ -184,13 +195,13 @@ export default function AdminShell({ superAdmin, permissions, children, email = 
       </div>
 
       {/* Main: top bar + content */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, padding: '0 20px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'sticky', top: 0, zIndex: 40 }}>
+      <div style={{ flex: 1, minWidth: 0, height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <header style={{ display: 'flex', alignItems: 'center', gap: 10, height: 56, flexShrink: 0, padding: '0 20px', borderBottom: `1px solid ${a(t.text, 0.06)}`, background: t.bg, position: 'relative', zIndex: 40 }}>
           <button onClick={toggleCollapsed} title="Collapse / expand sidebar" aria-label="Toggle sidebar" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, background: 'transparent', border: 'none', cursor: 'pointer', color: a(p.newsprint, 0.6) }}><PanelLeft size={17} /></button>
           <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{sectionTitle}</div>
           <div style={{ flex: 1 }} />
         </header>
-        <div style={{ flex: 1, overflow: 'auto', padding: '24px clamp(24px, 4vw, 60px)' }}>{children}</div>
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '24px clamp(24px, 4vw, 60px)' }}>{children}</div>
       </div>
     </div>
     </AdminMfaProvider>

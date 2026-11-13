@@ -17,10 +17,14 @@ Admin, never here.
 The Studio shell is the **Admin console's shell**, not a second-flavour top nav:
 a collapsible left sidebar (220px ↔ 64px icon rail, preference persisted on
 `ah_sidebar_collapsed`), nav grouped under Riso uppercase category headers, a
-56px sticky header carrying the collapse toggle and the current section name, a
-bottom user row (initial avatar, email, "Creator", account, sign out), and one
-route per destination. A creator is also a member, so the header keeps a
-"Back to browsing" exit to the Subscriber surface.
+56px header carrying the collapse toggle and the current section name, and a
+bottom account row (portrait, email, "Creator", account, sign out). The desktop
+shell is exactly one viewport tall — a frame, not a document that grows — so the
+rail never scrolls with the page and the account row stays at one fixed point at
+its foot no matter how long the page is. Only the nav list scrolls, and only when
+the viewport cannot hold it. Below 768px it becomes a sticky 60px bar with a
+drawer. One route per destination. A creator is also a member, so the header
+keeps a "Back to browsing" exit to the Subscriber surface.
 
 Groups, in order:
 

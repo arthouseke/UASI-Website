@@ -1,7 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
 
 export interface AdminAccess {
-  user: { id: string } | null;
+  /** The signed-in account, or null when nobody is signed in. `avatarUrl` is
+   *  the portrait the shell pins at the foot of the rail (null = show initial). */
+  user: { id: string; email: string; avatarUrl: string | null } | null;
   superAdmin: boolean;
   permissions: string[];
 }
@@ -15,13 +17,17 @@ export async function getAdminAccess(): Promise<AdminAccess> {
   if (!user) return { user: null, superAdmin: false, permissions: [] };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: profile } = await (supabase.from('profiles') as any).select('super_admin').eq('id', user.id).single();
+  const { data: profile } = await (supabase.from('profiles') as any).select('super_admin, avatar_url').eq('id', user.id).single();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: perms } = await (supabase.from('admin_permissions') as any).select('permission_key').eq('user_id', user.id);
 
   return {
-    user: { id: user.id },
+    user: {
+      id: user.id,
+      email: user.email ?? '',
+      avatarUrl: (profile?.avatar_url as string | null | undefined) ?? null,
+    },
     superAdmin: profile?.super_admin === true,
-    permissions: (perms || []).map((p: any) => p.permission_key as string),
+    permissions: ((perms ?? []) as Array<{ permission_key: string }>).map((row) => row.permission_key),
   };
 }

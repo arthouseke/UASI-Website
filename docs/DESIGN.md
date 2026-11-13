@@ -213,14 +213,24 @@ fullscreen and when the chapters column narrows the stage.
 - **Workbenches (Admin · Studio) use a different shell on purpose.** The two
   operational surfaces share one grammar: a collapsible left sidebar (220px ↔
   64px icon rail, preference persisted on `ah_sidebar_collapsed`), nav grouped
-  under Riso uppercase category headers, a 56px sticky header carrying the
-  collapse toggle and the current section name, a bottom user row (initial
-  avatar, email, scope, account, sign out), content padded
-  `24px clamp(24px, 4vw, 60px)` with no width cap, and one route per
-  destination. Studio is the Admin shell with a `Studio` eyebrow and a
-  "Back to browsing" exit, because a creator is also a member. The Subscriber
-  surface keeps the plain-text top nav above — a member browsing films and a
-  person working through a catalogue of their own are different jobs.
+  under Riso uppercase category headers, a 56px header carrying the collapse
+  toggle and the current section name, a bottom account row (portrait, email,
+  scope, account, sign out), content padded `24px clamp(24px, 4vw, 60px)` with
+  no width cap, and one route per destination. Studio is the Admin shell with a
+  `Studio` eyebrow and a "Back to browsing" exit, because a creator is also a
+  member. The Subscriber surface keeps the plain-text top nav above — a member
+  browsing films and a person working through a catalogue of their own are
+  different jobs.
+- **The workbench shell is a frame, not a document.** The desktop shell is
+  exactly one viewport tall (`100vh`) and the content column owns the scrolling;
+  the rail never scrolls with the page. Only the nav list scrolls, and only when
+  the viewport is too short to hold it. The wordmark and the account row sit
+  outside that scroller, so the account is always at one fixed point at the foot
+  of the rail no matter how long the page is. The account row shows the person's
+  uploaded portrait, falling back to a mono initial when they have none (the
+  ordinary case — most accounts never upload one). Below the app's 768px
+  breakpoint the shell becomes a normal document with a sticky 60px bar and a
+  drawer, because a rail has nowhere to go on a phone.
 
 ## 10. Logo / Mark
 

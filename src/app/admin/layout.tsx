@@ -24,7 +24,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
 
   return (
-    <AdminShell superAdmin={access.superAdmin} permissions={access.permissions} email={(access.user as { email?: string } | undefined)?.email || ''}>
+    <AdminShell
+      superAdmin={access.superAdmin}
+      permissions={access.permissions}
+      email={access.user.email}
+      avatarUrl={access.user.avatarUrl}
+    >
       {children}
     </AdminShell>
   );
