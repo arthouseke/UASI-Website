@@ -4,7 +4,7 @@ import {
   Hanken_Grotesk,
   IBM_Plex_Mono,
   Montserrat,
-  Roboto,
+  JetBrains_Mono,
   Big_Shoulders } from "next/font/google";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -32,10 +32,13 @@ const plexMono = IBM_Plex_Mono({
  * Caption faces — viewer-owned, never used in chrome.
  *
  * The one documented departure from DESIGN.md's four-family table: the player
- * offers Montserrat or Roboto for subtitles because the viewer is reading
- * running dialogue at whatever size and contrast the scene allows, and that is a
+ * offers two caption faces for subtitles because the viewer is reading running
+ * dialogue at whatever size and contrast the scene allows, and that is a
  * different job from the product's typography. One weight each, latin subset,
  * so the cost is two small self-hosted files.
+ *
+ * They are labelled "Font 1" / "Font 2" in the player — the viewer is choosing
+ * a shape to read by, not a brand.
  */
 const captionMontserrat = Montserrat({
   variable: "--font-caption-montserrat",
@@ -43,8 +46,8 @@ const captionMontserrat = Montserrat({
   weight: ["500"],
 });
 
-const captionRoboto = Roboto({
-  variable: "--font-caption-roboto",
+const captionJetbrains = JetBrains_Mono({
+  variable: "--font-caption-jetbrains",
   subsets: ["latin"],
   weight: ["500"],
 });
