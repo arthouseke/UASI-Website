@@ -64,13 +64,24 @@ weight, or spacing — not with a new use of that color.
 | Tag / Credit | Big Shoulders | 600 | Small labels, credits, tags | Max 14px, never a headline |
 
 **Caption faces (viewer-owned, not chrome).** The player lets the viewer set
-subtitle size, background and face, and offers **Montserrat** or **Roboto** for
-the last of those. This is the one documented departure from the four families
-above: reading running dialogue — at whatever size the viewer needs and whatever
-contrast the scene happens to give — is a different job from the product's
-typography, and it is the viewer's choice, not ours. Both are self-hosted, one
-weight (500), latin subset. They are loaded for captions only and never used in
-chrome, headings, labels or controls.
+subtitle size, background, position and face, and offers **Montserrat** or
+**JetBrains Mono** for the last of those, labelled **Font 1** / **Font 2** in
+the menu — a viewer is choosing a shape to read by, not a brand. This is the one
+documented departure from the four families above: reading running dialogue —
+at whatever size the viewer needs and whatever contrast the scene happens to
+give — is a different job from the product's typography, and it is the viewer's
+choice, not ours. Both are self-hosted, one weight (500), latin subset. They are
+loaded for captions only and never used in chrome, headings, labels or controls.
+
+Position is part of that ownership, and it is **chrome-aware**: `Bottom` (the
+default) sits the words a few percent up from the picture's lower edge and lifts
+them clear of the control island whenever the island is on screen, while `Top`
+parks them at the head of the picture. That is only possible because captions
+render as DOM inside the player (Shaka's own text container, registered on the
+stage) rather than the browser's native cue box, which cannot be repositioned.
+Size is derived from the picture's height, not the viewport, so the words scale
+with the frame in fullscreen and when the chapters column narrows the stage.
+
 
 ## 5. Grid
 

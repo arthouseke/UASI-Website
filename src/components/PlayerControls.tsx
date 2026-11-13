@@ -8,8 +8,11 @@ import {
 import { player as P, font, palette, alpha, radius } from '@/lib/tokens';
 import {
   CAPTION_BACKGROUND_LABEL,
+  CAPTION_FONT_FAMILY,
   CAPTION_FONT_LABEL,
   CAPTION_FONT_OPTIONS,
+  CAPTION_POSITION_LABEL,
+  CAPTION_POSITION_OPTIONS,
   CAPTION_SIZE_LABEL,
   captionSummary,
   type CaptionBackground,
@@ -504,9 +507,11 @@ function SettingsMenu(props: Props) {
 
   /**
    * A caption choice. Unlike Speed, picking one keeps the submenu open: the
-   * whole point is watching the words on screen change size, box and face.
+   * whole point is watching the words on screen change size, box, place and
+   * face. `familyVar` previews a face in its own type — the only place in the
+   * product a face is shown rather than described.
    */
-  const choiceRow = (label: string, active: boolean, onPick: () => void) => (
+  const choiceRow = (label: string, active: boolean, onPick: () => void, familyVar?: string) => (
     <button
       role="menuitemradio" aria-checked={active} tabIndex={-1}
       onClick={(e) => { e.stopPropagation(); onPick(); }}
@@ -519,8 +524,13 @@ function SettingsMenu(props: Props) {
     >
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
         <span style={{ width: 14, display: 'inline-flex', flex: '0 0 auto' }}>{active && <Check size={12} />}</span>
-        {label}
+        {familyVar ? <span style={{ fontFamily: `var(${familyVar})`, fontSize: 12 }}>{label}</span> : label}
       </span>
+      {familyVar && (
+        <span aria-hidden style={{ fontFamily: `var(${familyVar})`, fontSize: 12, color: P.menuInactive, letterSpacing: 0 }}>
+          Aa Bb 123
+        </span>
+      )}
     </button>
   );
 
@@ -628,10 +638,19 @@ function SettingsMenu(props: Props) {
                 ))}
               </div>
               {divider}
+              <div role="group" aria-label="Caption position">
+                {groupLabel('Position')}
+                {CAPTION_POSITION_OPTIONS.map(pz => (
+                  <div key={pz}>{choiceRow(CAPTION_POSITION_LABEL[pz], captionPrefs.position === pz, () => onCaptionPrefs({ position: pz }))}</div>
+                ))}
+              </div>
+              {divider}
               <div role="group" aria-label="Caption font">
                 {groupLabel('Font')}
                 {CAPTION_FONT_OPTIONS.map(f => (
-                  <div key={f}>{choiceRow(CAPTION_FONT_LABEL[f], captionPrefs.font === f, () => onCaptionPrefs({ font: f }))}</div>
+                  <div key={f}>
+                    {choiceRow(CAPTION_FONT_LABEL[f], captionPrefs.font === f, () => onCaptionPrefs({ font: f }), CAPTION_FONT_FAMILY[f].variable)}
+                  </div>
                 ))}
               </div>
             </>

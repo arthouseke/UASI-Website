@@ -104,7 +104,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full", hanken.variable, syne.variable, plexMono.variable, bigShoulders.variable, captionMontserrat.variable, captionRoboto.variable, "font-sans", "dark")}
+      className={cn("h-full", hanken.variable, syne.variable, plexMono.variable, bigShoulders.variable, captionMontserrat.variable, captionJetbrains.variable, "font-sans", "dark")}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

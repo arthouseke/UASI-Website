@@ -62,6 +62,14 @@ export interface UseShakaPlayerOptions {
    * "finished films start over" guard, the player only seeks.
    */
   startAt?: number;
+  /**
+   * The stage element Shaka should draw captions into. Registering it switches
+   * the text renderer from the browser's native cue box (`video::cue`, whose
+   * position cannot be moved) to Shaka's own DOM overlay, which is what makes
+   * the viewer's position control real. It must be the stage, not the player
+   * shell: the shell is a flex row that also contains the chapters column.
+   */
+  stageRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export interface UseShakaPlayerState {
@@ -235,15 +243,17 @@ function parseVtt(text: string): { start: number; end: number; text: string }[] 
  *  - ONE quality path: `selectQuality` preserves the active HLS audio group.
  *  - Audio switching goes through Shaka's `getAudioTracks()` / `selectAudioTrack()`
  *    (one AudioTrack per EXT-X-MEDIA group), keyed stably by `lang|kind|index`.
- *  - Subtitle switching uses Shaka's `selectTextTrack()` for in-band tracks and
- *    native TextTrack mode for sidecar VTT.
+ *  - Subtitle switching uses Shaka's `selectTextTrack()` for every track —
+ *    in-band and sidecar alike — because one renderer (Shaka's DOM overlay,
+ *    registered via `setVideoContainer`) owns both. Native TextTrack mode is
+ *    only used when Shaka is not driving the element at all.
  */
 export function useShakaPlayer(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   containerRef: React.RefObject<HTMLDivElement | null>,
   options: UseShakaPlayerOptions,
 ): [UseShakaPlayerState, UseShakaPlayerActions] {
-  const { src } = options;
+  const { src, stageRef } = options;
 
   const shakaRef = useRef<shaka.Player | null>(null);
   const shakaTextRef = useRef<Map<string, shaka.extern.TextTrack>>(new Map());
@@ -376,6 +386,16 @@ export function useShakaPlayer(
 
           await player.attach(video);
 
+          // Captions are painted by Shaka's own DOM overlay from here on: the
+          // native cue box cannot be positioned, and the viewer has a position
+          // control. (Sidecar VTTs are re-added as Shaka text tracks below so
+          // one renderer draws everything.)
+          try {
+            player.setVideoContainer(stageRef?.current ?? null);
+          } catch (e) {
+            console.warn('[useShakaPlayer] text container unavailable', e);
+          }
+
           let qualityPref = 'auto';
           try { qualityPref = localStorage.getItem('ah_quality') || 'auto'; } catch { /* noop */ }
           const prefHeight = Number(qualityPref);
@@ -496,7 +516,11 @@ export function useShakaPlayer(
             }
           } catch { /* noop */ }
 
-          // In-band text tracks + wizard-authored sidecar VTT.
+          // Text tracks: in-band (the packager's HLS subtitles) + the wizard's
+          // sidecar VTT. Both become Shaka text tracks, because that is the only
+          // thing the DOM renderer paints — a sidecar added through the media
+          // element would be ignored by it and drawn by the browser instead,
+          // which is how the position control would silently stop applying.
           const embedded = player.getTextTracks().map((x): TextTrack => {
             const lang = x.language || 'und';
             const key = 'shaka:' + lang;
@@ -504,8 +528,24 @@ export function useShakaPlayer(
             const ov = (subtitleLabelsRef.current || []).find(s => s.lang === lang);
             return { key, lang, label: (ov && ov.label) ? ov.label : (x.label || lang), side: false };
           });
-          hasShakaTextRef.current = embedded.length !== 0;
-          const sidecar = (subsRef.current || []).map((s, i) => ({ key: 'side:' + i, lang: s.lang, label: s.label, side: true }));
+
+          const sidecar: TextTrack[] = [];
+          for (const [i, s] of (subsRef.current || []).entries()) {
+            const key = 'side:' + i;
+            try {
+              const track = await player.addTextTrackAsync(s.url, s.lang, 'subtitles', 'text/vtt', undefined, s.label);
+              if (token !== loadToken.current) { void player.destroy(); return; }
+              shakaTextRef.current.set(key, track);
+              sidecar.push({ key, lang: s.lang, label: s.label, side: true });
+            } catch (e) {
+              console.warn('[useShakaPlayer] sidecar subtitle unavailable', key, e);
+            }
+          }
+
+          // Shaka owns text rendering for the rest of this load, even when the
+          // film ships no subtitle at all — the selection path must not fall
+          // back to native tracks that no longer exist.
+          hasShakaTextRef.current = true;
           const sideKeys = new Set(sidecar.map(sc => sc.lang + '|' + sc.label));
           setState(prev => ({ ...prev, textTracks: [...embedded.filter(e => !sideKeys.has(e.lang + '|' + e.label)), ...sidecar] }));
           player.selectTextTrack(null);
@@ -523,7 +563,28 @@ export function useShakaPlayer(
     } else {
       video.src = src;
       video.load();
-      const sidecar = (subsRef.current || []).map((s, i) => ({ key: 'side:' + i, lang: s.lang, label: s.label, side: true }));
+      // No Shaka on this path, so sidecars go through the media element's own
+      // text tracks and the browser paints them via `::cue`. There is no DOM
+      // overlay here, so their position is the browser's — the position control
+      // only applies where Shaka is driving the element.
+      const sidecar = (subsRef.current || []).map((s, i) => {
+        const key = 'side:' + i;
+        if (!nativeSubsRef.current.get(key)) {
+          const tt = video.addTextTrack('subtitles', s.label, s.lang);
+          tt.mode = 'disabled';
+          nativeSubsRef.current.set(key, tt);
+          fetch(s.url)
+            .then(r => { if (!r.ok) throw new Error('sub fetch failed'); return r.text(); })
+            .then(text => {
+              if (typeof VTTCue === 'undefined') return;
+              const target = nativeSubsRef.current.get(key);
+              if (!target) return;
+              for (const cue of parseVtt(text)) target.addCue(new VTTCue(cue.start, cue.end, cue.text));
+            })
+            .catch(() => { /* noop */ });
+        }
+        return { key, lang: s.lang, label: s.label, side: true };
+      });
       setState(prev => ({ ...prev, textTracks: sidecar }));
     }
 
@@ -538,30 +599,7 @@ export function useShakaPlayer(
         video.load();
       }
     };
-  }, [src, retry, videoRef, codecOk]);
-
-  // ── Sidecar subtitle VTT → native TextTracks ──────────────────────────────
-  useEffect(() => {
-    const v = videoRef.current;
-    const subs = options.subtitles;
-    if (!v || !subs || subs.length === 0) return;
-    for (const [i, s] of subs.entries()) {
-      const key = 'side:' + i;
-      if (nativeSubsRef.current.get(key)) continue;
-      const tt = v.addTextTrack('subtitles', s.label, s.lang);
-      tt.mode = 'disabled';
-      nativeSubsRef.current.set(key, tt);
-      fetch(s.url)
-        .then(r => { if (!r.ok) throw new Error('sub fetch failed'); return r.text(); })
-        .then(text => {
-          if (typeof VTTCue === 'undefined') return;
-          const target = nativeSubsRef.current.get(key);
-          if (!target) return;
-          for (const cue of parseVtt(text)) target.addCue(new VTTCue(cue.start, cue.end, cue.text));
-        })
-        .catch(() => { /* noop */ });
-    }
-  }, [options.subtitles, videoRef]);
+  }, [src, retry, videoRef, codecOk, stageRef]);
 
   // ── Native media-element events ───────────────────────────────────────────
   useEffect(() => {
@@ -799,15 +837,12 @@ export function useShakaPlayer(
 
   const selectSubtitle = useCallback((sel: string | null) => {
     try {
-      const entry = state.textTracks.find(tx => tx.key === sel);
-      const isSide = !!entry && entry.side;
       const p = shakaRef.current;
-      console.info('[useShakaPlayer] subtitle toggle', { sel, isSide, hasShaka: hasShakaTextRef.current });
+      console.info('[useShakaPlayer] subtitle toggle', { sel, hasShaka: hasShakaTextRef.current });
 
-      if (isSide) {
-        if (p) p.selectTextTrack(null);
-        nativeSubsRef.current.forEach((tt, key) => { tt.mode = key === sel ? 'showing' : 'disabled'; });
-      } else if (p && hasShakaTextRef.current) {
+      if (p && hasShakaTextRef.current) {
+        // In-band and sidecar tracks alike: one renderer owns both, so the
+        // viewer's position/size/face choices apply either way.
         nativeSubsRef.current.forEach(tt => { tt.mode = 'disabled'; });
         const track = sel ? shakaTextRef.current.get(sel) : null;
         p.selectTextTrack(track ?? null);
@@ -818,7 +853,7 @@ export function useShakaPlayer(
     } catch (e) {
       console.error('[useShakaPlayer] selectSubtitle error', e);
     }
-  }, [state.textTracks]);
+  }, []);
 
   const selectAudio = useCallback((sel: string) => {
     try {

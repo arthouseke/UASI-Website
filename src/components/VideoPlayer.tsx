@@ -65,8 +65,16 @@ function DelayedSpinner() {
 export default function VideoPlayer({ src, poster, fit = 'default', info, subtitles, audioLabels, subtitleLabels, chapters, onEnded, onPlaybackProgress, startAt }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  // The stage — the element Shaka draws its text container into. It is the
+  // stage, not the shell: the shell is a flex row whose sibling is the chapters
+  // column, so an overlay registered there would span the panel too.
+  const stageRef = useRef<HTMLDivElement>(null);
+  // The control island, measured so bottom captions can sit above it instead of
+  // behind it.
+  const islandRef = useRef<HTMLDivElement>(null);
+  const [islandHeight, setIslandHeight] = useState(0);
 
-  const [p, actions] = useShakaPlayer(videoRef, containerRef, { src, subtitles, audioLabels, subtitleLabels, onEnded, onPlaybackProgress, startAt });
+  const [p, actions] = useShakaPlayer(videoRef, containerRef, { src, subtitles, audioLabels, subtitleLabels, onEnded, onPlaybackProgress, startAt, stageRef });
 
   const [chromeHidden, setChromeHidden] = useState(false);
   const [playedOnce, setPlayedOnce] = useState(false);
@@ -93,7 +101,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       return next;
     });
   }, []);
-  useCaptionStyle(videoRef, captionPrefs);
   // One right-hand panel at a time: the pause details overlay or the manual
   // chapter list. Chapters never open themselves.
   const [rightPanel, setRightPanel] = useState<'info' | 'chapters' | null>(null);
@@ -270,6 +277,25 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const hideCursor = p.fullscreen && chromeHidden && p.playing;
   const isMobile = useCompact();
 
+  // Captions follow the chrome. The island is measured only while it is
+  // mounted, and drops back to 0 the moment it leaves — in fullscreen it
+  // auto-hides, so the words settle lower instead of floating above nothing.
+  useEffect(() => {
+    const el = islandRef.current;
+    if (!el) {
+      setIslandHeight(0);
+      return;
+    }
+    const read = () => setIslandHeight(el.offsetHeight || 0);
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [showChrome]);
+
+  useCaptionStyle(videoRef, captionPrefs, islandHeight, !!p.notice);
+
   // The shell is the fullscreen target and the flex row: the stage column plus,
   // when the chapter list is open on a wide screen, the panel as a real column
   // (so the video shrinks instead of being covered). On a narrow screen the
@@ -299,6 +325,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       style={shellStyle}
     >
       <div
+        ref={stageRef}
         style={{ position: 'relative', flex: '1 1 auto', minWidth: 0, height: '100%', overflow: 'hidden' }}
         onClick={onSurfaceClick}
         onPointerMove={poke}
@@ -366,54 +393,56 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
                 className="ah-chrome-rise"
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                  position: 'absolute', left: 0, right: 0, bottom: 0,
+                  position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 20,
                   background: p.fullscreen
                     ? `linear-gradient(to top, ${alpha(palette.void, 0.6)} 0%, ${alpha(palette.void, 0.2)} 55%, transparent 100%)`
                     : `linear-gradient(to top, ${alpha(palette.void, 0.45)} 0%, ${alpha(palette.void, 0.12)} 60%, transparent 100%)`,
                   padding: p.fullscreen ? '64px 8px 6px' : '40px 8px 6px',
                 }}
               >
-                <PlayerControls
-                  playing={p.playing}
-                  buffering={p.buffering}
-                  currentTime={p.currentTime}
-                  duration={p.duration}
-                  buffered={p.bufferedRanges}
-                  volume={p.muted ? 0 : p.volume}
-                  muted={p.muted}
-                  rate={p.rate}
-                  fullscreen={p.fullscreen}
-                  fullscreenSupported={p.fullscreenSupported}
-                  pipSupported={p.pipSupported}
-                  pip={p.pip}
-                  qualities={p.qualities}
-                  qualityHeight={p.qualityHeight}
-                  chapters={chapters}
-                  chaptersOpen={chaptersOpen}
-                  subtitles={p.textTracks}
-                  activeSubtitle={p.activeText}
-                  statsOn={showStats}
-                  onPlayPause={playPause}
-                  onSeek={seek}
-                  onSkip={skip}
-                  onVolume={setVolume}
-                  onToggleMute={toggleMute}
-                  onRate={setRate}
-                  onToggleFullscreen={toggleFullscreen}
-                  onTogglePip={togglePip}
-                  onQuality={selectQuality}
-                  onSubtitle={selectSubtitle}
-                  audioTracks={p.audioTracks}
-                  activeAudio={p.activeAudio}
-                  onAudio={selectAudio}
-                  onToggleStats={toggleStats}
-                  infoOn={pauseInfo}
-                  onToggleInfo={toggleInfo}
-                  onToggleChapters={toggleChapters}
-                  captionPrefs={captionPrefs}
-                  onCaptionPrefs={patchCaptionPrefs}
-                  onMenuToggle={setMenuOpen}
-                />
+                <div ref={islandRef}>
+                  <PlayerControls
+                    playing={p.playing}
+                    buffering={p.buffering}
+                    currentTime={p.currentTime}
+                    duration={p.duration}
+                    buffered={p.bufferedRanges}
+                    volume={p.muted ? 0 : p.volume}
+                    muted={p.muted}
+                    rate={p.rate}
+                    fullscreen={p.fullscreen}
+                    fullscreenSupported={p.fullscreenSupported}
+                    pipSupported={p.pipSupported}
+                    pip={p.pip}
+                    qualities={p.qualities}
+                    qualityHeight={p.qualityHeight}
+                    chapters={chapters}
+                    chaptersOpen={chaptersOpen}
+                    subtitles={p.textTracks}
+                    activeSubtitle={p.activeText}
+                    statsOn={showStats}
+                    onPlayPause={playPause}
+                    onSeek={seek}
+                    onSkip={skip}
+                    onVolume={setVolume}
+                    onToggleMute={toggleMute}
+                    onRate={setRate}
+                    onToggleFullscreen={toggleFullscreen}
+                    onTogglePip={togglePip}
+                    onQuality={selectQuality}
+                    onSubtitle={selectSubtitle}
+                    audioTracks={p.audioTracks}
+                    activeAudio={p.activeAudio}
+                    onAudio={selectAudio}
+                    onToggleStats={toggleStats}
+                    infoOn={pauseInfo}
+                    onToggleInfo={toggleInfo}
+                    onToggleChapters={toggleChapters}
+                    captionPrefs={captionPrefs}
+                    onCaptionPrefs={patchCaptionPrefs}
+                    onMenuToggle={setMenuOpen}
+                  />
+                </div>
               </div>
             )}
           </>
