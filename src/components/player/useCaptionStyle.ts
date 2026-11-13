@@ -7,6 +7,7 @@ import {
   CAPTION_FONT_FAMILY,
   captionInset,
   captionPx,
+  pictureBox,
   type CaptionPrefs,
 } from '@/lib/captionPrefs';
 
@@ -70,6 +71,11 @@ function stylesheet(prefs: CaptionPrefs, px: number, inset: number): string {
   pointer-events: none;
 }
 
+/* Every element Shaka builds, reset to the viewer's type. The background reset
+   is load-bearing, not tidying: on a cue that carries no nested cues (a plain
+   line of dialogue, the common case) Shaka writes an inline
+   backgroundColor of rgba(0, 0, 0, 0.8) onto the span that holds the text, so
+   without this the viewer's "Background: None" would still get a black box. */
 .ah-player .shaka-text-container div,
 .ah-player .shaka-text-container span {
   font-family: ${stack} !important;
@@ -77,18 +83,20 @@ function stylesheet(prefs: CaptionPrefs, px: number, inset: number): string {
   font-weight: 500 !important;
   line-height: 1.35 !important;
   color: ${palette.newsprint} !important;
+  background-color: transparent !important;
 }
 
-/* One cue == one div, whose line box is the span.shaka-text-wrapper Shaka
-   builds inside it. The box treatment belongs there: applied to every nested
-   span it would double the horizontal padding. */
-.ah-player .shaka-text-container .shaka-text-wrapper {
+/* The box treatment lives on the cue's own div — one cue, one box.
+   It has to: that span.shaka-text-wrapper only exists for cues WITH nested
+   cues (Ir/Mr in the shipped build), so styling it would silently do nothing
+   for ordinary dialogue. Same specificity as the reset above, and deliberately
+   after it, which is what lets this rule win. */
+.ah-player .shaka-text-container > div {
   background-color: ${background} !important;
   text-shadow: ${shadow} !important;
   padding: ${boxed ? '0.06em 0.34em' : '0'} !important;
   border-radius: 2px;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  max-width: 100%;
 }
 
 /* ── Path B: native cues (::cue) ────────────────────────────────────────────
@@ -119,7 +127,9 @@ video::cue {
  * harmless without a caption, and removing it would blank the rules for any
  * other player on the page.
  *
- * Geometry is recomputed from the video element's rendered height, so entering
+ * Geometry is recomputed from the picture's rendered size — not the video
+ * element's box, which is only the picture when the aspect ratios happen to
+ * match (`object-fit: contain` letterboxes everything else) — so entering
  * fullscreen or opening the chapters column genuinely resizes and re-seats the
  * words instead of leaving them at a viewport-derived size. `islandHeight` is
  * the measured control island (0 while it is off screen), which is what makes
@@ -131,22 +141,39 @@ export function useCaptionStyle(
   islandHeight: number,
   noticeVisible: boolean,
 ): void {
-  const [videoHeight, setVideoHeight] = useState(0);
+  // The element box and the frame's own dimensions, together: `videoWidth`
+  // arrives with metadata without resizing the element, so an observer alone
+  // would never see it.
+  const [frame, setFrame] = useState({ w: 0, h: 0, vw: 0, vh: 0 });
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const read = () => setVideoHeight(video.clientHeight || 0);
+    const read = () => setFrame(prev => {
+      const next = {
+        w: video.clientWidth || 0,
+        h: video.clientHeight || 0,
+        vw: video.videoWidth || 0,
+        vh: video.videoHeight || 0,
+      };
+      return prev.w === next.w && prev.h === next.h && prev.vw === next.vw && prev.vh === next.vh
+        ? prev
+        : next;
+    });
     read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(read);
-    observer.observe(video);
-    return () => observer.disconnect();
+    video.addEventListener('loadedmetadata', read);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    observer?.observe(video);
+    return () => {
+      video.removeEventListener('loadedmetadata', read);
+      observer?.disconnect();
+    };
   }, [videoRef]);
 
   useEffect(() => {
-    const px = captionPx(videoHeight, prefs.size);
-    const inset = captionInset(videoHeight, prefs, islandHeight, noticeVisible);
+    const picture = pictureBox(frame.w, frame.h, frame.vw, frame.vh);
+    const px = captionPx(picture.height, prefs.size);
+    const inset = Math.round(picture.matte + captionInset(picture.height, prefs, islandHeight, noticeVisible));
     let tag = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
     if (!tag) {
       tag = document.createElement('style');
@@ -154,5 +181,5 @@ export function useCaptionStyle(
       document.head.appendChild(tag);
     }
     tag.textContent = stylesheet(prefs, px, inset);
-  }, [videoHeight, prefs, islandHeight, noticeVisible]);
+  }, [frame, prefs, islandHeight, noticeVisible]);
 }

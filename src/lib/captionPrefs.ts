@@ -152,6 +152,33 @@ export function captionPx(videoHeight: number, size: CaptionSize): number {
 }
 
 /**
+ * The picture inside the video element's box.
+ *
+ * The element is `object-fit: contain`, so its client height is the *box*, not
+ * the frame: a 2.39:1 film in a 16:9 stage has black matte above and below. Both
+ * the caption size and the caption inset are meant to be measured against the
+ * picture, so a letterboxed film does not push the words down into the matte —
+ * which is the original "too low" complaint wearing a different hat.
+ *
+ * Before metadata (`videoWidth` unknown) this is the identity, so the first
+ * frame behaves exactly as it did.
+ */
+export function pictureBox(
+  elementWidth: number,
+  elementHeight: number,
+  videoWidth: number,
+  videoHeight: number,
+): { width: number; height: number; matte: number } {
+  const w = Math.max(0, elementWidth);
+  const h = Math.max(0, elementHeight);
+  if (!videoWidth || !videoHeight || !w || !h) return { width: w, height: h, matte: 0 };
+  const aspect = videoWidth / videoHeight;
+  const width = Math.min(w, h * aspect);
+  const height = width / aspect;
+  return { width, height, matte: Math.max(0, (h - height) / 2) };
+}
+
+/**
  * The gap between the edge the words sit on and the words themselves, in px.
  *
  * `islandHeight` is 0 when the control island is off screen (in fullscreen it
