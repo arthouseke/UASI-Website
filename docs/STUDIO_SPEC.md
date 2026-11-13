@@ -14,10 +14,27 @@ Admin, never here.
 
 ## 1. Navigation
 
-Top nav, in order: **Overview · Films · Analytics · Revenue · Settings**,
-plus a "← Back to browsing" link on the far right that returns to the
-Subscriber surface. No other links. No internal tab-switchers duplicating
-these destinations inside any page.
+The Studio shell is the **Admin console's shell**, not a second-flavour top nav:
+a collapsible left sidebar (220px ↔ 64px icon rail, preference persisted on
+`ah_sidebar_collapsed`), nav grouped under Riso uppercase category headers, a
+56px sticky header carrying the collapse toggle and the current section name, a
+bottom user row (initial avatar, email, "Creator", account, sign out), and one
+route per destination. A creator is also a member, so the header keeps a
+"Back to browsing" exit to the Subscriber surface.
+
+Groups, in order:
+
+- **Workbench** — Overview (`/studio/overview`) · Films (`/studio/films`)
+- **Performance** — Analytics (`/studio/analytics`) · Revenue (`/studio/revenue`)
+- **Account** — Settings (`/studio/settings`)
+
+`/studio` redirects to `/studio/overview`. Upload is not a nav item (Admin does
+the same): it is an action on Films — `/studio/films/new` for a new film and
+`/studio/films/<id>/edit` to reopen one. Both routes read as **Films** in the
+rail (prefix-aware active state) and name themselves in the sticky header
+("Upload film" / "Edit film"). The mapping lives in one place,
+`src/lib/studioNav.ts`. No internal tab-switchers duplicating these destinations
+inside any page.
 
 ## 2. Global patterns used across every page
 
@@ -133,20 +150,30 @@ pool-share version:
 
 ## 7. Settings — built
 
-Five sections, in order: Profile · Payout details · Account security ·
-Notifications · Creator Agreement. Responsive two-column card grid, one
-explicit save action, and real loading/retry/error states.
+The Creator account centre, shaped like the Admin account page: responsive
+two-column block grid, one explicit save action for identity/payout/notification
+fields, and real loading/retry/error states. Blocks, in order: Identity · Payout
+details · Notifications (left column, inside the save form) and Account security
+· Creator Agreement (right column, actions of their own).
 
-- **Profile:** avatar upload to `avatars`, name (required), bio, and the
+- **Identity:** avatar upload to `avatars`, name (required), bio, and the
   public creator page link rendered honestly as "Coming soon". Labels are
   programmatically associated with their inputs.
 - **Payout details:** M-Pesa or bank transfer, plus KRA PIN. M-Pesa requires
   at least 9 digits; bank fields are trimmed and capped. Account numbers and
   KRA PINs are encrypted at rest. Withholding policy remains open.
-- **Account & security:** Creator and Subscriber share one login, password
-  and sessions. The section links to `/profile?account=security` for password,
-  sessions and sign-out-everywhere rather than duplicating them. Creator 2FA
-  is explicitly "coming soon" and is not presented as available.
+- **Account security — its own block, not a link out.** Email change sends a
+  confirmation link to the new address (nothing moves until it is used);
+  password change re-authenticates with the current password first, then
+  updates; "Sign out of all devices" ends every session with
+  `signOut({ scope: 'global' })`. All three run on the Supabase client with the
+  signed-in session — no service-role route, no elevated key, because each is
+  something a person may already do to their own account. Errors and outcomes
+  are announced in their own `role="alert"` / `role="status"` region so they
+  cannot be mistaken for a profile-save result.
+- **Not mirrored from Admin, deliberately:** the per-admin gate PIN and TOTP +
+  recovery codes. A creator has no `/recover-2fa` equivalent, so creator 2FA
+  needs its recovery path designed first and stays explicitly "coming soon".
 - **Notifications:** payout processed, standards review result, platform
   updates; email/SMS toggle per category, persisted to
   `profiles.notification_prefs`. Email defaults on, SMS off. Switches are

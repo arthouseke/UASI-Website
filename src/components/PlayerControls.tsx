@@ -11,8 +11,6 @@ import {
   CAPTION_FONT_FAMILY,
   CAPTION_FONT_LABEL,
   CAPTION_FONT_OPTIONS,
-  CAPTION_POSITION_LABEL,
-  CAPTION_POSITION_OPTIONS,
   CAPTION_SIZE_LABEL,
   captionSummary,
   type CaptionBackground,
@@ -635,13 +633,6 @@ function SettingsMenu(props: Props) {
                 {groupLabel('Background')}
                 {(['box', 'none'] as CaptionBackground[]).map(b => (
                   <div key={b}>{choiceRow(CAPTION_BACKGROUND_LABEL[b], captionPrefs.background === b, () => onCaptionPrefs({ background: b }))}</div>
-                ))}
-              </div>
-              {divider}
-              <div role="group" aria-label="Caption position">
-                {groupLabel('Position')}
-                {CAPTION_POSITION_OPTIONS.map(pz => (
-                  <div key={pz}>{choiceRow(CAPTION_POSITION_LABEL[pz], captionPrefs.position === pz, () => onCaptionPrefs({ position: pz }))}</div>
                 ))}
               </div>
               {divider}

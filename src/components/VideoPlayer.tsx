@@ -294,7 +294,7 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
     return () => observer.disconnect();
   }, [showChrome]);
 
-  useCaptionStyle(videoRef, captionPrefs, islandHeight, !!p.notice);
+  useCaptionStyle(videoRef, captionPrefs, islandHeight);
 
   // The shell is the fullscreen target and the flex row: the stage column plus,
   // when the chapter list is open on a wide screen, the panel as a real column

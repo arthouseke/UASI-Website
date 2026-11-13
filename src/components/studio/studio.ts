@@ -2,8 +2,10 @@
 
 import { createClient } from '@/lib/supabase/client';
 
-// Studio nav destinations (spec §1): five pages + the Upload action (not a nav item).
-export type StatsView = 'overview' | 'films' | 'analytics' | 'revenue' | 'settings' | 'upload';
+// Studio destinations now live in one place (routes, not a view state) — the
+// old `view` union is kept as an alias so the views' callbacks read unchanged.
+// `upload` maps to /studio/films/new.
+export type { StudioView as StatsView } from '@/lib/studioNav';
 
 // Client fetch for Studio APIs — attaches the session Bearer token.
 export async function studioFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -73,7 +75,6 @@ export interface SettingsData {
   profile: { display_name: string; bio: string; avatar_url: string | null; email: string | null; public_page_url: string | null };
   payout: { method: 'mpesa' | 'bank'; mpesa_phone: string; bank_name: string; bank_account_name: string; bank_account_number: string; kra_pin: string };
   notifications: { key: string; email: boolean; sms: boolean }[];
-  account_security: { shared: boolean; note: string };
   creator_agreement: { available: boolean };
 }
 

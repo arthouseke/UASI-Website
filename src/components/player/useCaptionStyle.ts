@@ -43,13 +43,10 @@ function stylesheet(prefs: CaptionPrefs, px: number, inset: number): string {
     ? 'none'
     : `0 1px 3px ${alpha(palette.void, 0.95)}, 0 0 8px ${alpha(palette.void, 0.8)}`;
 
-  // The container is a full-stage flex column, so "where the captions sit" is
-  // one pair of values: which edge the column packs against, and how much
-  // padding that edge carries. Bottom is chrome-aware (the inset grows to clear
-  // the control island); top is fixed.
-  const atTop = prefs.position === 'top';
-  const justify = atTop ? 'flex-start' : 'flex-end';
-  const padding = atTop ? `${inset}px 6% 0` : `0 6% ${inset}px`;
+  // The container is a full-stage flex column packed against the bottom edge,
+  // so "where the captions sit" is one value: how much padding that edge
+  // carries. It grows to clear the control island while the island is up.
+  const padding = `0 6% ${inset}px`;
 
   return `
 /* ── Path A: Shaka's own renderer (.shaka-text-container) ───────────────────
@@ -64,7 +61,7 @@ function stylesheet(prefs: CaptionPrefs, px: number, inset: number): string {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: ${justify} !important;
+  justify-content: flex-end !important;
   padding: ${padding} !important;
   font-family: ${stack};
   line-height: 1.35;
@@ -101,7 +98,7 @@ function stylesheet(prefs: CaptionPrefs, px: number, inset: number): string {
 
 /* ── Path B: native cues (::cue) ────────────────────────────────────────────
    Only reached when Shaka is not driving the element (a plain video.src
-   source). ::cue has no usable position lever, so these words keep the
+   source). ::cue has no usable placement lever, so these words keep the
    browser's own placement; the size, face and box still follow the viewer. */
 video::cue {
   /* The font shorthand is the declaration WebVTT actually specifies for cues
@@ -133,13 +130,12 @@ video::cue {
  * fullscreen or opening the chapters column genuinely resizes and re-seats the
  * words instead of leaving them at a viewport-derived size. `islandHeight` is
  * the measured control island (0 while it is off screen), which is what makes
- * the bottom position follow the chrome rather than the frame.
+ * the words follow the chrome rather than the frame.
  */
 export function useCaptionStyle(
   videoRef: RefObject<HTMLVideoElement | null>,
   prefs: CaptionPrefs,
   islandHeight: number,
-  noticeVisible: boolean,
 ): void {
   // The element box and the frame's own dimensions, together: `videoWidth`
   // arrives with metadata without resizing the element, so an observer alone
@@ -173,7 +169,7 @@ export function useCaptionStyle(
   useEffect(() => {
     const picture = pictureBox(frame.w, frame.h, frame.vw, frame.vh);
     const px = captionPx(picture.height, prefs.size);
-    const inset = Math.round(picture.matte + captionInset(picture.height, prefs, islandHeight, noticeVisible));
+    const inset = Math.round(picture.matte + captionInset(picture.height, islandHeight));
     let tag = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
     if (!tag) {
       tag = document.createElement('style');
@@ -181,5 +177,5 @@ export function useCaptionStyle(
       document.head.appendChild(tag);
     }
     tag.textContent = stylesheet(prefs, px, inset);
-  }, [frame, prefs, islandHeight, noticeVisible]);
+  }, [frame, prefs, islandHeight]);
 }

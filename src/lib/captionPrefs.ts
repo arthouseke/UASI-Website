@@ -1,6 +1,6 @@
 /**
  * Viewer caption preferences — the QuickTime-style control set: size,
- * background, position, font.
+ * background, font.
  *
  * Why this is not just a stylesheet tweak: the product can render captions
  * through **two** paths that share nothing.
@@ -8,9 +8,10 @@
  * 1. **Shaka's `UITextDisplayer` (the live one).** The player registers the
  *    stage element as Shaka's video container (`player.setVideoContainer`), so
  *    both the packaged in-band HLS subtitles and our sidecar VTTs are painted as
- *    ordinary DOM inside `div.shaka-text-container`. That is what makes a
- *    position control possible at all: the browser's native cue box can't be
- *    moved reliably, a flex container can.
+ *    ordinary DOM inside `div.shaka-text-container`. That is what lets the words
+ *    be placed deliberately — a few percent up from the picture's lower edge, and
+ *    clear of the control island whenever it is on screen. The browser's native
+ *    cue box cannot be moved reliably, a flex container can.
  * 2. **Native `video::cue`.** Still the fallback when Shaka isn't driving the
  *    element (a plain `video.src` source), where `::cue` is the only lever.
  *
@@ -21,18 +22,11 @@
 export type CaptionSize = 'small' | 'medium' | 'large';
 export type CaptionBackground = 'box' | 'none';
 export type CaptionFont = 'montserrat' | 'jetbrains';
-/**
- * `bottom` is the chrome-aware one: the words lift above the control island
- * whenever it is on screen. `top` is the fixed alternative for viewers who want
- * the picture's action left clear.
- */
-export type CaptionPosition = 'bottom' | 'top';
 
 export interface CaptionPrefs {
   size: CaptionSize;
   /** `box` = a Void scrim behind the words, `none` = bare text with a shadow. */
   background: CaptionBackground;
-  position: CaptionPosition;
   font: CaptionFont;
 }
 
@@ -42,7 +36,6 @@ export const CAPTION_PREFS_KEY = 'ah_cues';
 export const DEFAULT_CAPTION_PREFS: CaptionPrefs = {
   size: 'medium',
   background: 'box',
-  position: 'bottom',
   font: 'montserrat',
 };
 
@@ -74,13 +67,6 @@ export const CAPTION_BACKGROUND_LABEL: Record<CaptionBackground, string> = {
   box: 'Box',
   none: 'None',
 };
-
-export const CAPTION_POSITION_LABEL: Record<CaptionPosition, string> = {
-  bottom: 'Bottom',
-  top: 'Top',
-};
-
-export const CAPTION_POSITION_OPTIONS: CaptionPosition[] = ['bottom', 'top'];
 
 /**
  * The two faces are "Font 1" / "Font 2" in the UI. A viewer is picking a shape
@@ -119,27 +105,24 @@ export const CAPTION_FONT_OPTIONS: CaptionFont[] = ['montserrat', 'jetbrains'];
 /**
  * Vertical geometry, all as fractions of the **picture** height.
  *
- * `bottom` is chrome-aware: at rest the words sit a few percent up from the
- * bottom edge (the native cue box is lower than that, which is exactly the
- * complaint this fixes), and they lift clear of the control island whenever it
- * is on screen. `top` parks them at the head of the picture instead.
+ * The words sit a few percent up from the bottom edge (the native cue box is
+ * lower than that, which is exactly the complaint this fixes), and they lift
+ * clear of the control island whenever it is on screen. There is deliberately no
+ * position control: a fixed, chrome-aware bottom is the one placement that is
+ * right for dialogue in a film on every surface.
  */
 export const CAPTION_BOTTOM_INSET_SCALE = 0.04;
-export const CAPTION_TOP_INSET_SCALE = 0.03;
 export const CAPTION_INSET_MIN = 10;
 export const CAPTION_INSET_MAX = 48;
 /** Clearance between the island's top edge and the last line of words. */
 export const CAPTION_ISLAND_GAP = 10;
-/** A top-centred status notice sits in the same band; clear it when it is up. */
-export const CAPTION_NOTICE_CLEARANCE = 44;
 
-/** One line for the Settings row: `Medium · Box · Font 1 · Bottom`. */
+/** One line for the Settings row: `Medium · Box · Font 1`. */
 export function captionSummary(prefs: CaptionPrefs): string {
   return [
     CAPTION_SIZE_LABEL[prefs.size],
     CAPTION_BACKGROUND_LABEL[prefs.background],
     CAPTION_FONT_LABEL[prefs.font],
-    CAPTION_POSITION_LABEL[prefs.position],
   ].join(' · ');
 }
 
@@ -179,25 +162,16 @@ export function pictureBox(
 }
 
 /**
- * The gap between the edge the words sit on and the words themselves, in px.
+ * The gap between the picture's lower edge and the words, in px.
  *
  * `islandHeight` is 0 when the control island is off screen (in fullscreen it
  * auto-hides, inline it is permanent), which is the whole point: the captions
  * follow the chrome instead of being told to sit above something that isn't
  * there.
  */
-export function captionInset(
-  videoHeight: number,
-  prefs: CaptionPrefs,
-  islandHeight: number,
-  noticeVisible: boolean,
-): number {
-  const base = videoHeight > 0 ? videoHeight : 540;
-  if (prefs.position === 'top') {
-    const top = clampInset(base * CAPTION_TOP_INSET_SCALE);
-    return noticeVisible ? top + CAPTION_NOTICE_CLEARANCE : top;
-  }
+export function captionInset(videoHeight: number, islandHeight: number): number {
   if (islandHeight > 0) return Math.round(islandHeight + CAPTION_ISLAND_GAP);
+  const base = videoHeight > 0 ? videoHeight : 540;
   return clampInset(base * CAPTION_BOTTOM_INSET_SCALE);
 }
 
@@ -211,10 +185,6 @@ function isSize(value: unknown): value is CaptionSize {
 
 function isBackground(value: unknown): value is CaptionBackground {
   return value === 'box' || value === 'none';
-}
-
-function isPosition(value: unknown): value is CaptionPosition {
-  return value === 'bottom' || value === 'top';
 }
 
 /**
@@ -246,7 +216,6 @@ export function loadCaptionPrefs(): CaptionPrefs {
   return {
     size: isSize(stored.size) ? stored.size : DEFAULT_CAPTION_PREFS.size,
     background: isBackground(stored.background) ? stored.background : DEFAULT_CAPTION_PREFS.background,
-    position: isPosition(stored.position) ? stored.position : DEFAULT_CAPTION_PREFS.position,
     font: readFont(stored.font),
   };
 }

@@ -4,9 +4,11 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { encryptSecret, decryptSecret } from '@/lib/crypto';
 
 // GET /api/studio/settings — read the creator's profile + payout + notifications
-// PUT  /api/studio/settings — update profile/payout fields (account security is
-//   shared with the Subscriber account — the same login — so password/2FA/session
-//   are handled there, not duplicated here).
+// PUT  /api/studio/settings — update profile/payout/notification fields.
+//
+// Account security (email, password, global sign-out) is handled in the Studio
+// account centre directly against Supabase with the signed-in session — it needs
+// no service-role key and no write path through here.
 const NOTIF_CATEGORIES = ['payout_processed', 'standards_review', 'platform_updates'] as const;
 
 export async function GET(request: NextRequest) {
@@ -43,10 +45,6 @@ export async function GET(request: NextRequest) {
       kra_pin: decryptSecret(profile?.kra_pin),
     },
     notifications,
-    account_security: {
-      shared: true, // same login as Subscriber (is_creator is a flag, not separate credentials)
-      note: 'Password and global sign-out live in your shared Subscriber account. Two-factor authentication is coming soon.',
-    },
     creator_agreement: {
       available: false, // the legal document does not exist yet
     },

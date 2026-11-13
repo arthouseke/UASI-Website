@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import StudioStepUp from './step-up';
+import StudioShell from '@/components/studio/StudioShell';
 
 const STEP_UP_COOKIE = 'ah_studio_step_up';
 
@@ -12,9 +13,10 @@ export const metadata = {
   robots: { index: false, follow: false },
 } as const;
 
-// The Studio layout is the Creator surface's own shell. It deliberately shares
-// no header, nav, or chrome with the Subscriber ((main)) or Admin routes. The
-// page itself renders its full-height workbench chrome.
+// The Studio layout is the Creator surface's own shell. It shares no header or
+// nav with the Subscriber ((main)) routes, and it uses the Admin console's
+// sidebar grammar on purpose — two workbenches that behave differently for no
+// reason read as two products. One route per destination (studioNav.ts).
 //
 // Server-side access guard (is_creator) plus the step-up re-auth gate. No
 // content from the studio routes renders until a human has confirmed the
@@ -37,5 +39,5 @@ export default async function StudioLayout({ children }: { children: ReactNode }
     return <StudioStepUp devHint={process.env.NODE_ENV !== 'production'} />;
   }
 
-  return <div style={{ minHeight: '100vh', background: '#050505' }}>{children}</div>;
+  return <StudioShell email={user.email ?? ''}>{children}</StudioShell>;
 }
