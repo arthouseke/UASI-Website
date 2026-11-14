@@ -8,7 +8,7 @@ export default function StudioFilmsPage() {
   return (
     <FilmsView
       onUpload={() => router.push('/studio/films/new')}
-      onResume={(id) => router.push(`/studio/films/${id}/edit`)}
+      onOpen={(id) => router.push(`/studio/films/${id}/edit`)}
     />
   );
 }

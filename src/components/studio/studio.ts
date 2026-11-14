@@ -43,10 +43,16 @@ export interface OverviewData {
 }
 
 export interface StudioFilm {
-  id: number; title: string; poster_url: string | null; status: string;
+  id: number; title: string; slug: string | null; year: string | null;
+  poster_url: string | null; status: string;
   phase: 'live' | 'processing' | 'needs_attention' | 'review' | 'draft';
   standard_met: boolean; upload_date: string;
+  updated_at: string | null; release_at: string | null;
+  /** True only when the public film page would actually resolve right now. */
+  released: boolean;
   needs_attention_reason: string | null; needs_attention_at: string | null;
+  /** The reviewer's note on the most recent rejection, when there is one. */
+  review_note: string | null;
   qualifying_views: number; plays: number; avg_completion_pct: number;
   earned_this_month: number;
 }

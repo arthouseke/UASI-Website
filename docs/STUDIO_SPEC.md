@@ -76,15 +76,27 @@ both at once.
 
 ## 4. Films — designed
 
-Purpose: full catalog. Upload is a primary action here, not a separate nav
-destination.
+Purpose: the creator's own catalogue, at the same operational parity as Admin's
+Films tab. Upload is a primary action here, not a separate nav destination.
 
 - Page head: "Upload a film" button, top right.
-- Filter tabs (in-page only, same list, never a different page's content):
-  All / Live / Processing / Needs attention.
-- Film list, one row per film: thumbnail (+ seal if standards met), title,
-  upload date, status, total qualifying views, avg. completion, this
-  month's earnings.
+- Toolbar: deferred search over title / slug / ID, and a sort control
+  (Recently added · Recently updated · Title A–Z · Z–A · Year newest / oldest ·
+  Status).
+- Status chips **with live counts**, mirroring Admin's grammar:
+  All / Draft / Submitted / Approved / Published / Rejected, plus a
+  **Needs attention** toggle. A creator sees the states they can act on, not
+  admin-only vocabulary.
+- 15 per page with a `1–15 of N` readout and previous/next controls.
+- One row per film: thumbnail (+ seal if standards met), title, year, upload
+  date, status, the one sentence that explains what this film is waiting on,
+  total qualifying views, avg. completion, this month's earnings.
+- Row actions: **Resume** (draft/rejected → the wizard, which resubmits for
+  review), **Edit** (everything else), **View film** (only when the public page
+  would actually resolve — published *and* past its release time), and
+  **Delete** behind a confirmation modal.
+- Empty states are distinct: "No films yet" (nothing uploaded) versus "No films
+  match these filters" (filters too narrow).
 - **Status states:**
   - *Live* — Blue dot, full stats shown.
   - *Processing* — neutral, stats dashed, reassurance copy ("you can edit
@@ -93,10 +105,26 @@ destination.
     with a specific, technical, fixable reason and timestamps — never a
     vague "needs revision." This is where "Standards, Not Gatekeepers" is
     tested at the UI level.
+  - *Rejected* — the reviewer's note is shown on the row, so a creator knows
+    what to fix before opening the wizard. No note means "Sent back for
+    changes."
+- **Approval is not optional.** A creator cannot publish. Submitting a new film
+  or a draft/rejected edit always writes `status = 'submitted'` plus a
+  `submissions` row; the release choice a creator makes only decides what
+  happens *after* approval. Approved and published films edited by their owner
+  save in place (`Status: Save Changes`), never through review again.
+- **Scoping is absolute.** `/api/studio/films` filters `creator_id = caller`
+  unconditionally, so an admin opening Studio sees only their own films.
+- Search, sort and paging run **in the browser over the whole scoped
+  payload**. Server paging was rejected on purpose: the chip counts and the
+  per-row aggregates come from the same fold, so paginating the query would
+  either compute aggregates for rows nobody is looking at or show counts that
+  disagree with the list.
 - **Rule:** a film in "Needs attention" stops accruing new qualifying
   views from the moment it's flagged. Earnings already generated before
   the flag are not clawed back. This gates the payout calculation
   directly — see Section 9.
+
 
 ## 5. Analytics — designed
 

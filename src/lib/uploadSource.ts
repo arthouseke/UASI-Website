@@ -174,7 +174,13 @@ export async function uploadSourceR2(
             reject(new Error(`Part ${part} upload failed (${xhr.status})`));
           }
         };
-        xhr.onerror = () => reject(new Error(`Part ${part} upload failed (network error)`));
+        // A status of 0 means the browser never got a response at all, which for
+        // a presigned R2 PUT is almost always the bucket's CORS rule refusing
+        // this origin's preflight (or a dropped connection) — not a bad file.
+        xhr.onerror = () => reject(new Error(
+          `Part ${part} upload failed — the request never reached storage. `
+          + 'That is usually this page\'s origin missing from the bucket CORS policy, or a dropped connection.',
+        ));
         xhr.onabort = () => reject(new Error('Upload cancelled'));
         opts?.signal?.addEventListener('abort', () => xhr.abort(), { once: true });
         xhr.send(blob);
