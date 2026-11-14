@@ -48,6 +48,28 @@ function quotePackagerValue(v) {
 }
 
 /**
+ * Stage 4 is the one long stretch of the pipeline that writes no progress:
+ * Shaka Packager runs for a while, then ~0.8GB is uploaded. `claim_transcode_job`
+ * (00051) only releases an in-flight job after 15 minutes of silence, so a slow
+ * packager/upload would look abandoned and a second worker would be entitled to
+ * steal a live job. Touch `updated_at` while we work and the staleness gate
+ * keeps meaning "the worker died", not "the worker is busy".
+ *
+ * Returns a stop function. Failures are swallowed — a lost heartbeat must never
+ * fail an encode that is otherwise fine.
+ */
+function startHeartbeat(supabase, jobId, everyMs = 30000) {
+  const timer = setInterval(() => {
+    supabase.from('transcode_jobs')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', jobId)
+      .then(() => {}, () => {});
+  }, everyMs);
+  if (typeof timer.unref === 'function') timer.unref();
+  return () => clearInterval(timer);
+}
+
+/**
  * Run Stage 4: Package all rungs/tracks into CMAF with dual manifests
  * Output: cmaf/<filmId>/<jobId>/ (permanent, no masters/)
  */
@@ -140,7 +162,12 @@ export async function runStage4(supabase, job, workDir, r2) {
       '--hls_master_playlist_output', join(cmafDir, 'master.m3u8'),
       '--mpd_output', join(cmafDir, 'master.mpd'),
     );
-    await runPackager(packagerArgs);
+    const stopPackagingBeat = startHeartbeat(supabase, job.id);
+    try {
+      await runPackager(packagerArgs);
+    } finally {
+      stopPackagingBeat();
+    }
 
     // Measure actual bytes
     const actualBytes = measureDir(cmafDir);
@@ -164,7 +191,12 @@ export async function runStage4(supabase, job, workDir, r2) {
 
     // Upload CMAF directly to R2 at permanent path cmaf/<filmId>/<jobId>/
     console.log(`[stage4] uploading CMAF to R2...`);
-    await uploadCmafToR2(r2, cmafDir, job.film_id, job.id);
+    const stopUploadBeat = startHeartbeat(supabase, job.id);
+    try {
+      await uploadCmafToR2(r2, cmafDir, job.film_id, job.id);
+    } finally {
+      stopUploadBeat();
+    }
 
     const { data: charge, error: chargeError } = await supabase.rpc('finalize_transcode_stage4', {
       p_job_id: job.id,

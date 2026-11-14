@@ -49,27 +49,39 @@ async function claimJob() {
     return Array.isArray(data) && data.length ? data[0] : null;
   }
   // fallback: inline claim (single-process dev) if RPC missing
-  const CLAIMABLE = ['queued', 'queued_for_encode', 'encoding', 'packaging', 'promoting'];
+  // Mirrors the DB function (00051): only freshly-queued work is claimable
+  // unconditionally; in-flight statuses need 15 minutes of silence first.
+  const staleBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   const { data: queuedRow } = await supabase
     .from('transcode_jobs')
     .select('*')
-    .in('status', CLAIMABLE)
+    .eq('status', 'queued')
     .order('id')
     .limit(1)
     .maybeSingle();
 
   let row = queuedRow || null;
   if (!row) {
-    const staleProbeBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const { data: staleProbe } = await supabase
+    const { data: encodeRow } = await supabase
       .from('transcode_jobs')
       .select('*')
-      .eq('status', 'probing')
-      .lt('updated_at', staleProbeBefore)
+      .eq('status', 'queued_for_encode')
       .order('id')
       .limit(1)
       .maybeSingle();
-    row = staleProbe || null;
+    row = encodeRow || null;
+  }
+  if (!row) {
+    // A live worker keeps updated_at fresh (<=1.5s); only a dead one goes stale.
+    const { data: staleInFlight } = await supabase
+      .from('transcode_jobs')
+      .select('*')
+      .in('status', ['probing', 'encoding', 'packaging', 'promoting'])
+      .lt('updated_at', staleBefore)
+      .order('id')
+      .limit(1)
+      .maybeSingle();
+    row = staleInFlight || null;
   }
   if (!row) {
     // Promotion retries are gated on next_retry_at so backoff is real.
@@ -354,9 +366,26 @@ async function processJob(job) {
     // -------------------------------------------------------------------------
     // Stages 1-3: Encoding (run concurrently, thread-capped)
     // -------------------------------------------------------------------------
-    if (currentJob.status === 'queued_for_encode') {
-      await setJobStatus(id, 'encoding');
-      await setJobStage(id, { stage: 'encoding', label: 'Encoding — preparing rungs', stagePct: 0, totalPct: 25 });
+    // Also entered from a claimed `encoding` job: a worker that died mid-encode
+    // leaves the job at `encoding` with only some stageN_status rows complete,
+    // and the stale-claim gate hands it to the next worker. Gating on
+    // `queued_for_encode` alone made that claim a no-op, so the poll loop
+    // re-claimed it instantly and spun. A claimed `encoding` job now resumes:
+    // every stage whose stageN_status is not 'complete' runs, the finished ones
+    // are skipped (stage1/2/3 write their own artifacts, and runStageN is what
+    // marks them complete).
+    if (currentJob.status === 'queued_for_encode' || currentJob.status === 'encoding') {
+      if (currentJob.status === 'queued_for_encode') {
+        await setJobStatus(id, 'encoding');
+      }
+      // Only claim the 25% "preparing rungs" label when there is encoding left
+      // to do — a resumed job whose stages are all complete must not have its
+      // progress walked backwards on the way to packaging.
+      const encodePending = ['stage1_status', 'stage2_status', 'stage3_status']
+        .some((k) => currentJob[k] !== 'complete');
+      if (encodePending) {
+        await setJobStage(id, { stage: 'encoding', label: 'Encoding — preparing rungs', stagePct: 0, totalPct: 25 });
+      }
 
       const stages = [];
 
@@ -501,6 +530,15 @@ async function processJob(job) {
 }
 
 console.log(`[worker] ${WORKER_ID} polling every ${POLL_MS}ms (max ${MAX_CONCURRENT_JOBS} concurrent job${MAX_CONCURRENT_JOBS > 1 ? 's' : ''})`);
+
+// Hot-spin guard. A claim that results in no progress used to re-enter the loop
+// with no delay, because claimJob() only sleeps when it returns null — that is
+// how one stuck job produced ~350 claims in seconds. The DB-side stale gate
+// (00051) is the real fix; this is the belt-and-braces for any future no-op
+// claim path, so a worker can never hammer the same row in a tight loop.
+const RECLAIM_GUARD_MS = 3000;
+let lastClaim = { id: null, at: 0 };
+
 while (true) {
   try {
     // Gate: don't claim if we're at capacity
@@ -511,6 +549,13 @@ while (true) {
 
     const job = await claimJob();
     if (job) {
+      const recentlyClaimed = job.id === lastClaim.id && Date.now() - lastClaim.at < RECLAIM_GUARD_MS;
+      if (recentlyClaimed) {
+        console.warn(`[worker] job ${job.id} re-claimed ${Date.now() - lastClaim.at}ms after the last claim at status=${job.status} — backing off instead of spinning`);
+        await new Promise((r) => setTimeout(r, POLL_MS));
+        continue;
+      }
+      lastClaim = { id: job.id, at: Date.now() };
       activeJobs++;
       console.log(`[worker] job ${job.id}: film ${job.film_id} status=${job.status} (active ${activeJobs}/${MAX_CONCURRENT_JOBS})`);
       // Don't await — allow concurrent job processing

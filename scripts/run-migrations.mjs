@@ -54,6 +54,7 @@ const SQL = [
   '00048_distribution_country_mode.sql',
   '00049_asset_rls_hardening.sql',
   '00050_watch_history_progress.sql',
+  '00051_claim_stale_encoding.sql',
 ];
 
 const CONNECTION_STRING = process.env.DATABASE_URL || getSecret('DATABASE_URL');
