@@ -15,7 +15,10 @@
 $ErrorActionPreference = 'Continue'
 $env:GIT_TERMINAL_PROMPT = '0'
 
-$Repo = 'C:\Users\djnes\Downloads\arthouse-next'
+# Derived from this script's own location (scripts/ -> repo root) so the task
+# survives a machine move, a rename, or a different Windows account. A hardcoded
+# absolute path is what silently broke this after the 2026-12 reformat.
+$Repo = Split-Path -Parent $PSScriptRoot
 $Log  = Join-Path $env:USERPROFILE 'arthouse-daily-commit.log'
 $Stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 
