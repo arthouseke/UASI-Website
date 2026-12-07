@@ -38,10 +38,10 @@ export function SignupForm({
     e.preventDefault();
     setError('');
     if (!name.trim()) { setError('Enter your name to continue.'); return; }
-    if (!email || !password) { setError('Add your email and password — both are required.'); return; }
-    if (password.length < 6) { setError('Password is too short — use at least 6 characters.'); return; }
+    if (!email || !password) { setError('Enter your email and password.'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
     if (password !== confirm) { setError('Passwords do not match.'); return; }
-    if (TURNSTILE_SITE_KEY && !turnstileToken) { setError('Please complete the security check before continuing.'); return; }
+    if (TURNSTILE_SITE_KEY && !turnstileToken) { setError('Complete the security check to continue.'); return; }
     setLoading(true);
     try {
       const { createClient } = await import('@/lib/supabase/client');
@@ -58,7 +58,7 @@ export function SignupForm({
       setDone(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setError(msg || 'Something went wrong. Please try again.');
+      setError(msg || 'Could not create your account. Try again.');
       resetTurnstile();
     } finally {
       setLoading(false);
@@ -71,8 +71,8 @@ export function SignupForm({
         <div className="flex flex-col items-center gap-2 text-center">
           <h1 className="text-2xl font-extrabold font-heading">Check your email</h1>
           <FieldDescription>
-            We sent a confirmation link to <strong>{email}</strong>. Click it to
-            finish creating your account.
+            We sent a confirmation link to <strong>{email}</strong>. Open it to
+            finish setting up your account.
           </FieldDescription>
         </div>
       </div>
@@ -95,7 +95,7 @@ export function SignupForm({
             </FieldDescription>
           </div>
           <Field>
-            <FieldLabel htmlFor="name">Full Name</FieldLabel>
+            <FieldLabel htmlFor="name">Full name</FieldLabel>
                 <Input
                   id="name"
                   type="text"
@@ -113,7 +113,7 @@ export function SignupForm({
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="m@example.com"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -133,7 +133,7 @@ export function SignupForm({
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="confirm-password">
-                    Confirm Password
+                    Confirm password
                   </FieldLabel>
                   <Input
                     id="confirm-password"
@@ -145,7 +145,7 @@ export function SignupForm({
                   />
                 </Field>
                 <FieldDescription>
-                  Must be at least 6 characters long.
+                  At least 6 characters.
                 </FieldDescription>
               </Field>
               {TURNSTILE_SITE_KEY && (
@@ -161,22 +161,11 @@ export function SignupForm({
               <FieldError>{error}</FieldError>
               <Field>
                 <Button type="submit" disabled={loading}>
-                  {loading ? 'Creating…' : 'Create Account'}
+                  {loading ? 'Creating…' : 'Create account'}
                 </Button>
               </Field>
             </FieldGroup>
           </form>
-      <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our{' '}
-        <a href="#" className="hover:text-primary">
-          Terms of Service
-        </a>{' '}
-        and{' '}
-        <a href="#" className="hover:text-primary">
-          Privacy Policy
-        </a>
-        .
-      </FieldDescription>
     </div>
   );
 }

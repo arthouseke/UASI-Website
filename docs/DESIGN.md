@@ -239,3 +239,54 @@ fullscreen and when the chapters column narrows the stage.
 - Seal: irregular oval containing the wordmark, dashed inner ring, rotated
   off-axis. Marks approved/standards-met content only. Do not recolor
   outside Newsprint/Void. Do not use as a general decorative element.
+
+## 11. Voice
+
+Copy is written, not generated. The register is spare: a cinema that respects
+the reader's time, not a product that sells. Applies to every visible string,
+including button labels, helper text, empty states, error messages, toasts and
+`aria-label`. A screen reader hears those exactly as a headline is read.
+
+**Rules**
+
+1. **No em dashes.** Rewrite the sentence; never swap the dash for a comma.
+   The replacement has to earn its own punctuation. The `—` glyph that marks an
+   absent value in a data readout is not prose and stays.
+2. **No binary contrasts.** "Not X, it's Y" becomes "Y". If the contrast is
+   doing real work, state the two facts in two sentences.
+3. **Adverbs go** unless they carry a guarantee. "We never downscale" keeps its
+   "never" because it is a promise. "Simply", "just", "really", "actually"
+   carry nothing.
+4. **Name the actor.** "We" for the platform, "you" for the member. Never "the
+   system", "the user", or an agentless passive.
+5. **Errors state what happened, then what to do.** Two sentences at most.
+   "Could not sign you in. Try again." Not "Something went wrong."
+6. **Empty states name the action**, not the absence. "Add your first film."
+   Not "No films yet."
+7. **Buttons lead with the verb**, in the imperative. "Save changes", not
+   "Saving" or "Submit".
+8. **Be specific.** A number, a duration, a name. "About two minutes" beats
+   "quick". "KSh 750 / month" beats "affordable".
+9. **Vary the rhythm.** Three parallel clauses in a row is a tell. If two
+   sentences have the same shape, cut one or change the other.
+10. **Trust the reader.** Cut the sentence that explains the sentence. No
+    recap, no "in other words", no closing summary of what was just said.
+
+**Good**
+
+- "Enter your email and password." (the rule is the instruction)
+- "Could not create your account. Try again." (cause, then action)
+- "Everything here was chosen by a person." (a claim the product keeps)
+
+**Bad**
+
+- "Add your email and password — both are required." (em dash, then repeats
+  itself)
+- "Something went wrong. Please try again." (names nothing, "please" is filler)
+- "No follower minimum, no payout minimum, no gatekeeper." (three-part rhythm
+  standing in for one fact)
+
+**Not copy.** Film synopses, taglines, collection descriptions and article
+bodies are editorial content an admin writes in the CMS. They are not held to
+these rules in code, and the fix for a bad one belongs in the editor, not in a
+component.

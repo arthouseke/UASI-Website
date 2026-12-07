@@ -93,7 +93,7 @@ export default function Rail<T>({
           ref={scrollerRef}
           tabIndex={0}
           role="group"
-          aria-label={`${label} — use the arrow keys to scroll`}
+          aria-label={`${label}. Use the arrow keys to scroll.`}
           onKeyDown={onKeyDown}
           style={{
             display: 'flex',

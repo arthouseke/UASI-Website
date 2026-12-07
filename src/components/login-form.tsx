@@ -37,11 +37,11 @@ export function LoginForm({
     e.preventDefault();
     setError('');
     if (!email || !password) {
-      setError('Add your email and password — both are required.');
+      setError('Enter your email and password.');
       return;
     }
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
-      setError('Please complete the security check before continuing.');
+      setError('Complete the security check to continue.');
       return;
     }
     setLoading(true);
@@ -62,7 +62,7 @@ export function LoginForm({
       router.push(createIntent ? '/create' : '/dashboard');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setError(msg || 'Something went wrong. Please try again.');
+      setError(msg || 'Could not sign you in. Try again.');
       resetTurnstile();
     } finally {
       setLoading(false);
@@ -78,10 +78,10 @@ export function LoginForm({
     try {
       const { createClient } = await import('@/lib/supabase/client');
       await createClient().auth.resetPasswordForEmail(email);
-      setError('Password reset link sent — check your inbox.');
+      setError('Reset link sent. Check your inbox.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setError(msg || 'Could not send reset link.');
+      setError(msg || 'Could not send the reset link.');
     }
   };
 
@@ -104,7 +104,7 @@ export function LoginForm({
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="m@example.com"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoFocus
@@ -144,22 +144,11 @@ export function LoginForm({
               <FieldError>{error}</FieldError>
               <Field>
                 <Button type="submit" disabled={loading}>
-                  {loading ? 'Logging in…' : 'Login'}
+                  {loading ? 'Signing in…' : 'Sign in'}
                 </Button>
               </Field>
             </FieldGroup>
           </form>
-      <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our{' '}
-        <a href="#" className="hover:text-primary">
-          Terms of Service
-        </a>{' '}
-        and{' '}
-        <a href="#" className="hover:text-primary">
-          Privacy Policy
-        </a>
-        .
-      </FieldDescription>
     </div>
   );
 }

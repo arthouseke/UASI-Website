@@ -81,7 +81,7 @@ export default function OneFilm({ pool, isMobile }: { pool: Film[]; isMobile: bo
             marginBottom: 12,
           }}
         >
-          One film · not a feed
+          One film at a time
         </div>
 
         {/* The swapped film is announced: the title is the only thing that
@@ -172,6 +172,7 @@ export default function OneFilm({ pool, isMobile }: { pool: Film[]; isMobile: bo
             type="button"
             onClick={another}
             disabled={pool.length < 2}
+            aria-label="Show another film"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

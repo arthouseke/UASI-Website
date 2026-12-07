@@ -561,6 +561,21 @@ function BrowsePage() {
         </p>
       </header>
 
+      {films.length === 0 && (
+        <p
+          style={{
+            padding: `12px ${gutter} 0`,
+            maxWidth: 520,
+            fontFamily: font.body,
+            fontSize: 14,
+            lineHeight: 1.65,
+            color: token.muted,
+          }}
+        >
+          The catalogue did not load. Refresh the page.
+        </p>
+      )}
+
       {/* 1 — the front door: one film, chosen by an admin. */}
       {featured && (
         <section style={{ padding: `28px ${gutter} 0` }}>
@@ -607,7 +622,7 @@ function BrowsePage() {
                   marginBottom: 12,
                 }}
               >
-                Front door
+                Start here
               </div>
               <h2
                 style={{
@@ -741,7 +756,7 @@ function BrowsePage() {
               color: token.muted,
             }}
           >
-            Pick a lens. The shelf narrows on this page.
+            Choose one. The page narrows to it.
           </p>
 
           <div

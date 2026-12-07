@@ -129,11 +129,6 @@ export default function LandingPage() {
 
       <footer style={{ position: 'sticky', bottom: 0, zIndex: 2, background: alpha(t.bg, 0.92), borderTop: `1px solid ${alpha(p.newsprint, 0.14)}`, padding: '12px 24px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between' }}>
         <Wordmark size={16} href="/" />
-        <div style={{ display: 'flex', gap: 28 }}>
-          {['About', 'Press', 'Careers', 'Privacy', 'Terms'].map((item) => (
-            <span key={item} style={{ fontFamily: f.body, fontSize: 11, color: t.muted }}>{item}</span>
-          ))}
-        </div>
         <div style={{ fontFamily: f.body, fontSize: 11, color: t.muted }}>&copy; {new Date().getFullYear()} Arthouse.</div>
       </footer>
     </div>

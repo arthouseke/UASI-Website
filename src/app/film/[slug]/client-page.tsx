@@ -226,7 +226,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
             textAlign: 'center',
           }}
         >
-          <p style={{ margin: 0, fontFamily: font.display, fontSize: 24, fontWeight: 700 }}>Film not found</p>
+          <p style={{ margin: 0, fontFamily: font.display, fontSize: 24, fontWeight: 700 }}>This film is not in the library.</p>
           <Link href="/browse" style={{ color: token.accent, fontFamily: font.body, fontSize: 13 }}>
             Back to Discover
           </Link>
@@ -427,7 +427,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
               }}
             >
               <Play size={13} fill={control.onText} color={control.onText} aria-hidden="true" />
-              {isResuming ? 'Resume' : 'Watch Now'}
+              {isResuming ? 'Resume' : 'Watch now'}
             </button>
             {leftLabel && (
               <span
@@ -448,7 +448,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
             {film.trailerUrl && (
               <button
                 type="button"
-                onClick={() => setPlayer({ url: film.trailerUrl as string, title: `${film.title} — Trailer` })}
+                onClick={() => setPlayer({ url: film.trailerUrl as string, title: `Trailer: ${film.title}` })}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -590,11 +590,6 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
                 If this stayed with you
               </h2>
             </div>
-            <p style={{ margin: '0 0 24px', maxWidth: 620, fontSize: 13, lineHeight: 1.6, color: token.muted }}>
-              Chosen from the library&rsquo;s own record — a shared director, writer, curated
-              collection, genre or theme. Watch counts, popularity and release dates are not
-              inputs, so nothing can be promoted into this row.
-            </p>
             <SuggestedRail items={recommendations} />
           </section>
         )}
@@ -621,7 +616,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
             {film.trailerUrl && (
               <button
                 type="button"
-                onClick={() => setPlayer({ url: film.trailerUrl as string, title: `${film.title} — Trailer` })}
+                onClick={() => setPlayer({ url: film.trailerUrl as string, title: `Trailer: ${film.title}` })}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -664,7 +659,6 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
                 </div>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: token.text }}>Official trailer</div>
-                  <div style={{ fontSize: 11, color: token.muted }}>Watch the trailer for {film.title}</div>
                 </div>
               </button>
             )}
