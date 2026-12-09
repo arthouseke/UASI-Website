@@ -71,13 +71,13 @@ export default function TeamPage() {
     try {
       const res = await fetch('/api/admin/permissions');
       if (!res.ok) {
-        setError('Unable to load the team.');
+        setError('Could not load the team. Try again.');
         return;
       }
       const data = await res.json();
       setMembers(data.members || []);
     } catch {
-      setError('Unable to load the team.');
+      setError('Could not load the team. Try again.');
     } finally {
       setLoading(false);
     }
@@ -95,7 +95,7 @@ export default function TeamPage() {
     });
     if (!res.ok) {
       const b = await res.json().catch(() => ({}));
-      throw new Error(b.error || 'Update failed');
+      throw new Error(b.error || 'Could not save that change. Try again.');
     }
   };
 
@@ -110,7 +110,7 @@ export default function TeamPage() {
       });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Update failed');
+      setError(e instanceof Error ? e.message : 'Could not save that change. Try again.');
     } finally {
       setBusy(null);
     }
@@ -123,7 +123,7 @@ export default function TeamPage() {
       await post({ action: 'set_super_admin', userId: member.id, value: !member.super_admin });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Update failed');
+      setError(e instanceof Error ? e.message : 'Could not save that change. Try again.');
     } finally {
       setBusy(null);
     }
@@ -159,7 +159,7 @@ export default function TeamPage() {
       setCandidates([]);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Update failed');
+      setError(e instanceof Error ? e.message : 'Could not save that change. Try again.');
     } finally {
       setAddBusy(null);
     }
@@ -169,7 +169,7 @@ export default function TeamPage() {
     setError('');
     setInviteMsg('');
     const email = inviteEmail.trim().toLowerCase();
-    if (!email) { setError('Enter an email to invite'); return; }
+    if (!email) { setError('Enter an email to invite.'); return; }
     setInviteBusy(true);
     try {
       const res = await fetch('/api/admin/permissions', {
@@ -178,12 +178,12 @@ export default function TeamPage() {
         body: JSON.stringify({ action: 'invite_admin', email }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Invite failed');
-      setInviteMsg(data.created ? `Invited ${email} as an admin` : `${email} already had an account — promoted to admin`);
+      if (!res.ok) throw new Error(data.error || 'Could not send that invite. Try again.');
+      setInviteMsg(data.created ? `Invited ${email} as an admin` : `${email} already had an account. Promoted to admin.`);
       setInviteEmail('');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Invite failed');
+      setError(e instanceof Error ? e.message : 'Could not send that invite. Try again.');
     } finally {
       setInviteBusy(false);
     }
@@ -238,7 +238,7 @@ export default function TeamPage() {
             </button>
           </form>
           <div style={{ fontSize: 10, color: t.muted, marginTop: 8 }}>
-            Adding grants Films access to start — refine once they appear below.
+            Adding grants Films access to start. Refine it once they appear below.
           </div>
           {candidates.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
@@ -315,7 +315,7 @@ export default function TeamPage() {
 
                 {m.super_admin ? (
                   <div style={{ padding: '14px 20px', fontSize: 12, color: t.muted }}>
-                    Full access — super admin sees every page and manages this screen.
+                    Full access. A super admin sees every page and manages this screen.
                   </div>
                 ) : (
                   <div style={{ padding: '8px 20px 18px' }}>

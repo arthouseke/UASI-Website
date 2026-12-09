@@ -39,10 +39,10 @@ export default function MediaStep({ w }: { w: FilmDraftApi }) {
 
   return (
     <div style={card}>
-      <div style={cardTitle}>Media · Posters, Trailer &amp; Extras</div>
-      <div style={cardHint}>Everything that presents the film beyond the picture itself. All uploads persist immediately at full resolution.</div>
+      <div style={cardTitle}>Media: posters, trailer and extras</div>
+      <div style={cardHint}>The poster, stills, trailer and extras. Uploads are stored at full resolution and save as you go.</div>
 
-      <Block title="Posters" note="The clean poster is required — the two marketing cuts are optional">
+      <Block title="Posters" note="The clean poster is required. The two marketing cuts are optional">
         <div style={{ maxWidth: 880 }}>
           <PosterFields values={w.posters} onChange={(key, url) => w.setPoster(key, url)} folder="films" />
         </div>
@@ -55,12 +55,12 @@ export default function MediaStep({ w }: { w: FilmDraftApi }) {
         <Block title="Trailer" note="Optional">
           <TrailerField value={w.trailerUrl} onChange={w.setTrailer} filmId={w.filmId!} />
           <div style={{ marginTop: 14, fontSize: 11, lineHeight: 1.5, color: MUTED }}>
-            A trailer plays from the film page and the Preview step. A link is enough — upload only if you have the file.
+            A trailer plays on the film page and in Preview. A link is enough.
           </div>
         </Block>
       </div>
 
-      <Block title="Extras" note="Interviews, behind the scenes, deleted scenes — anything beyond the film">
+      <Block title="Extras" note="Interviews, behind the scenes, deleted scenes, anything beyond the film">
         <ExtrasManager extras={w.extras} onChange={w.setExtrasList} folder="films" filmId={w.filmId!} />
       </Block>
     </div>

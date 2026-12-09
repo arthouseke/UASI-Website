@@ -39,8 +39,8 @@ const inputBase: CSSProperties = {
 
 const DEAL_FACTS: { big: string; small: string }[] = [
   { big: 'No payout minimum', small: 'paid from the first qualifying view' },
-  { big: 'Standards, not gatekeepers', small: 'review protects quality, never locks you out' },
-  { big: 'One login', small: 'your Subscriber account is your Creator account' },
+  { big: 'Review, then release', small: 'the review protects quality and never locks you out' },
+  { big: 'One login', small: 'the account you watch with runs Studio' },
 ];
 
 export default function CreatorOnboarding({
@@ -78,7 +78,7 @@ export default function CreatorOnboarding({
       if (!res.ok) throw new Error(j.error || 'Could not activate your creator account.');
       setCreator(true);
     } catch (err: unknown) {
-      setActivateError(err instanceof Error ? err.message : 'Something went wrong.');
+      setActivateError(err instanceof Error ? err.message : 'Could not activate your creator account. Try again.');
     } finally {
       setActivating(false);
     }
@@ -104,9 +104,9 @@ export default function CreatorOnboarding({
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || 'Could not save payout details.');
-      setSavedMessage('Payout details saved — change them anytime in Studio \u2192 Settings.');
+      setSavedMessage('Payout details saved. Change them anytime in Studio \u2192 Settings.');
     } catch (err: unknown) {
-      setSavedMessage(err instanceof Error ? err.message : 'Something went wrong.');
+      setSavedMessage(err instanceof Error ? err.message : 'Could not save your payout details. Try again.');
     } finally {
       setSaving(false);
     }
@@ -145,8 +145,8 @@ export default function CreatorOnboarding({
           {displayName ? `Welcome, ${displayName}.` : 'Welcome to the Studio.'}
         </h1>
         <p style={{ fontSize: 15, lineHeight: 1.6, color: p.smoke, maxWidth: 560, margin: '0 0 6px' }}>
-          One click to become a creator — about two minutes. Your first film is the goal;
-          payout can wait until your first check.
+          Become a creator in one click. It takes about two minutes, and your payout
+          details can wait until your first check.
         </p>
 
         {/* The door — become a creator */}
@@ -163,7 +163,7 @@ export default function CreatorOnboarding({
               </button>
               {activateError && <div style={{ marginTop: 12, fontSize: 13, color: control.danger }}>{activateError}</div>}
               <div style={{ marginTop: 16, fontSize: 13, lineHeight: 1.6, color: p.smoke, maxWidth: 480 }}>
-                You&apos;ll land in Studio with an empty tray — ready for your first film. The deal and
+                You&apos;ll land in Studio ready for your first film. The deal and the
                 payout setup below are optional; do them now or once your work is live.
               </div>
             </>
@@ -173,7 +173,7 @@ export default function CreatorOnboarding({
               <div>
                 <div style={{ fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 4 }}>You&apos;re a creator.</div>
                 <div style={{ fontSize: 13, lineHeight: 1.6, color: p.smoke, marginBottom: 18 }}>
-                  Go start your first film — the deal and payout setup can wait until you need them.
+                  Go start your first film. The deal and the payout setup can wait until you need them.
                 </div>
                 <Link href="/studio" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: t.accent, color: t.bg, border: 'none', padding: '15px 34px', fontFamily: f.body, fontSize: 14, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none' }}>
                   Enter Studio <ChevronRight size={15} />
@@ -185,12 +185,12 @@ export default function CreatorOnboarding({
 
         {/* The Deal — optional, one money-moment band */}
         <section style={{ marginTop: 28 }}>
-          <ToggleHead open={openPanel === 'deal'} label="The deal" hint="optional · ~10s" onToggle={() => setOpenPanel(openPanel === 'deal' ? null : 'deal')} />
+          <ToggleHead open={openPanel === 'deal'} label="The deal" hint="optional · about 10 seconds" onToggle={() => setOpenPanel(openPanel === 'deal' ? null : 'deal')} />
           {openPanel === 'deal' && (
             <div style={{ borderTop: `1px solid ${alpha(t.text, 0.1)}` }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, padding: '20px 0', borderBottom: `1px solid ${alpha(t.text, 0.1)}` }}>
                 <span style={{ fontFamily: f.display, fontWeight: 800, fontSize: 40, color: t.text, letterSpacing: '-0.02em' }}>KSh 45</span>
-                <span style={{ fontSize: 13, color: p.smoke }}>per qualifying view — no follower minimum, no payout minimum</span>
+                <span style={{ fontSize: 13, color: p.smoke }}>per qualifying view, paid from the first one</span>
               </div>
               {DEAL_FACTS.map((d) => <FactRow key={d.big} big={d.big} small={d.small} />)}
             </div>
@@ -226,9 +226,9 @@ export default function CreatorOnboarding({
               <div style={{ marginTop: 24, border: `1px solid ${alpha(t.text, 0.12)}`, padding: '16px 18px', display: 'flex', alignItems: 'flex-start', gap: 12, background: alpha(t.text, 0.02) }}>
                 <ShieldAlert size={18} color={agreementAvailable ? t.accent : p.smoke} style={{ marginTop: 2, flexShrink: 0 }} />
                 <div style={{ fontSize: 13, lineHeight: 1.6, color: p.smoke }}>
-                  <b style={{ color: t.text }}>Creator Agreement</b> — {agreementAvailable
-                    ? 'accept it to finish your payout setup.'
-                    : 'still under legal review. It is needed before your first payout, not before your first upload — you can finish all of this later.'}
+                  <b style={{ color: t.text }}>Creator Agreement</b>. {agreementAvailable
+                    ? 'Accept it to finish your payout setup.'
+                    : 'It is still under legal review. You need it before your first payout, so finish this later.'}
                   {agreementAvailable && (
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginTop: 12, cursor: 'pointer', fontSize: 13 }}>
                       <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, accentColor: t.accent }} /> I accept the Creator Agreement.

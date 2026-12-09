@@ -334,7 +334,7 @@ export default function FilmRecord({
               <Row label="Certification">
                 {film.rating}
                 <span style={{ marginLeft: 8, fontSize: 11, color: token.muted }}>
-                  set by the distributor, not scored by members
+                  set by the distributor
                 </span>
               </Row>
             )}

@@ -79,9 +79,9 @@ export async function GET(request: NextRequest) {
   if (job) {
     if (status === 'encoding') {
       const run = (n: number) => ['running', 'complete'].includes(job[`stage${n}_status`]);
-      if (run(2)) stageLabel = `Encoding — HQ tier in progress`;
-      else if (run(1) || run(3)) stageLabel = 'Encoding — rungs in progress';
-      else stageLabel = 'Encoding — preparing rungs';
+      if (run(2)) stageLabel = `Encoding. HQ tier in progress`;
+      else if (run(1) || run(3)) stageLabel = 'Encoding. Rungs in progress';
+      else stageLabel = 'Encoding. Preparing rungs';
     } else {
       stageLabel = job.stage_label || null;
     }
@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
   if (job?.error) error = job.error;
   else if (status === 'rejected_budget') error = 'No preset fits the remaining storage budget.';
   else if (status === 'pending_manual_review') {
-    error = `Requested ${job.requested_preset} exceeds remaining budget — downgrade to ${job.suggested_preset} available for approval.`;
+    error = `The requested ${job.requested_preset} preset exceeds the remaining budget. A ${job.suggested_preset} preset is available for approval.`;
   }
 
   return NextResponse.json({

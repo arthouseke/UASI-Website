@@ -21,7 +21,7 @@ export async function studioFetch<T>(path: string, init?: RequestInit): Promise<
     },
   });
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
+    let message = `Request failed (${res.status}). Try again.`;
     try { const j = await res.json(); if (j?.error) message = j.error; } catch { /* keep default */ }
     throw new Error(message);
   }

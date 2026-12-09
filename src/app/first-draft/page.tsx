@@ -394,9 +394,9 @@ export default function FirstDraftPage() {
         <div style={{ maxWidth: 480, margin: "0 auto", textAlign: "center" }}>
           <span style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: "0.16em", color: palette.risoDeep, textTransform: "uppercase", fontWeight: 600 }}>THE FIRST DRAFT · NEWSLETTER</span>
           <h3 style={{ margin: "12px 0 10px", fontSize: isMobile ? 18 : 22, fontWeight: 800, color: token.bg, fontFamily: font.display, letterSpacing: "-0.01em" }}>Delivered Every Issue</h3>
-          <p style={{ fontSize: 12, color: alpha(token.bg, 0.62), marginBottom: 20, lineHeight: 1.6 }}>New essays, interviews, and criticism — straight to your inbox. No algorithms, no feeds, just cinema.</p>
+          <p style={{ fontSize: 12, color: alpha(token.bg, 0.62), marginBottom: 20, lineHeight: 1.6 }}>Essays, interviews and criticism on the films we show.</p>
           <form onSubmit={e => e.preventDefault()} style={{ display: "flex", justifyContent: "center" }}>
-            <input type="email" placeholder="your@email.com" style={{ border: `1px solid ${alpha(token.bg, 0.2)}`, borderRight: "none", padding: "10px 16px", fontFamily: font.body, fontSize: 12, width: isMobile ? 180 : 240, boxSizing: "border-box", background: token.paper, color: token.bg }} />
+            <input type="email" placeholder="you@example.com" style={{ border: `1px solid ${alpha(token.bg, 0.2)}`, borderRight: "none", padding: "10px 16px", fontFamily: font.body, fontSize: 12, width: isMobile ? 180 : 240, boxSizing: "border-box", background: token.paper, color: token.bg }} />
             <button type="submit" style={{ padding: "10px 20px", background: token.accent, border: `1px solid ${token.accent}`, color: token.bg, fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", fontFamily: font.mono }}>Subscribe</button>
           </form>
         </div>

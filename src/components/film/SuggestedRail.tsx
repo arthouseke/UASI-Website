@@ -12,8 +12,7 @@ import { alpha, font, radius, token } from '@/lib/tokens';
  * The engine still computes a plain-language relation for every card (it is
  * how the recommendation is audited in tests and how `taste.ts` explains
  * itself), but the rail does not print it. A caption under every poster turned
- * an editorial row into a debug readout; the section's own paragraph already
- * says what the row is and what it will never be.
+ * an editorial row into a debug readout. The heading is the whole explanation.
  */
 export default function SuggestedRail({ items }: { items: ScoredFilm[] }) {
   const scrollerRef = useRef<HTMLDivElement>(null);

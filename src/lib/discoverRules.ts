@@ -60,10 +60,10 @@ export interface DefaultDoor {
 }
 
 export const DEFAULT_DOORS: readonly DefaultDoor[] = [
-  { key: 'discover-collections', label: 'Curated Collections', note: 'Not algorithms. Someone actually chose these.', gold: false },
+  { key: 'discover-collections', label: 'Curated Collections', note: 'Someone chose these.', gold: false },
   { key: 'discover-new-arrivals', label: 'New Arrivals', note: 'Recently added to the library.', gold: false },
-  { key: 'discover-continent', label: 'The Continent', note: 'Films from Kenya and across Africa — the reason this platform exists.', gold: true },
-  { key: 'discover-first-draft', label: 'From The First Draft', note: 'Essays that led us to a film, not the other way around.', gold: false },
+  { key: 'discover-continent', label: 'The Continent', note: 'Films from Kenya and across Africa. This is why the platform exists.', gold: true },
+  { key: 'discover-first-draft', label: 'From The First Draft', note: 'Essays that led us to a film.', gold: false },
 ];
 
 export interface DoorPool<T extends DoorFilm = DoorFilm> {

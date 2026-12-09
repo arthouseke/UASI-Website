@@ -308,7 +308,7 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
     const out: Record<string, string> = {};
     for (const door of doors) {
       if (!door.label.trim()) {
-        out[door.key] = 'This door needs a label — the page prints it above the rail.';
+        out[door.key] = 'This door needs a label. The page prints it above the rail.';
         continue;
       }
       if (doorKind(door.key) !== 'films') continue;
@@ -356,7 +356,7 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
         return;
       }
       if (!Array.isArray(data) || data.length === 0) {
-        setErrorMsg(`“${row.label}” could not be removed — the database refused the delete.`);
+        setErrorMsg(`“${row.label}” could not be removed. The database refused the delete.`);
         setSaving(false);
         return;
       }
@@ -375,7 +375,7 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
         return;
       }
       if (!Array.isArray(data) || data.length === 0) {
-        setErrorMsg('The front door could not be cleared — the database refused the delete.');
+        setErrorMsg('The front door could not be cleared. The database refused the delete.');
         setSaving(false);
         return;
       }
@@ -605,14 +605,14 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
             id="discover-personal-door"
             number={2}
             title="In the company of {title}"
-            statement="The editorial engine, seeded by each member's own watch history — shared directors, writers, collections and genres, never watch counts. The heading names the last film they watched, and the row does not render at all for a member with no history."
+            statement="Built from each member's own watch history: shared directors, writers, collections and genres. Watch counts never enter it. The heading names the last film they watched, and the row does not render for a member with no history."
           />
 
           <CodeOwnedDoor
             id="discover-ways-in"
             number={3}
             title="Ways in"
-            statement="Decade, movement, country and debut, computed from the catalogue on every render. Selecting a lens narrows the page in place — nothing here can drift out of date, so there is nothing to edit."
+            statement="Decade, movement, country and debut, computed from the catalogue on every render. Selecting a lens narrows the page in place. None of it can drift out of date, so there is nothing to edit."
             chips={[
               ...decades.map(([label, count]) => ({ label, value: String(count) })),
               { label: 'Movement', value: String(movementCount) },
@@ -638,9 +638,8 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
               }}
             >
               <p style={{ margin: '0 0 12px', fontFamily: font.body, fontSize: 12.5, lineHeight: 1.6, color: token.muted, maxWidth: 620 }}>
-                You have no doors of your own. Deleting every door does not empty Discover — the page
-                falls back to its four built-in doors, which is what a fresh install shows. Create them
-                here to take ownership of their copy, order and visibility.
+                You have no doors of your own. Discover still renders four built-in doors, which is what
+                a fresh install shows. Create them here to own their copy, order and visibility.
               </p>
               <button type="button" onClick={addDefaultDoors} style={quietButton}>
                 <Plus size={13} /> Create these four doors
@@ -777,7 +776,7 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
             zIndex: 60,
           }}
         >
-          <Check size={13} color={token.apparatus} /> Saved — /browse updated
+          <Check size={13} color={token.apparatus} /> Saved. /browse is updated.
         </div>
       )}
 

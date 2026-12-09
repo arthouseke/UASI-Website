@@ -184,7 +184,7 @@ export default function TracksEditor({ w, source }: Props) {
       })}
 
       {probeSubs.length === 0 && w.sidecarSubs.length === 0 && (
-        <div style={empty}>No subtitle tracks yet - embedded ones from the file appear here, or add your own file below.</div>
+        <div style={empty}>No subtitle tracks yet. Embedded tracks from the file appear here, or add your own below.</div>
       )}
 
       {adding ? (

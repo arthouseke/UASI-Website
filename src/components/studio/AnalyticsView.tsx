@@ -51,7 +51,7 @@ export default function AnalyticsView() {
       <PageHeader
         eyebrow="Studio"
         title="Analytics"
-        sub="Engagement and audience behavior - deliberately separate from money."
+        sub="How viewers watch your films. Payouts live in Revenue."
         actions={(
           <RangeTabs
             range={range}
@@ -71,8 +71,8 @@ export default function AnalyticsView() {
       )}
 
       {data && !loading && data.per_film.length === 0 && (
-        <EmptyAnalytics title="No films are assigned to this account yet.">
-          Studio analytics only includes films you created. Platform-wide analytics live in the Admin console.
+        <EmptyAnalytics title="You have no films yet.">
+          Upload a film and its performance shows up here.
         </EmptyAnalytics>
       )}
 
@@ -86,7 +86,7 @@ export default function AnalyticsView() {
           {data.insight && <InsightCard>{data.insight}</InsightCard>}
 
           <Card>
-            <CardHeading>Qualifying views - last 7 days</CardHeading>
+            <CardHeading>Qualifying views, last 7 days</CardHeading>
             <TrendBars
               points={trend}
               ariaLabel={`Qualifying views, last 7 days: ${data.trend.map((point) => `${point.day.slice(5)} ${point.qualifying_views}`).join(', ')}`}

@@ -90,7 +90,7 @@ export default function WatchPage() {
   }
 
   if (!film) {
-    return <div style={{ height: '100dvh', background: '#000', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Film not found</div>;
+    return <div style={{ height: '100dvh', background: '#000', color: TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>This film is not in the library.</div>;
   }
 
   const videoSrc = mediaSrc;
@@ -120,9 +120,9 @@ export default function WatchPage() {
           />
         ) : (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-            <div style={{ fontSize: 14, color: token.muted, marginBottom: 12 }}>Video not available yet</div>
+            <div style={{ fontSize: 14, color: token.muted, marginBottom: 12 }}>No video yet</div>
             <p style={{ fontSize: 12, color: token.muted, maxWidth: 400, margin: '0 auto', lineHeight: 1.6, textAlign: 'center' }}>
-              This film hasn&apos;t been uploaded for streaming. Check back later.
+              This film has no stream. Check back later.
             </p>
           </div>
         )}

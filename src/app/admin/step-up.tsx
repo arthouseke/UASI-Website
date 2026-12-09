@@ -39,7 +39,7 @@ export default function AdminStepUp({ devHint }: { devHint: boolean }) {
       }
       router.refresh();
     } catch {
-      flagInvalid('Something went wrong. Try again.');
+      flagInvalid('Could not verify that code. Try again.');
     }
   };
   const submit = (e: React.FormEvent) => {
@@ -65,7 +65,7 @@ export default function AdminStepUp({ devHint }: { devHint: boolean }) {
         </div>
         {devHint && (
           <div style={{ textAlign: 'center', fontSize: 11, color: token.muted, fontFamily: font.mono, marginTop: 4 }}>
-            dev build — use code <strong>000000</strong>
+            Dev build. Use code <strong>000000</strong>
           </div>
         )}
         {error && (

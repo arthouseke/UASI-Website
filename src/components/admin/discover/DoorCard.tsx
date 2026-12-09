@@ -318,7 +318,7 @@ export default function DoorCard({
               textDecoration: 'underline',
             }}
           >
-            Managed in Collections →
+            Edit these in Collections
           </Link>
         </>
       )}
@@ -360,7 +360,7 @@ export default function DoorCard({
               textDecoration: 'underline',
             }}
           >
-            Managed in The First Draft →
+            Edit these in The First Draft
           </Link>
         </>
       )}
@@ -372,8 +372,8 @@ export default function DoorCard({
             doorLabel={door.label || 'this door'}
             emptyLabel={
               inRuleMode
-                ? 'The rule matches nothing in the catalogue right now — the page drops this door.'
-                : 'No films picked — the page drops this door.'
+                ? 'The rule matches nothing in the catalogue right now. The page drops this door.'
+                : 'No films picked. The page drops this door.'
             }
             onRemove={inRuleMode ? undefined : id => onPatch({ filmIds: door.filmIds.filter(x => x !== id) })}
             onMove={

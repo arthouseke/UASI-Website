@@ -25,16 +25,16 @@ const SORT_MODES: { value: SortMode; label: string }[] = [
   { value: 'ranked', label: 'Ranked (#1 first)' },
   { value: 'custom', label: 'Custom (drag to order)' },
   { value: 'a-z', label: 'A–Z' },
-  { value: 'year_new', label: 'Year — Newest first' },
-  { value: 'year_old', label: 'Year — Oldest first' },
+  { value: 'year_new', label: 'Year (newest first)' },
+  { value: 'year_old', label: 'Year (oldest first)' },
 ];
 
 const SORT_BADGE: Record<SortMode, string> = {
   ranked: 'Ranked',
   custom: 'Curated',
   'a-z': 'A-Z',
-  year_new: 'By Year',
-  year_old: 'By Year',
+  year_new: 'By year',
+  year_old: 'By year',
 };
 
 function toSortMode(c: Record<string, unknown>): SortMode {
@@ -194,7 +194,7 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Cover Image</label>
+          <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Cover image</label>
           <CollectionCoverUpload value={editing.cover_url || ''} onChange={url => setEditing({ ...editing, cover_url: url })} />
         </div>
 
@@ -215,8 +215,8 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
         <div style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', display: 'block' }}>Films ({selectedFilmIds.length})</label>
-            {editing.sort_mode === 'ranked' && <span style={{ fontSize: 9, letterSpacing: '0.1em', color: token.muted, textTransform: 'uppercase' }}>Ranked — #1 is first</span>}
-            {editing.sort_mode === 'custom' && <span style={{ fontSize: 9, letterSpacing: '0.1em', color: token.muted, textTransform: 'uppercase' }}>Curated — drag to order</span>}
+            {editing.sort_mode === 'ranked' && <span style={{ fontSize: 9, letterSpacing: '0.1em', color: token.muted, textTransform: 'uppercase' }}>Ranked, #1 is first</span>}
+            {editing.sort_mode === 'custom' && <span style={{ fontSize: 9, letterSpacing: '0.1em', color: token.muted, textTransform: 'uppercase' }}>Curated, drag to order</span>}
             {(editing.sort_mode === 'a-z' || editing.sort_mode === 'year_new' || editing.sort_mode === 'year_old') && <span style={{ fontSize: 9, letterSpacing: '0.1em', color: token.muted, textTransform: 'uppercase' }}>Sorted automatically</span>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
@@ -247,10 +247,10 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
               </div>
             ))}
             {orderedFilms.length === 0 && (
-              <div style={{ padding: '16px', textAlign: 'center', fontSize: 11, color: token.muted, border: `1px dashed ${control.fieldBorder}`, borderRadius: radius.md }}>No films yet — add some below</div>
+              <div style={{ padding: '16px', textAlign: 'center', fontSize: 11, color: token.muted, border: `1px dashed ${control.fieldBorder}`, borderRadius: radius.md }}>No films yet. Add one below.</div>
             )}
           </div>
-          <FilmSearchInput films={films.filter(f => !selectedFilmIds.includes(f.id))} value={null} onChange={id => { if (id) setSelectedFilmIds(prev => [...prev, id]); }} placeholder="Add film to collection..." />
+          <FilmSearchInput films={films.filter(f => !selectedFilmIds.includes(f.id))} value={null} onChange={id => { if (id) setSelectedFilmIds(prev => [...prev, id]); }} placeholder="Add film to collection…" />
         </div>
 
         {errorMsg && (
@@ -259,7 +259,7 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
 
         <div style={{ display: 'flex', gap: 12 }}>
           <button onClick={saveCollection} disabled={!editing.name.trim() || saving} style={{ padding: '10px 24px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: radius.md }}>
-            {saving ? 'Saving...' : 'Save Collection'}
+            {saving ? 'Saving…' : 'Save collection'}
           </button>
           <button onClick={() => setEditing(null)} style={{ padding: '10px 24px', background: 'transparent', border: `1px solid ${alpha(token.text, 0.15)}`, cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, borderRadius: radius.md }}>Cancel</button>
           {saved && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: token.muted, fontFamily: font.body }}><Check size={12} /> Saved</span>}
@@ -269,7 +269,7 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
 
     const previewPanel = (
       <div>
-        <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Live Preview</div>
+        <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Live preview</div>
         <div style={{ maxWidth: 300, margin: '0 auto', border: `1px solid ${control.fieldBorder}`, background: token.bg, borderRadius: radius.md, overflow: 'hidden' }}>
           <div style={{ position: 'relative', aspectRatio: '2 / 3', overflow: 'hidden', background: token.surface }}>
             {previewCover ? (
@@ -290,13 +290,13 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
               <span style={{ fontSize: 9, padding: '3px 8px', background: alpha(token.bg, 0.55), color: alpha(token.text, 0.8), border: `1px solid ${alpha(token.text, 0.12)}`, borderRadius: radius.md, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{SORT_BADGE[editing.sort_mode]}</span>
             </div>
             <div style={{ position: 'absolute', left: 14, right: 14, bottom: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, fontFamily: font.display, color: token.text, marginBottom: 4 }}>{editing.name || 'Untitled Collection'}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, fontFamily: font.display, color: token.text, marginBottom: 4 }}>{editing.name || 'Untitled collection'}</div>
               <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.text, textTransform: 'uppercase', marginBottom: 6 }}>{orderedFilms.length} films</div>
               <div style={{ fontSize: 11, color: alpha(token.text, 0.85), lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{editing.description || 'No description'}</div>
             </div>
           </div>
         </div>
-        <p style={{ fontSize: 10, color: token.muted, marginTop: 10, lineHeight: 1.6 }}>Preview updates live as you edit. Ranked &amp; Custom display films in your chosen order; A–Z and By Year sort automatically.</p>
+        <p style={{ fontSize: 10, color: token.muted, marginTop: 10, lineHeight: 1.6 }}>Preview updates live as you edit. Ranked and Custom keep your order. A to Z and By Year sort automatically.</p>
       </div>
     );
 
@@ -305,7 +305,7 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
         <button onClick={() => setEditing(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, padding: '4px 0', marginBottom: 20, minHeight: 24 }}>
           ← Back to Collections
         </button>
-        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editing.id ? 'Edit Collection' : 'New Collection'}</h2>
+        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editing.id ? 'Edit collection' : 'New collection'}</h2>
         {isMobile ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {previewPanel}
@@ -381,7 +381,7 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
       <ConfirmModal
         open={Boolean(pendingDelete)}
         title="Delete collection"
-        message={pendingDelete ? `Delete “${pendingDelete.name}”? The films stay in the catalog. This cannot be undone.` : ''}
+        message={pendingDelete ? `Delete “${pendingDelete.name}”? The films stay in the catalogue. This cannot be undone.` : ''}
         confirmLabel="Delete"
         onConfirm={deleteCollection}
         onCancel={() => setPendingDelete(null)}

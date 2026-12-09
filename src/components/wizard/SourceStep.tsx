@@ -76,7 +76,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
       if (p.key === 'retrying') return p.label;
       return p.label;
     }
-    return raw ? (STEP_LABEL[raw] || raw) : 'Source on file — not queued yet';
+    return raw ? (STEP_LABEL[raw] || raw) : 'Source on file, not queued yet';
   };
 
   // New contract: ingest.status is the authoritative job.status from the API.
@@ -278,14 +278,14 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 {existingSource ? ` · ${fileName(existingSource)}` : ''}
               </div>
               <div style={{ fontSize: 10, color: token.muted }}>
-                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : status ? statusText(status) : existingSource ? 'Source on file — not queued yet' : 'Upload a master to enable playback.'}
+                {done ? 'Ready to stream' : failed ? 'Processing failed' : rejected ? 'Rejected: Insufficient storage' : pendingReview ? 'Pending manual review' : retryingPromotion ? (ingest.stage_label || 'Retrying publish') : uploading ? `Uploading source… ${uploadPct}%` : status ? statusText(status) : existingSource ? 'Source on file, not queued yet' : 'Upload a master to enable playback.'}
               </div>
             </div>
           </div>
 
           {!existingSource && (
             <div style={{ fontSize: 12, lineHeight: 1.5, color: token.muted, marginTop: 12 }}>
-              No master on file yet — upload a source to run the pipeline and enable playback.
+              Upload a source to run the pipeline and enable playback.
             </div>
           )}
 
@@ -323,12 +323,12 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
                 {rejected
-                  ? 'Storage budget exceeded — free up space, then use Re-encode current source.'
+                  ? 'Storage budget exceeds the cap. Free up space, then use Re-encode current source.'
                   : status === 'failed_promotion'
                     ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.'
                     : status === 'failed_stage4'
-                      ? (ingest.error || 'Packaging failed. Resume packaging to reuse the completed encodes — no re-encode is needed.')
-                      : (ingest.error || 'Unknown error')}
+                      ? (ingest.error || 'Packaging failed. Resume packaging to reuse the completed encodes; no re-encode is needed.')
+                      : (ingest.error || 'The transcode failed. Retry it.')}
               </div>
               {resumeValidation && (
                 <pre style={{ margin: '0 0 10px', padding: 10, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', background: alpha(token.text, 0.04), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, fontFamily: font.mono, fontSize: 10, color: alpha(TEXT, 0.65) }}>{resumeValidation}</pre>
@@ -356,10 +356,10 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 <AlertTriangle size={14} /> Manual review required
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
-                The requested quality preset won&rsquo;t fit the remaining storage budget. A lower-quality preset is available — once an admin approves the downgrade in the admin panel, the transcode continues automatically. You can also free space by deleting older films.
+                The requested quality preset does not fit the remaining storage budget. A lower-quality preset is available. The transcode continues automatically once an admin approves the downgrade. You can also free space by deleting older films.
               </div>
               <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
-                <Check size={12} /> Approve Downgrade
+                <Check size={12} /> Approve downgrade
               </button>
             </div>
           )}
@@ -396,7 +396,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
             <div style={{ fontSize: 14, color: alpha(TEXT, 0.5), marginBottom: 8 }}>Drop your film file here or click to browse</div>
             <div style={{ fontSize: 10, color: token.muted }}>MKV, MOV, MP4 · Max 20GB · 4K supported. Processing starts immediately after upload.</div>
           </div>
-          <div style={{ fontSize: 11, color: token.muted, marginTop: 14 }}>Switch to the other tabs any time - processing keeps running in the background and this progress persists across every step.</div>
+          <div style={{ fontSize: 11, color: token.muted, marginTop: 14 }}>You can switch tabs while this runs. Progress persists across every step.</div>
         </div>
       ) : (
         <div>
@@ -456,12 +456,12 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
               </div>
               <div style={{ fontSize: 12, color: alpha(TEXT, 0.6), lineHeight: 1.5, marginBottom: 10 }}>
                 {rejected
-                  ? 'Storage budget exceeded — free up space, then use Re-encode current source.'
+                  ? 'Storage budget exceeds the cap. Free up space, then use Re-encode current source.'
                   : status === 'failed_promotion'
                     ? 'The film encoded successfully, but publishing to the live stream failed. Retry only the publish step.'
                     : status === 'failed_stage4'
-                      ? (ingest.error || 'Packaging failed. Resume packaging to reuse the completed encodes — no re-encode is needed.')
-                      : (ingest.error || 'Unknown error')}
+                      ? (ingest.error || 'Packaging failed. Resume packaging to reuse the completed encodes; no re-encode is needed.')
+                      : (ingest.error || 'The transcode failed. Retry it.')}
               </div>
               {resumeValidation && (
                 <pre style={{ margin: '0 0 10px', padding: 10, maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', background: alpha(token.text, 0.04), border: `1px solid ${alpha(control.danger, 0.2)}`, borderRadius: radius.md, fontFamily: font.mono, fontSize: 10, color: alpha(TEXT, 0.65) }}>{resumeValidation}</pre>
@@ -493,7 +493,7 @@ export default function SourceStep({ w, ingest }: { w: FilmDraftApi; ingest: Ing
                 {ingest.preset?.suggested ? ` Downgrade to ${ingest.preset.suggested} to continue.` : ''}
               </div>
               <button onClick={approveDowngrade} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: p.matatu, border: 'none', cursor: 'pointer', color: p.void, fontFamily: font.body, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700, borderRadius: radius.md }}>
-                <Check size={12} /> Approve Downgrade{ingest.preset?.suggested ? ` to ${ingest.preset.suggested}` : ''}
+                <Check size={12} /> Approve downgrade{ingest.preset?.suggested ? ` to ${ingest.preset.suggested}` : ''}
               </button>
             </div>
           )}

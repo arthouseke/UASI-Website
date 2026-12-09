@@ -110,7 +110,7 @@ export default function PeoplePicker({
 
       {isNew && !exact && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 5, fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', color: alpha(token.text, 0.55) }}>
-          <Plus size={10} /> New person — added to People on save
+          <Plus size={10} /> New person, added to People on save
         </div>
       )}
 
@@ -123,7 +123,7 @@ export default function PeoplePicker({
         >
           {options.length === 0 ? (
             <div style={{ padding: '10px 12px', fontSize: 11, color: alpha(token.text, 0.5) }}>
-              {loading ? 'Searching People…' : 'No match — this name creates a new person.'}
+              {loading ? 'Searching People…' : 'No match. This name creates a new person.'}
             </div>
           ) : options.map((person, i) => (
             <button

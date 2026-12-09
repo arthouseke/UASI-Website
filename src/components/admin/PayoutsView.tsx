@@ -33,18 +33,18 @@ export default function PayoutsView() {
       try {
         const res = await fetch('/api/admin/payouts');
         if (!res.ok) {
-          setError('Unable to load payouts.');
+          setError('Could not load payouts. Try again.');
           return;
         }
         setData(await res.json());
       } catch {
-        setError('Unable to load payouts.');
+        setError('Could not load payouts. Try again.');
       }
     })();
   }, []);
 
   const coverageNote = (coveragePct: number | null) =>
-    coveragePct == null ? 'full payment — pool covered obligations' : `coverage: ${Math.round(coveragePct * 100)}% this month`;
+    coveragePct == null ? 'full payment, every creator was paid in full' : `coverage: ${Math.round(coveragePct * 100)}% this month`;
 
   return (
     <div>
@@ -71,7 +71,7 @@ export default function PayoutsView() {
 
           {data.rows.length === 0 ? (
             <div style={{ border: `1px dashed ${control.chrome}`, padding: '48px 32px', textAlign: 'center', color: t.muted, fontSize: 13 }}>
-              No payouts settled yet — run the month-end batch with <span style={{ fontFamily: f.mono }}>node scripts/settle-payouts.mts</span>.
+              No payouts settled yet. Run the month-end batch: <span style={{ fontFamily: f.mono }}>node scripts/settle-payouts.mts</span>
             </div>
           ) : (
             <div>

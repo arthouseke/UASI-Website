@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
   const coverageActive = cfg?.coverage_pct != null && cfg.coverage_pct < 1;
   const coverageStatus = coverageActive
     ? `Paid at about ${Math.round(Number(cfg.coverage_pct) * 100)}% of the published rate this month (coverage adjustment active).`
-    : 'Paid at full published rate this month — no coverage adjustment active.';
+    : 'Paid at the full published rate this month. No coverage adjustment is active.';
 
   return NextResponse.json({
     published_rate_ksh: rate,

@@ -44,11 +44,11 @@ export default function BecomeACreatorPage() {
           </div>
           <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 32, margin: '0 0 12px' }}>Application Submitted</h1>
           <p style={{ fontSize: 14, color: alpha(p.newsprint, 0.5), maxWidth: 440, margin: '0 auto 32px', lineHeight: 1.7 }}>
-            Thank you for applying to become an Arthouse creator. Our curation team will review your application and get back to you within 5–7 business days.
+            We have your application. Our curation team reviews it and replies within 5–7 business days.
           </p>
           <Link href="/dashboard"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: p.riso, border: `1px solid ${p.riso}`, padding: '12px 28px', textDecoration: 'none', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: p.void, textTransform: 'uppercase' }}>
-            Back to Dashboard
+            Back to dashboard
           </Link>
         </div>
       </div>
@@ -67,7 +67,7 @@ export default function BecomeACreatorPage() {
           <div style={{ fontSize: 9, letterSpacing: '0.22em', color: p.riso, textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>Become a Creator</div>
           <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 28 : 36, lineHeight: 0.95, letterSpacing: '-0.03em', margin: '0 0 12px', color: p.newsprint }}>Join Arthouse Studio</h1>
           <p style={{ fontSize: 13, color: alpha(p.newsprint, 0.45), lineHeight: 1.7, maxWidth: 340 }}>
-            Share your films with a curated audience that values independent cinema. Get discovered, earn revenue, and join a community of filmmakers.
+            Share your films with an audience that came for independent cinema. You are paid for qualifying views, from the first one.
           </p>
         </div>
 
@@ -139,7 +139,7 @@ export default function BecomeACreatorPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
                 <label style={{ fontSize: 10, letterSpacing: '0.12em', color: alpha(p.newsprint, 0.35), textTransform: 'uppercase', display: 'block', marginBottom: 6 }}>Why do you want to join Arthouse?</label>
-                <textarea value={statement} onChange={e => setStatement(e.target.value)} rows={6} placeholder="Tell us about your vision, your influences, and what kind of films you make..."
+                <textarea value={statement} onChange={e => setStatement(e.target.value)} rows={6} placeholder="Tell us about your influences and the films you make."
                   style={{ width: '100%', padding: '10px 12px', background: alpha(p.smoke, 0.06), border: `1px solid ${alpha(p.smoke,0.3)}`, color: p.newsprint, fontSize: 13, fontFamily: font.body,  resize: 'vertical' }} />
               </div>
             </div>

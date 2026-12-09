@@ -248,8 +248,8 @@ function PlaybackPanel({ data }: { data: AnalyticsData }) {
         <Stat label="Total plays" value={data.playback.funnel.total_plays.toLocaleString()} hint="Play starts in range" />
         <Stat label="Qualifying views" value={data.playback.funnel.qualifying_views.toLocaleString()} hint="Reached 30% completion" />
         <Stat label="Full completions" value={data.playback.funnel.full_completions.toLocaleString()} hint="Reached the final minute" />
-        <Stat label="Play → qualify" value={percent(qualifyingRate)} hint={funnel.plays_to_qualify_drop_pct === 0 ? 'No drop' : `${funnel.plays_to_qualify_drop_pct}% drop`} />
-        <Stat label="Qualify → finish" value={percent(finishRate)} hint={funnel.qualify_to_full_drop_pct === 0 ? 'No drop' : `${funnel.qualify_to_full_drop_pct}% drop`} />
+        <Stat label="Plays that qualify" value={percent(qualifyingRate)} hint={funnel.plays_to_qualify_drop_pct === 0 ? 'No drop' : `${funnel.plays_to_qualify_drop_pct}% drop`} />
+        <Stat label="Qualifying views that finish" value={percent(finishRate)} hint={funnel.qualify_to_full_drop_pct === 0 ? 'No drop' : `${funnel.qualify_to_full_drop_pct}% drop`} />
       </StatGrid>
 
       <InsightCard>{data.playback.insight}</InsightCard>
@@ -260,13 +260,13 @@ function PlaybackPanel({ data }: { data: AnalyticsData }) {
           <FunnelChart funnel={data.playback.funnel} />
         </Card>
         <Card>
-          <CardHeading>Qualifying views — last {data.playback.trend_days} days</CardHeading>
+          <CardHeading>Qualifying views, last {data.playback.trend_days} days</CardHeading>
           <TrendBars
             points={trend}
             ariaLabel={`Qualifying views, last ${data.playback.trend_days} days: ${trend.map((point) => `${point.label} ${point.value}`).join(', ')}`}
             emptyLabel="No qualifying views in this period."
           />
-          <CardHeading>Plays — last {data.playback.trend_days} days</CardHeading>
+          <CardHeading>Plays, last {data.playback.trend_days} days</CardHeading>
           <TrendBars
             points={playsTrend}
             ariaLabel={`Plays, last ${data.playback.trend_days} days: ${playsTrend.map((point) => `${point.label} ${point.value}`).join(', ')}`}
@@ -357,7 +357,7 @@ function AudiencePanel({ data }: { data: AnalyticsData }) {
       </Grid>
 
       <Note>
-        Demographics come from subscriber profiles and are counted once per unique viewer. &ldquo;Unknown&rdquo; is shown explicitly — it is not imputed. New vs returning uses the first play before the selected range; for all-time, every signed-in viewer is new within the range.
+        Demographics come from subscriber profiles and are counted once per unique viewer. &ldquo;Unknown&rdquo; is shown explicitly rather than imputed. New vs returning uses the first play before the selected range; for all-time, every signed-in viewer is new within the range.
       </Note>
     </div>
   );
@@ -408,7 +408,7 @@ function CreatorsPanel({ data }: { data: AnalyticsData }) {
             </TableScroll>
           )}
         </div>
-        <Note>Creator health is measured in plays and qualifying views, not money. Revenue attribution lives in the Revenue tab.</Note>
+        <Note>Creator health counts plays and qualifying views. Revenue sits in its own tab.</Note>
       </Card>
     </div>
   );
@@ -432,12 +432,12 @@ function RevenuePanel({ data }: { data: AnalyticsData }) {
         <Card>
           <CardHeading>Latest payout run</CardHeading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16 }}>
-            <Row label="Period" value={payouts.latest_period ? `${shortDate(payouts.latest_period)} → ${shortDate(payouts.period_end)}` : 'Not settled yet'} />
+            <Row label="Period" value={payouts.latest_period ? `${shortDate(payouts.latest_period)} to ${shortDate(payouts.period_end)}` : 'Not settled yet'} />
             <Row label="Creators paid" value={payouts.creators.toLocaleString()} />
             <Row label="Total" value={ksh(payouts.total_ksh)} />
             <Row label="Coverage" value={payouts.coverage_pct == null ? '—' : percent(Number(payouts.coverage_pct) * 100, 1)} />
           </div>
-          <Note>Settled payouts are a monthly snapshot. Every other figure on this page follows the selected range.</Note>
+          <Note>Payouts settle monthly and do not follow the range selector.</Note>
         </Card>
 
         <Card>
@@ -480,12 +480,12 @@ function OperationsPanel({ data }: { data: AnalyticsData }) {
         <Stat label="Approval rate" value={percent(stats.approval_rate_pct, 1)} hint={`${stats.approved_submissions} approved · ${stats.rejected_submissions} rejected`} />
         <Stat label="Pending creator applications" value={stats.pending_creator_applications.toLocaleString()} hint="Awaiting decision" />
         <Stat label="Failed transcodes" value={stats.failed_transcodes.toLocaleString()} hint={`${stats.in_flight_transcodes} in flight`} />
-        <Stat label="Median time to publish" value={stats.median_time_to_publish_days == null ? '—' : `${stats.median_time_to_publish_days}d`} hint="Created → published" />
+        <Stat label="Median time to publish" value={stats.median_time_to_publish_days == null ? '—' : `${stats.median_time_to_publish_days}d`} hint="Created to published" />
       </StatGrid>
 
       <Grid min={300}>
         <Card>
-          <CardHeading>Catalog status</CardHeading>
+          <CardHeading>Catalogue status</CardHeading>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16 }}>
             <Row label="Published" value={data.operations.catalog.published.toLocaleString()} />
             <Row label="Draft" value={data.operations.catalog.draft.toLocaleString()} />
@@ -560,11 +560,11 @@ export default function AdminAnalyticsView() {
     let cancelled = false;
     fetch(`/api/admin/analytics?range=${range}`, { cache: 'no-store' })
       .then(async (response) => {
-        if (!response.ok) throw new Error('Unable to load analytics.');
+        if (!response.ok) throw new Error('Could not load analytics. Try again.');
         return response.json() as Promise<AnalyticsData>;
       })
       .then((next) => { if (!cancelled) { setData(next); setError(''); } })
-      .catch((reason) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Unable to load analytics.'); })
+      .catch((reason) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Could not load analytics. Try again.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [range]);
@@ -574,7 +574,7 @@ export default function AdminAnalyticsView() {
       <PageHeader
         eyebrow="Overview"
         title="Analytics"
-        sub="Platform-wide playback, content, audience, creator and revenue signals."
+        sub="Playback, catalogue, audience, creators, revenue and the transcode pipeline."
         actions={<RangeTabs range={range} busy={loading} onChange={(next) => { setLoading(true); setRange(next); }} />}
       />
 
@@ -599,8 +599,8 @@ export default function AdminAnalyticsView() {
       {!loading && data && <TabPanel tab={tab} data={data} />}
 
       {!loading && !data && !error && (
-        <EmptyAnalytics title="No analytics available.">
-          The analytics endpoint returned no data. Try another range or check the server log.
+        <EmptyAnalytics title="Could not load analytics.">
+          Try another range. If that fails, check the server log.
         </EmptyAnalytics>
       )}
     </div>

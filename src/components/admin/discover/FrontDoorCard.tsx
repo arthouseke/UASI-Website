@@ -272,7 +272,7 @@ export function frontDoorWarning(
 ): string | null {
   if (!film) {
     if (fallback.visible) return null;
-    return 'No film picked, and the fallback film is not published either — the front door would not render.';
+    return 'No film picked, and the fallback film is not published either. The front door would not render.';
   }
   if (film.status !== 'published' && film.status !== 'public') {
     return `“${film.title}” is ${film.status}, so the page falls back to ${fallback.title ?? 'the newest Arthouse Original'}. Publish it to show this pick.`;

@@ -17,7 +17,7 @@ interface CrewRolePickerProps {
   placeholder?: string;
 }
 
-export function CrewRolePicker({ value, onChange, label, hint, error, compact, ariaLabel, placeholder = 'Search crew roles...' }: CrewRolePickerProps) {
+export function CrewRolePicker({ value, onChange, label, hint, error, compact, ariaLabel, placeholder = 'Search crew roles…' }: CrewRolePickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState(0);

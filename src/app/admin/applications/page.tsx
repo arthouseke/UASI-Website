@@ -39,7 +39,7 @@ export default function ApplicationsPage() {
   };
 
   if (loading) {
-    return <div style={{ minHeight: '100vh', background: token.bg, color: token.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: font.body }}>Loading...</div>;
+    return <div style={{ minHeight: '100vh', background: token.bg, color: token.text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: font.body }}>Loading…</div>;
   }
 
   if (selectedApp) {
@@ -71,7 +71,7 @@ export default function ApplicationsPage() {
             )}
             {selectedApp.statement && (
               <div>
-                <div style={{ fontSize: 9, letterSpacing: '0.16em', color: token.accent, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Filmmaker Statement</div>
+                <div style={{ fontSize: 9, letterSpacing: '0.16em', color: token.accent, textTransform: 'uppercase', fontWeight: 600, marginBottom: 6 }}>Filmmaker statement</div>
                 <p style={{ fontSize: 13, color: alpha(token.text, 0.6), lineHeight: 1.7, fontStyle: 'italic' }}>"{selectedApp.statement}"</p>
               </div>
             )}
@@ -80,13 +80,13 @@ export default function ApplicationsPage() {
             <div style={{ display: 'flex', gap: 12 }}>
               <button onClick={() => handleDecision(selectedApp.id, 'approved')} disabled={processing === selectedApp.id}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', background: token.accent, border: `1px solid ${token.accent}`, cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', color: token.bg, textTransform: 'uppercase' }}>
-                <Check size={14} /> {processing === selectedApp.id ? 'Processing...' : 'Approve'}
+                <Check size={14} /> {processing === selectedApp.id ? 'Processing…' : 'Approve'}
               </button>
               <button onClick={() => handleDecision(selectedApp.id, 'rejected')} disabled={processing === selectedApp.id}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', background: 'transparent', border: `1px solid ${alpha(token.muted, 0.4)}`, cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', color: token.text, textTransform: 'uppercase' }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = token.apparatus; e.currentTarget.style.color = token.apparatus; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = alpha(token.muted, 0.4); e.currentTarget.style.color = token.text; }}>
-                <X size={14} /> {processing === selectedApp.id ? 'Processing...' : 'Reject'}
+                <X size={14} /> {processing === selectedApp.id ? 'Processing…' : 'Reject'}
               </button>
             </div>
           )}
@@ -102,12 +102,12 @@ export default function ApplicationsPage() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
         <Link href="/admin" style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 24, fontSize: 11, color: token.muted, textDecoration: 'none' }}><ArrowLeft size={14} /> Admin</Link>
       </div>
-      <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, margin: '0 0 4px' }}>Creator Applications</h2>
+      <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, margin: '0 0 4px' }}>Creator applications</h2>
       <p style={{ fontSize: 12, color: token.muted, marginBottom: 24 }}>{pending} pending review</p>
 
       {applications.length === 0 ? (
         <div style={{ border: `1px dashed ${token.hairline}`, padding: '60px 40px', textAlign: 'center' }}>
-          <div style={{ fontSize: 13, color: token.muted }}>No applications yet</div>
+          <div style={{ fontSize: 13, color: token.muted }}>No applications are waiting.</div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

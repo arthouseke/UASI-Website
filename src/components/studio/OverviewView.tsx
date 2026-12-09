@@ -27,7 +27,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
       <PageHeader
         eyebrow="Studio"
         title="Overview"
-        sub="A live snapshot of your films and earnings this month."
+        sub="Your films and what they earned this month."
         actions={error ? <span role="alert" style={{ color: control.danger, fontFamily: font.mono, fontSize: 11 }}>{error}</span> : undefined}
       />
 
@@ -74,7 +74,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <div style={{ fontFamily: font.body, fontSize: 12, fontWeight: 600, color: token.text, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Recent activity</div>
             </div>
-            {data.recent_activity.length === 0 && <div style={{ fontSize: 12, color: token.muted }}>Nothing yet — plays, qualifying views and processed films will land here.</div>}
+            {data.recent_activity.length === 0 && <div style={{ fontSize: 12, color: token.muted }}>Plays, qualifying views and processed films will land here.</div>}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {data.recent_activity.slice(0, 6).map((a, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '9px 0', borderTop: i === 0 ? 'none' : `1px solid ${alpha(token.text, 0.06)}` }}>
@@ -95,7 +95,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: StatsView
               </button>
             </div>
             {data.films_teaser.length === 0
-              ? <div style={{ fontSize: 12, color: token.muted }}>No films yet — upload your first to start streaming.</div>
+              ? <div style={{ fontSize: 12, color: token.muted }}>Upload your first film to start streaming.</div>
               : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
                   {data.films_teaser.slice(0, 3).map((f) => (

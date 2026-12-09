@@ -125,7 +125,7 @@ export function DateTimeField({
             ref={triggerRef}
             slot="calendar"
             className="ah-date-trigger"
-            aria-label={`Open calendar — ${ariaLabel ?? label}`}
+            aria-label={`Open calendar for ${ariaLabel ?? label}`}
           >
             <CalendarIcon size={14} aria-hidden />
           </AriaButton>

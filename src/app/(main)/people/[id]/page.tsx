@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!person) return { title: 'Person not found' };
   const role = person.knownForDepartment ? `${person.knownForDepartment} · ` : '';
   return {
-    title: `${person.name} — Arthouse`,
+    title: person.name,
     description: person.bio?.slice(0, 160) || `${role}${person.name} on Arthouse.`,
     alternates: { canonical: `/people/${person.id}` },
     openGraph: {

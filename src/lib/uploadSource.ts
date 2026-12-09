@@ -108,7 +108,7 @@ export async function uploadSourceR2(
     async function api<T>(path: string, body: unknown): Promise<T> {
       const { data: { session: s } } = await supabase.auth.getSession();
       const token = s?.access_token;
-      if (!token) throw new Error('Your session expired — please retry the upload.');
+      if (!token) throw new Error('Your session expired. Sign in again and retry the upload.');
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -116,7 +116,7 @@ export async function uploadSourceR2(
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (res.status === 401) throw new Error('Your session expired — please retry the upload.');
+        if (res.status === 401) throw new Error('Your session expired. Sign in again and retry the upload.');
         throw new Error((json as any).error || `Request failed (${res.status})`);
       }
       return json as T;
@@ -178,7 +178,7 @@ export async function uploadSourceR2(
         // a presigned R2 PUT is almost always the bucket's CORS rule refusing
         // this origin's preflight (or a dropped connection) — not a bad file.
         xhr.onerror = () => reject(new Error(
-          `Part ${part} upload failed — the request never reached storage. `
+          `Part ${part} upload failed. The request never reached storage. `
           + 'That is usually this page\'s origin missing from the bucket CORS policy, or a dropped connection.',
         ));
         xhr.onabort = () => reject(new Error('Upload cancelled'));

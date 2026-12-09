@@ -104,7 +104,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
     return (
       <div>
         <button onClick={() => setEditing(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, padding: '4px 0', marginBottom: 20, minHeight: 24 }}>← Back to The First Draft</button>
-        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editing.id ? 'Edit Article' : 'New Article'}</h2>
+        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editing.id ? 'Edit article' : 'New article'}</h2>
 
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr', gap: 24 }}>
           <div>
@@ -121,7 +121,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
                 <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', display: 'block' }}>Body</label>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: token.text, fontFamily: font.mono }}><Clock size={10} /> {estimateReadTime(editing.body || [])} · live</span>
               </div>
-              <RichTextEditor key={editing.id || 'new'} value={editing.body || []} onChange={(paras: unknown[]) => setEditing({ ...editing, body: paras })} placeholder="Write the article body here..." />
+              <RichTextEditor key={editing.id || 'new'} value={editing.body || []} onChange={(paras: unknown[]) => setEditing({ ...editing, body: paras })} placeholder="Write the article body here…" />
             </div>
           </div>
           <div>
@@ -140,11 +140,11 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
               <input type="number" value={editing.issue || 1} onChange={e => setEditing({ ...editing, issue: parseInt(e.target.value) || 1 })} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }} />
             </div>
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Hero Image</label>
+              <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Hero image</label>
               <HeroImageUpload value={editing.hero_image || ''} onChange={url => setEditing({ ...editing, hero_image: url })} />
             </div>
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Related Film</label>
+              <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Related film</label>
               <FilmSearchInput films={films} value={editing.related_film_id} onChange={id => setEditing({ ...editing, related_film_id: id })} />
             </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: token.muted, marginBottom: 12 }}>
@@ -155,7 +155,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={save} disabled={!editing.title.trim() || saving} style={{ flex: 1, padding: '10px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: radius.md }}>
-                {saving ? 'Saving...' : 'Save Article'}
+                {saving ? 'Saving…' : 'Save article'}
               </button>
               <button onClick={() => setEditing(null)} style={{ padding: '10px 18px', background: 'transparent', border: `1px solid ${alpha(token.text, 0.15)}`, cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, borderRadius: radius.md }}>Cancel</button>
             </div>
@@ -169,7 +169,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
     return (
       <div>
         <button onClick={() => setEditingIssue(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, padding: '4px 0', marginBottom: 20, minHeight: 24 }}>← Back to The First Draft</button>
-        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editingIssue.id ? 'Edit Issue' : 'New Issue'}</h2>
+        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editingIssue.id ? 'Edit issue' : 'New issue'}</h2>
         <div style={{ maxWidth: 600 }}>
           <div style={{ marginBottom: 16 }}>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Title</label>
@@ -177,15 +177,15 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
           </div>
           <div style={{ marginBottom: 16 }}>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Body</label>
-            <RichTextEditor key={`issue-${editingIssue.id || 'new'}`} value={editingIssue.body || []} onChange={(paras: unknown[]) => setEditingIssue({ ...editingIssue, body: paras })} placeholder="Write the issue body here..." />
+            <RichTextEditor key={`issue-${editingIssue.id || 'new'}`} value={editingIssue.body || []} onChange={(paras: unknown[]) => setEditingIssue({ ...editingIssue, body: paras })} placeholder="Write the issue body here…" />
           </div>
           <div style={{ marginBottom: 16 }}>
-            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Hero Image</label>
+            <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Hero image</label>
             <HeroImageUpload value={editingIssue.hero_image || ''} onChange={url => setEditingIssue({ ...editingIssue, hero_image: url })} />
           </div>
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={saveIssue} disabled={!editingIssue.title.trim() || issueSaving} style={{ padding: '10px 24px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: radius.md }}>
-              {issueSaving ? 'Saving...' : 'Save Issue'}
+              {issueSaving ? 'Saving…' : 'Save issue'}
             </button>
             <button onClick={() => setEditingIssue(null)} style={{ padding: '10px 24px', background: 'transparent', border: `1px solid ${alpha(token.text, 0.15)}`, cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, borderRadius: radius.md }}>Cancel</button>
           </div>
@@ -203,7 +203,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
         </div>
         <button onClick={() => setEditing({ ...NEW_ARTICLE })}
           style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: token.accent, border: 'none', cursor: 'pointer', color: token.bg, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: radius.md }}>
-          <Plus size={14} /> New Article
+          <Plus size={14} /> New article
         </button>
       </div>
 
@@ -217,7 +217,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
       </div>
 
       {loading ? (
-        <div style={{ fontSize: 13, color: token.muted }}>Loading...</div>
+        <div style={{ fontSize: 13, color: token.muted }}>Loading…</div>
       ) : section === 'articles' ? (
         articles.length === 0 ? (
           <div style={{ border: `1px dashed ${control.fieldBorder}`, padding: '60px 40px', textAlign: 'center', borderRadius: radius.md }}>
@@ -267,7 +267,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', fontWeight: 600 }}>Issues</div>
               <button onClick={() => setEditingIssue({ ...NEW_ISSUE })} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: token.text, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: font.body, padding: '4px 0', minHeight: 24 }}>
-                <Plus size={12} /> New Issue
+                <Plus size={12} /> New issue
               </button>
             </div>
             {issues.length === 0 ? (
@@ -296,7 +296,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
       <ConfirmModal
         open={confirmDeleteId !== null}
         title="Delete article"
-        message="This permanently removes the article from The First Draft. This cannot be undone."
+        message="This removes the article from The First Draft permanently. It cannot be undone."
         confirmLabel="Delete"
         onCancel={() => setConfirmDeleteId(null)}
         onConfirm={async () => { const id = confirmDeleteId; setConfirmDeleteId(null); if (id != null) await deleteArticle(id); }}

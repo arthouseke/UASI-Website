@@ -74,9 +74,9 @@ export async function GET(request: NextRequest) {
   // Insight callout (actionable read, not just restat numbers).
   let insight: string;
   if (totalPlays === 0) {
-    insight = 'No plays yet in this range — once people watch, you’ll see how many stay past the point that turns a play into a paid view.';
+    insight = 'No plays yet in this range. Once people watch, you will see how many stay past the point that turns a play into a paid view.';
   } else if (qualifyingViews === 0) {
-    insight = 'No qualifying views yet — viewers watched under 30% of the film. Look for where the first drop-off happens.';
+    insight = 'No qualifying views yet. Viewers watched under 30% of the film. Look for where the first drop-off happens.';
   } else {
     insight = `${Math.round((qualifyingViews / totalPlays) * 100)}% of plays stay past the point that turns a play into a paid view (≥30%). ${fullCompletions === qualifyingViews ? 'Every qualifying view reached the end.' : `${Math.round((fullCompletions / qualifyingViews) * 100)}% of those viewers then watched to the end.`}`;
   }

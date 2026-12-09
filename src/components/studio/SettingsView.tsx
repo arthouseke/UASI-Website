@@ -169,7 +169,7 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
       setSavedMsg('Settings saved.');
       onSaved?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Save failed');
+      setError(e instanceof Error ? e.message : 'Could not save your settings. Try again.');
     } finally {
       setSaving(false);
     }
@@ -194,7 +194,7 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
   const changePassword = async () => {
     const email = data?.profile.email || '';
     if (!email) { clearSecurityNotes(); setSecError('No email is attached to this account.'); return; }
-    if (pwNext.length < 6) { clearSecurityNotes(); setSecError('New password is too short — use at least 6 characters.'); return; }
+    if (pwNext.length < 6) { clearSecurityNotes(); setSecError('New password is too short. Use at least 6 characters.'); return; }
     if (pwNext !== pwConfirm) { clearSecurityNotes(); setSecError('The two new passwords do not match.'); return; }
     setPwBusy(true); clearSecurityNotes();
     const supabase = createClient();
@@ -290,7 +290,7 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
                 <div>
                   <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', display: 'block', marginBottom: 6, fontWeight: 600, fontFamily: font.body }}>Public creator page</div>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: token.muted, fontSize: 11, border: `1px dashed ${alpha(token.muted, 0.3)}`, borderRadius: radius.md, padding: '9px 12px' }}>
-                    <ExternalLink size={12} aria-hidden /> Coming soon — your public creator page isn’t live yet.
+                    <ExternalLink size={12} aria-hidden /> Coming soon. Your public creator page is not live yet.
                   </div>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
                   value={form.kra_pin}
                   onChange={(v) => setForm({ ...form, kra_pin: v })}
                   placeholder="A########X"
-                  hint="Stored for tax withholding. The withholding policy is still open — adding your PIN does not settle it."
+                  hint="Stored for tax withholding. The withholding policy is still open, so a PIN alone does not settle it."
                 />
               </div>
             </Card>
@@ -466,13 +466,13 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
               </Button>
 
               <div style={{ marginTop: 18 }}>
-                <Note>Two-factor authentication is coming soon. It will protect this Studio account and your Subscriber profile together, once a recovery path exists for it.</Note>
+                <Note>Two-factor authentication is coming. It will cover Studio and your member account together, once we can also offer a way back in if you lose your device.</Note>
               </div>
             </Card>
 
             <Card>
               <H>Creator Agreement</H>
-              <Note>Not yet available — the creator agreement document doesn’t exist yet. You’ll be able to review and accept it here once it’s drafted.</Note>
+              <Note>The creator agreement is still being drafted. You can review and accept it here once it is ready.</Note>
             </Card>
           </div>
         </div>

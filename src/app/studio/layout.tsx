@@ -8,7 +8,7 @@ import StudioShell from '@/components/studio/StudioShell';
 const STEP_UP_COOKIE = 'ah_studio_step_up';
 
 export const metadata = {
-  title: 'Studio — Arthouse',
+  title: { absolute: 'Studio · Arthouse' },
   description: 'The creator workbench for Arthouse.',
   robots: { index: false, follow: false },
 } as const;

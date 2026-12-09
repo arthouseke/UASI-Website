@@ -285,7 +285,7 @@ export function PersonDetail({ personId }: { personId: string }) {
             folder={`people/${isNew ? 'new' : numericId}`}
           />
           <div style={{ marginTop: 10 }}>
-            <TextField label="Portrait URL" value={form.photo_url} onChange={set('photo_url')} placeholder="https://..." hint="Optional fallback when no upload is available." />
+            <TextField label="Portrait URL" value={form.photo_url} onChange={set('photo_url')} placeholder="https://?" hint="Optional fallback when no upload is available." />
           </div>
         </div>
 
@@ -316,7 +316,7 @@ export function PersonDetail({ personId }: { personId: string }) {
               <TextField label="IMDb ID" value={form.imdb_id} onChange={set('imdb_id')} placeholder="nm0000123" />
             </div>
             <div style={{ marginTop: 14 }}>
-              <TextField label="Homepage" type="url" value={form.homepage} onChange={set('homepage')} placeholder="https://..." />
+              <TextField label="Homepage" type="url" value={form.homepage} onChange={set('homepage')} placeholder="https://?" />
             </div>
             {form.homepage.trim() && (
               <a href={form.homepage} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 8, minHeight: 24, color: token.muted, fontSize: 11, fontFamily: font.body }}>

@@ -23,8 +23,8 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: 'updated', label: 'Recently updated' },
   { value: 'title-az', label: 'Title A–Z' },
   { value: 'title-za', label: 'Title Z–A' },
-  { value: 'year-new', label: 'Year — newest' },
-  { value: 'year-old', label: 'Year — oldest' },
+  { value: 'year-new', label: 'Year (newest)' },
+  { value: 'year-old', label: 'Year (oldest)' },
   { value: 'status', label: 'Status' },
 ];
 
@@ -44,16 +44,16 @@ function rowNote(film: StudioFilm): string {
   if (film.status === 'rejected') {
     return film.review_note ? `Reviewer: ${film.review_note}` : 'Sent back for changes. Open it to resubmit.';
   }
-  if (film.phase === 'processing') return 'Encoding — you can edit the details now.';
+  if (film.phase === 'processing') return 'Encoding. You can edit the details now.';
   if (film.status === 'draft') return 'Not submitted yet.';
   if (film.status === 'submitted') return 'With the review team.';
   if (film.status === 'approved') {
     return film.release_at
-      ? `Approved — goes live ${shortDate(film.release_at)}.`
-      : 'Approved — waiting for release.';
+      ? `Approved. Goes live ${shortDate(film.release_at)}.`
+      : 'Approved. Waiting for release.';
   }
   if (film.status === 'published' && !film.released && film.release_at) {
-    return `Scheduled — goes live ${shortDate(film.release_at)}.`;
+    return `Scheduled. Goes live ${shortDate(film.release_at)}.`;
   }
   return 'Live and earning.';
 }
@@ -344,8 +344,8 @@ export default function FilmsView({ onUpload, onOpen }: { onUpload: () => void; 
         title="Films"
         sub={
           films.length === 0
-            ? 'Your full catalogue. Upload is a primary action here, not a separate destination.'
-            : `${films.length} ${films.length === 1 ? 'film' : 'films'} in your catalogue. Upload is a primary action here, not a separate destination.`
+            ? 'Everything you upload, with what each film earned this month.'
+            : `${films.length} ${films.length === 1 ? 'film' : 'films'}, with what each one earned this month.`
         }
         actions={<Button onClick={onUpload}><Upload size={14} /> Upload a film</Button>}
       />
@@ -443,8 +443,7 @@ export default function FilmsView({ onUpload, onOpen }: { onUpload: () => void; 
       {!loading && !error && films.length === 0 && (
         <div style={{ padding: '60px 24px', border: `1px dashed ${alpha(token.muted, 0.3)}`, borderRadius: radius.md, textAlign: 'center' }}>
           <FilmIcon size={22} color={token.muted} aria-hidden />
-          <div style={{ fontSize: 13, color: token.text, marginTop: 12 }}>No films yet.</div>
-          <div style={{ fontSize: 12, color: token.muted, marginTop: 4 }}>Upload your first film to start streaming.</div>
+          <div style={{ fontSize: 13, color: token.text, marginTop: 12 }}>Upload your first film to start streaming.</div>
         </div>
       )}
 

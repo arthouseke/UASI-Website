@@ -17,9 +17,9 @@ interface PosterFieldDef {
 }
 
 const FIELDS: PosterFieldDef[] = [
-  { key: 'poster_url', label: 'Clean Poster', hint: 'Artwork + title only — no marketing copy', ratio: '2 / 3', required: true },
-  { key: 'poster_promo_url', label: 'Marketing Poster — Portrait', hint: '2:3 with tagline, credits, quotes', ratio: '2 / 3' },
-  { key: 'landscape_promo_url', label: 'Marketing Poster — Landscape', hint: '16:9 with tagline, credits, quotes', ratio: '16 / 9' },
+  { key: 'poster_url', label: 'Clean Poster', hint: 'Artwork and title only, no marketing copy', ratio: '2 / 3', required: true },
+  { key: 'poster_promo_url', label: 'Marketing Poster, Portrait', hint: '2:3 with tagline, credits, quotes', ratio: '2 / 3' },
+  { key: 'landscape_promo_url', label: 'Marketing Poster, Landscape', hint: '16:9 with tagline, credits, quotes', ratio: '16 / 9' },
 ];
 
 function Tile({ def, value, folder, onChange }: { def: PosterFieldDef; value?: string | null; folder: string; onChange: (url: string) => void }) {
@@ -110,7 +110,7 @@ export default function PosterFields({ values, onChange, folder }: Props) {
         ))}
       </div>
       <div style={{ marginTop: 8, fontSize: 10, color: MUTED }}>
-        Images are uploaded at full resolution — we never downscale. Persisted immediately when you change the active frame or a field below.
+        Images upload at full resolution. We never downscale. Each change saves straight away.
       </div>
     </div>
   );

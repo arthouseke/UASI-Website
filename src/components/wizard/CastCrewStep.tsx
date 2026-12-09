@@ -242,7 +242,7 @@ export default function CastCrewStep({ w }: { w: FilmDraftApi }) {
                 // The cast/crew API drops crew rows without a role, so say so
                 // here rather than letting a credit disappear on save.
                 <div style={{ marginTop: 5, fontSize: 11, lineHeight: 1.4, color: control.danger }}>
-                  Pick a role — credits without one aren’t saved.
+                  Pick a role. Credits without one are not saved.
                 </div>
               )}
             </div>

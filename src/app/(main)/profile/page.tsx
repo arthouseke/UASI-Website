@@ -229,8 +229,7 @@ export default function ProfilePage() {
           ) : (
             <div style={{ border: `1px solid ${a(t.text, 0.1)}`, borderRadius: radius.md, padding: '22px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>Nothing in progress.</div>
-                <div style={{ fontSize: 12, color: t.muted, marginTop: 4 }}>Start a film and it will wait for you here.</div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>Start a film. It will wait for you here.</div>
               </div>
               <Link href="/browse" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', border: `1px solid ${a(p.newsprint, 0.24)}`, borderRadius: radius.md, color: t.text, textDecoration: 'none', fontSize: 12, fontWeight: 600 }}>
                 Browse films <ArrowRight size={13} />
@@ -258,8 +257,7 @@ export default function ProfilePage() {
           ) : (
             <div style={{ border: `1px solid ${a(t.text, 0.1)}`, borderRadius: radius.md, padding: '22px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>Your list is empty.</div>
-                <div style={{ fontSize: 12, color: t.muted, marginTop: 4 }}>Save a film from its page and it will appear here.</div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>Save a film from its page and it will show up here.</div>
               </div>
               <Link href="/browse" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', border: `1px solid ${a(p.newsprint, 0.24)}`, borderRadius: radius.md, color: t.text, textDecoration: 'none', fontSize: 12, fontWeight: 600 }}>
                 Find something <ArrowRight size={13} />

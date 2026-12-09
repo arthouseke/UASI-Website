@@ -32,7 +32,7 @@ const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
 ];
 
 const STEP_BLURB: Record<Step, string> = {
-  source: 'Add the film file — it uploads and processes in the background while you fill in the rest.',
+  source: 'Add the film file. It uploads and processes while you fill in the rest.',
   details: 'Title, synopsis and the words people search for. Runtime fills in from the source file.',
   media: 'The poster, frames, trailer and extras that present the film.',
   people: 'Who made it: cast in billing order, plus the crew behind the camera.',
@@ -43,11 +43,11 @@ const STEP_BLURB: Record<Step, string> = {
 // Next-step cue per step — the footer names what comes next ("a journey, not a
 // menu"), so a creator always knows what the flow is asking of them.
 const NEXT_CUE: Partial<Record<Step, string>> = {
-  source: 'Details — title, synopsis, and how readers will find it',
-  details: 'Media — posters, frames, trailer, and extras',
-  media: 'Cast & Crew — talent in billing order, then the crew behind it',
-  people: 'Distribution — how people access the film, and when',
-  distribution: 'Preview — watch the encode before publishing',
+  source: 'Details: title, synopsis and how readers will find it',
+  details: 'Media: posters, frames, trailer and extras',
+  media: 'Cast & Crew: talent in billing order, then the crew behind it',
+  people: 'Distribution: how people access the film and when',
+  distribution: 'Preview: watch the encode before publishing',
 };
 
 const STEP_ORDER: Step[] = STEPS.map(s => s.key);
@@ -145,7 +145,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
   if (isEdit && w.loadingEdit) {
     return (
       <div style={{ maxWidth: WIZARD_MAX, margin: '0 auto' }}>
-        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film</h2>
+        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit film</h2>
         <div style={{ fontSize: 13, color: token.muted }}>Loading film…</div>
       </div>
     );
@@ -154,7 +154,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
   if (isEdit && w.editError) {
     return (
       <div style={{ maxWidth: WIZARD_MAX, margin: '0 auto' }}>
-        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit Film</h2>
+        <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>Edit film</h2>
         <div style={{ fontSize: 12, color: control.danger, background: control.dangerBg, border: `1px solid ${control.dangerBorder}`, borderRadius: radius.md, padding: '10px 14px', marginBottom: 16 }}>
           {w.editError}
         </div>
@@ -213,7 +213,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                 : 'Arthouse will review your film and respond shortly.'}
           </p>
           <div style={{ marginTop: 20, color: token.muted, fontSize: 12, fontStyle: 'italic' }}>
-            {ingest.status === 'promoted' ? 'Everything is on the CDN.' : 'Transcoding continues in the background — see the Source tab.'}
+            {ingest.status === 'promoted' ? 'Everything is on the CDN.' : 'Transcoding continues in the background. See the Source tab.'}
           </div>
           {onExit ? (
             <button onClick={onExit} style={{ ...secondaryBtn, marginTop: 20, borderColor: alpha(token.text, 0.2) }}>
@@ -322,7 +322,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
 
             {locked ? (
               <div style={{ fontSize: 12, color: token.muted, padding: '8px 0' }}>
-                Choose a video in the Source tab to unlock the rest of the flow.
+                Choose a video in the Source tab to open the rest of the steps.
               </div>
             ) : (
               <div style={{ marginTop: 26 }}>
@@ -333,7 +333,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                 )}
                 {isLast && !readyToFinish && (
                   <div style={{ fontSize: 12, color: token.muted, marginBottom: 14 }}>
-                    Finish the earlier steps — source, title and genre, poster, cast, and a director — to enable this action.
+                    This unlocks once you add a source, a title and genre, a poster, a cast, and a director.
                   </div>
                 )}
                 <div

@@ -70,7 +70,7 @@ export default function CreatorsTab() {
 
   return (
     <div>
-      <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Creator Management</h2>
+      <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Creators</h2>
       <p style={{ fontSize: 13, color: token.muted, marginBottom: 24 }}>
         {pending.length} pending applications · {profiles.length} active creators
       </p>
@@ -91,7 +91,7 @@ export default function CreatorsTab() {
       {tab === 'pending' ? (
         pending.length === 0 ? (
           <div style={{ border: `1px dashed ${control.fieldBorder}`, padding: '60px 40px', textAlign: 'center', borderRadius: radius.md }}>
-            <div style={{ fontSize: 13, color: token.muted }}>No pending applications</div>
+            <div style={{ fontSize: 13, color: token.muted }}>Nothing is waiting for a decision.</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -143,7 +143,7 @@ export default function CreatorsTab() {
                   <span style={{ fontSize: 9, padding: '2px 8px', background: alpha(token.text, 0.06), color: token.text, borderRadius: radius.pill }}>Creator</span>
                 </div>
               ))}
-              {profiles.length === 0 && <div style={{ fontSize: 12, color: token.muted, textAlign: 'center', padding: 20 }}>No creators yet</div>}
+              {profiles.length === 0 && <div style={{ fontSize: 12, color: token.muted, textAlign: 'center', padding: 20 }}>No one has been approved as a creator yet.</div>}
             </div>
           </div>
         </div>

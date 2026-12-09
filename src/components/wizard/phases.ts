@@ -20,8 +20,8 @@ export function creatorPhase(status?: string | null): CreatorPhaseInfo {
   if (status === 'queued_for_encode' || status === 'encoding' || status === 'packaging') return { key: 'processing', label: 'Processing', terminal: false };
   if (status === 'promoting' || status === 'queued_for_promotion') return { key: 'finalizing', label: 'Finalizing', terminal: false };
   if (status === 'promoted' || status === 'done') return { key: 'ready', label: 'Ready', terminal: true };
-  if (status === 'pending_manual_review') return { key: 'review', label: 'Under review — file needs approval before it can continue', terminal: true };
-  if (status === 'failed_promotion') return { key: 'retrying', label: 'Almost ready — retrying', terminal: false };
+  if (status === 'pending_manual_review') return { key: 'review', label: 'Under review. The file needs approval before it can continue', terminal: true };
+  if (status === 'failed_promotion') return { key: 'retrying', label: 'Almost ready, retrying', terminal: false };
   if (status.startsWith('failed') || status === 'rejected_budget' || status === 'failed_budget_overshoot') return { key: 'failed', label: 'Processing failed', terminal: true };
   return { key: 'processing', label: 'Processing', terminal: false };
 }

@@ -76,7 +76,7 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
   return (
     <div style={card}>
       <div style={cardTitle}>Distribution</div>
-      <div style={cardHint}>How people access the film once it’s live, and where / when it is authorised.</div>
+      <div style={cardHint}>How people watch the film once it is live, and where it is available.</div>
 
       <div style={grid}>
         {MODELS.map(m => (
@@ -161,7 +161,7 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
               {availabilityLine(dist.countries, dist.countriesMode)}
             </div>
             <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.5, color: token.muted }}>
-              Territory is recorded with the film. Playback isn&rsquo;t geo-gated yet — members everywhere can still watch it.
+              Territory is recorded with the film. Playback is not geo-gated yet, so members everywhere can still watch it.
             </div>
           </div>
         )}
@@ -172,7 +172,7 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
           <label style={lbl}>Release</label>
           <div style={{ fontSize: 11, color: MUTED, marginBottom: 12, lineHeight: 1.5 }}>
             {w.mode === 'creator' && !w.isEdit
-              ? 'Pick when the film should go live once it is approved — a submitted film stays invisible to the public until an admin releases it.'
+              ? 'Pick when the film goes live once it is approved. A submitted film stays invisible to the public until an admin releases it.'
               : 'Decide when the film becomes publicly visible. Scheduled films stay hidden until their release time passes.'}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>

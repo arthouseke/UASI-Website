@@ -71,28 +71,28 @@ const bigShoulders = Big_Shoulders({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "Arthouse — Curated Independent Film",
-    template: "%s — Arthouse",
+    default: "Arthouse · Curated Independent Film",
+    template: "%s · Arthouse",
   },
   description:
-    "A streaming platform for independent film — curated by people, not algorithms.",
+    "A streaming platform for independent film. Every film is chosen by a person.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
     type: "website",
     siteName: "Arthouse",
-    title: "Arthouse — Curated Independent Film",
+    title: "Arthouse · Curated Independent Film",
     description:
-      "A streaming platform for independent film — curated by people, not algorithms.",
+      "A streaming platform for independent film. Every film is chosen by a person.",
     url: "/",
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Arthouse — Curated Independent Film",
+    title: "Arthouse · Curated Independent Film",
     description:
-      "A streaming platform for independent film — curated by people, not algorithms.",
+      "A streaming platform for independent film. Every film is chosen by a person.",
   },
 };
 

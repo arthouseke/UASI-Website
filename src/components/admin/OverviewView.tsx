@@ -169,7 +169,7 @@ function ActionPanel({ data }: { data: OverviewData }) {
         <div>
           <div style={{ fontFamily: f.mono, fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.muted, fontWeight: 600, marginBottom: 6 }}>Action queue</div>
           <h2 style={{ margin: 0, fontFamily: f.display, fontSize: 20, fontWeight: 800, color: t.text, letterSpacing: '-0.01em' }}>Needs your attention</h2>
-          <p style={{ margin: '5px 0 0', fontSize: 12, color: t.muted }}>The work that will move the platform forward today — filtered to what you can act on.</p>
+          <p style={{ margin: '5px 0 0', fontSize: 12, color: t.muted }}>Each item opens the page where you fix it.</p>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontFamily: f.mono, fontSize: 24, color: t.text, fontVariantNumeric: 'tabular-nums' }}>{data.attention.total.toLocaleString()}</div>
@@ -181,7 +181,7 @@ function ActionPanel({ data }: { data: OverviewData }) {
         <div style={{ padding: 20 }}>
           <div style={{ fontFamily: f.display, fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 5 }}>Nothing needs you right now.</div>
           <div style={{ fontSize: 12, color: t.muted, lineHeight: 1.6, maxWidth: 640 }}>
-            The review queue, transcode pipeline and catalogue flags are clear. The platform pulse below is still worth a look.
+            The review queue, transcode pipeline and catalogue flags are clear.
           </div>
           {data.capabilities.analytics && (
             <Link href="/admin/analytics" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 32, marginTop: 12, fontFamily: f.mono, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: t.text, textDecoration: 'none' }}>
@@ -331,11 +331,11 @@ export default function OverviewView() {
     let cancelled = false;
     fetch('/api/admin/overview', { cache: 'no-store' })
       .then(async (response) => {
-        if (!response.ok) throw new Error('Unable to load the dashboard.');
+        if (!response.ok) throw new Error('Could not load the dashboard. Try again.');
         return response.json() as Promise<OverviewData>;
       })
       .then((next) => { if (!cancelled) { setData(next); setError(''); } })
-      .catch((reason) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Unable to load the dashboard.'); })
+      .catch((reason) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Could not load the dashboard. Try again.'); })
       .finally(() => undefined);
     return () => { cancelled = true; };
   }, []);
@@ -363,7 +363,7 @@ export default function OverviewView() {
       <PageHeader
         eyebrow="Overview"
         title="Dashboard"
-        sub="Platform pulse and the work that needs you. No vanity metrics."
+        sub="What the platform did this week, and what needs you."
         actions={actions}
       />
 

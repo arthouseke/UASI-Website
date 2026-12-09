@@ -65,7 +65,7 @@ export default function AdminNotifications() {
     });
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      setErrorMsg(json.error || 'Approval failed');
+      setErrorMsg(json.error || 'Could not approve that downgrade. Try again.');
       setBusyId(null);
       load();
       return;
@@ -81,7 +81,7 @@ export default function AdminNotifications() {
     <section style={{ marginBottom: 24, border: `1px solid ${alpha(token.apparatus, 0.34)}`, background: alpha(token.apparatus, 0.08), borderRadius: radius.md, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: `1px solid ${alpha(token.apparatus, 0.24)}` }}>
         <Inbox size={14} color={token.apparatus} />
-        <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', color: token.text, textTransform: 'uppercase' }}>Admin Notifications</div>
+        <div style={{ fontFamily: font.mono, fontSize: 10, letterSpacing: '0.14em', color: token.text, textTransform: 'uppercase' }}>Admin notifications</div>
       </div>
       {errorMsg && (
         <div role="alert" style={{ padding: '8px 14px', borderBottom: `1px solid ${alpha(control.danger, 0.4)}`, color: control.danger, fontSize: 12 }}>{errorMsg}</div>

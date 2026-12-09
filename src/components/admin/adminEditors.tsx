@@ -55,7 +55,7 @@ export function FilmSearchInput({ films, value, onChange, placeholder, ariaLabel
         aria-label={ariaLabel || placeholder || 'Select film'}
         style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 34, padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, cursor: 'pointer', borderRadius: radius.md, fontSize: 13, fontFamily: font.body, textAlign: 'left', color: selected ? token.text : token.muted }}
       >
-        {selected ? <><Film size={13} color={token.accent} /> {selected.title} <span style={{ color: token.muted, fontSize: 11 }}>({selected.year})</span></> : <span>{placeholder || 'Select film...'}</span>}
+        {selected ? <><Film size={13} color={token.accent} /> {selected.title} <span style={{ color: token.muted, fontSize: 11 }}>({selected.year})</span></> : <span>{placeholder || 'Select film…'}</span>}
       </button>
       {open && (
         <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, marginTop: 4, background: token.surface, border: `1px solid ${control.chrome}`, borderRadius: radius.md, maxHeight: 280, overflow: 'auto' }}>
@@ -65,7 +65,7 @@ export function FilmSearchInput({ films, value, onChange, placeholder, ariaLabel
               value={q}
               onChange={e => setQ(e.target.value)}
               onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
-              placeholder="Search..."
+              placeholder="Search…"
               aria-label="Filter films by title"
               style={{ width: '100%', padding: '6px 10px', background: alpha(token.text, 0.06), border: `1px solid ${control.chrome}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }}
             />
@@ -148,7 +148,7 @@ export function ThemesEditor({ section, onChange, films }: { section: SectionDra
           </div>
         </div>
       ))}
-      {themes.length === 0 && <div style={{ fontSize: 11, color: token.muted, fontFamily: font.body }}>No themes yet — add one to show the &ldquo;Because You Connected&rdquo; section.</div>}
+      {themes.length === 0 && <div style={{ fontSize: 11, color: token.muted, fontFamily: font.body }}>No themes yet. Add one to show the &ldquo;Because You Connected&rdquo; section.</div>}
     </div>
   );
 }
@@ -161,7 +161,7 @@ export function HeroImageUpload({ value, onChange }: { value: string; onChange: 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { setError('Image exceeds 10MB limit'); return; }
+    if (file.size > 10 * 1024 * 1024) { setError('Image too large. 10MB maximum.'); return; }
     setUploading(true);
     setError('');
     try {
@@ -175,7 +175,7 @@ export function HeroImageUpload({ value, onChange }: { value: string; onChange: 
       const { data: { publicUrl } } = supabase.storage.from('articles').getPublicUrl(filePath);
       onChange(publicUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : 'Upload failed. Try again.');
     }
     setUploading(false);
   };
@@ -198,7 +198,7 @@ export function HeroImageUpload({ value, onChange }: { value: string; onChange: 
       ) : (
         <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${error ? alpha(control.danger, 0.5) : control.fieldBorder}`, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', borderRadius: radius.md }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12, color: error ? control.danger : alpha(token.text, 0.5), marginBottom: 4 }}>
-            <ImageIcon size={14} /> {uploading ? 'Uploading...' : 'Upload hero image'}
+            <ImageIcon size={14} /> {uploading ? 'Uploading…' : 'Upload hero image'}
           </div>
           <div style={{ fontSize: 10, color: token.muted }}>Click to browse · JPG, PNG, WebP · Max 10MB</div>
         </div>
@@ -215,7 +215,7 @@ export function CollectionCoverUpload({ value, onChange }: { value: string; onCh
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { setError('Image exceeds 10MB limit'); return; }
+    if (file.size > 10 * 1024 * 1024) { setError('Image too large. 10MB maximum.'); return; }
     setUploading(true);
     setError('');
     try {
@@ -229,7 +229,7 @@ export function CollectionCoverUpload({ value, onChange }: { value: string; onCh
       const { data: { publicUrl } } = supabase.storage.from('collections').getPublicUrl(filePath);
       onChange(publicUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : 'Upload failed. Try again.');
     }
     setUploading(false);
   };
@@ -252,7 +252,7 @@ export function CollectionCoverUpload({ value, onChange }: { value: string; onCh
       ) : (
         <div onClick={() => fileRef.current?.click()} style={{ border: `2px dashed ${error ? alpha(control.danger, 0.5) : control.fieldBorder}`, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', borderRadius: radius.md }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12, color: error ? control.danger : alpha(token.text, 0.5), marginBottom: 4 }}>
-            <ImageIcon size={14} /> {uploading ? 'Uploading...' : 'Upload collection cover'}
+            <ImageIcon size={14} /> {uploading ? 'Uploading…' : 'Upload collection cover'}
           </div>
           <div style={{ fontSize: 10, color: token.muted }}>Click to browse · JPG, PNG, WebP · Max 10MB</div>
         </div>

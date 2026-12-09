@@ -19,8 +19,8 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: 'updated', label: 'Recently updated' },
   { value: 'title-az', label: 'Title A–Z' },
   { value: 'title-za', label: 'Title Z–A' },
-  { value: 'year-new', label: 'Year — newest' },
-  { value: 'year-old', label: 'Year — oldest' },
+  { value: 'year-new', label: 'Year (newest)' },
+  { value: 'year-old', label: 'Year (oldest)' },
   { value: 'status', label: 'Status' },
 ];
 
@@ -141,7 +141,7 @@ export default function FilmsTab({ films, onUpload, onChanged }: { films: AdminF
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 18, flexWrap: 'wrap' }}>
         <div>
           <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Films</h2>
-          <p style={{ fontSize: 13, color: token.muted, margin: 0 }}>Browse and edit every film in the catalog. {films.length} titles.</p>
+          <p style={{ fontSize: 13, color: token.muted, margin: 0 }}>Browse and edit every film in the catalogue. {films.length} titles.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {onUpload && (

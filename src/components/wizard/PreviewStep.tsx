@@ -65,7 +65,7 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
   return (
     <div style={card}>
       <div style={cardTitle}>Preview</div>
-      <div style={cardHint}>This is the exact player and encode viewers will get. Check it, then publish.</div>
+      <div style={cardHint}>This is the player and encode viewers get. Check it, then publish.</div>
 
       {/* Go-live answer, first thing. "Direct to streaming" does not mean live on
           save for a creator — it means live once review passes — so say which of
@@ -108,7 +108,7 @@ export default function PreviewStep({ w, ingest }: { w: FilmDraftApi; ingest: In
         </div>
       ) : (
         <div style={{ padding: '56px 24px', textAlign: 'center', fontSize: 12, lineHeight: 1.6, color: token.muted, border: `1px dashed ${alpha(token.muted, 0.3)}`, borderRadius: radius.md }}>
-          The encode hasn’t finished yet — the preview unlocks once processing reaches “Ready to stream”.
+          The encode has not finished yet. The preview unlocks once processing reaches “Ready to stream”.
         </div>
       )}
 

@@ -111,7 +111,7 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
         .select('id');
       if (error) { setErrorMsg(error.message); setPendingDelete(null); return; }
       if (!Array.isArray(data) || data.length === 0) {
-        setErrorMsg('That row could not be removed — the database refused the delete.');
+        setErrorMsg('That row could not be removed. The database refused the delete.');
         setPendingDelete(null);
         return;
       }
@@ -148,7 +148,7 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
         </div>
       ) : sections.length === 0 ? (
         <div style={{ border: `1px dashed ${control.fieldBorder}`, padding: '48px 32px', textAlign: 'center', borderRadius: radius.md, fontSize: 13, color: token.muted }}>
-          No rows yet — add one to place it on the page.
+          No rows yet. Add one to place it on the page.
         </div>
       ) : (
         sections.map((s, index) => {
@@ -175,7 +175,7 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
                   )}
                   {s.source === 'algorithm' && (
                     <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.5, color: token.text, fontFamily: font.body }}>
-                      Algorithm rows must be visibly labeled in the eyebrow — never presented as a curator&apos;s pick.
+                      Algorithm rows must say so in the eyebrow, so nobody reads them as a curator&apos;s pick.
                     </div>
                   )}
                 </div>
@@ -258,5 +258,5 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
 }
 
 export default function HomepageRowsEditor({ films }: { films: FilmLite[] }) {
-  return <RowsEditor placement="home" films={films} heading="Homepage Sections" description="Editorial rails rendered on /dashboard, ordered top to bottom." />;
+  return <RowsEditor placement="home" films={films} heading="Homepage sections" description="Editorial rails rendered on /dashboard, ordered top to bottom." />;
 }

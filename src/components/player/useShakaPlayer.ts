@@ -189,7 +189,7 @@ function describeError(e: unknown): string {
     const status = Array.isArray(d.data) ? Number(d.data[1]) : NaN;
     if (d.code === 1003 && Number.isFinite(status) && status > 0) {
       return status === 404
-        ? 'Stream not found (404) — it may be missing or not public yet.'
+        ? 'Stream not found (404). It may be missing or not public yet.'
         : `Stream failed to load (HTTP ${status}).`;
     }
     const CODES: Record<number, string> = {
@@ -466,7 +466,7 @@ export function useShakaPlayer(
               downgradedRef.current = true;
               try { localStorage.setItem('ah_quality', 'auto'); } catch { /* noop */ }
               try { player.configure({ abr: autoAbr() }); } catch { /* noop */ }
-              setState(prev => ({ ...prev, notice: 'Playback trouble on 4K — switched to auto' }));
+              setState(prev => ({ ...prev, notice: 'Playback trouble on 4K. Switched to auto' }));
               setTimeout(() => setState(prev => ({ ...prev, notice: null })), 4000);
               void player.unload()
                 .then(() => player.load(src))

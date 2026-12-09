@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     .order('watched_at', { ascending: false })
     .limit(3);
   for (const v of (qvRecent || []) as any[]) {
-    recent.push({ type: 'qualifying', label: `New qualifying view on “${v.film?.title || 'film'}” (${Math.round(Number(v.completion_pct) * 100)}%)`, at: v.watched_at });
+    recent.push({ type: 'qualifying', label: `New qualifying view on “${v.film?.title || 'film'}” at ${Math.round(Number(v.completion_pct) * 100)}% complete`, at: v.watched_at });
   }
   const { data: playsRecent } = await (supabase.from('film_plays') as any)
     .select('watched_at, film:films(title)')
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
     .order('finished_at', { ascending: false })
     .limit(2);
   for (const j of (jobsRecent || []) as any[]) {
-    recent.push({ type: 'processed', label: `“${j.film?.title || 'Film'}” finished processing — now streaming`, at: j.finished_at });
+    recent.push({ type: 'processed', label: `“${j.film?.title || 'Film'}” finished processing and is now streaming`, at: j.finished_at });
   }
   recent.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   const recentActivity = recent.slice(0, 8);

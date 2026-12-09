@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Arthouse',
     short_name: 'Arthouse',
     description:
-      'A streaming platform for independent film — curated by people, not algorithms.',
+      'A streaming platform for independent film. Every film is chosen by a person.',
     start_url: '/',
     display: 'standalone',
     background_color: '#050505',

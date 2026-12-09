@@ -112,12 +112,12 @@ export default function AdminAccountPage() {
   const load = async () => {
     try {
       const res = await fetch('/api/admin/account', { cache: 'no-store' });
-      if (!res.ok) { setError('Unable to load your account.'); return; }
+      if (!res.ok) { setError('Could not load your account. Try again.'); return; }
       const j: AccountData = await res.json();
       setData(j);
       setName((current) => current || j.display_name);
     } catch {
-      setError('Unable to load your account.');
+      setError('Could not load your account. Try again.');
     } finally {
       setLoading(false);
     }
@@ -129,13 +129,13 @@ export default function AdminAccountPage() {
       try {
         const res = await fetch('/api/admin/account', { cache: 'no-store' });
         if (!alive) return;
-        if (!res.ok) { setError('Unable to load your account.'); return; }
+        if (!res.ok) { setError('Could not load your account. Try again.'); return; }
         const j: AccountData = await res.json();
         if (!alive) return;
         setData(j);
         setName((current) => current || j.display_name);
       } catch {
-        if (alive) setError('Unable to load your account.');
+        if (alive) setError('Could not load your account. Try again.');
       } finally {
         if (alive) setLoading(false);
       }
@@ -153,10 +153,10 @@ export default function AdminAccountPage() {
         body: JSON.stringify({ action, ...body }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(j.message || j.error || 'Something went wrong.'); return null; }
+      if (!res.ok) { setError(j.message || j.error || 'Could not save that change. Try again.'); return null; }
       return j;
     } catch {
-      setError('Something went wrong.');
+      setError('Could not save that change. Try again.');
       return null;
     }
   };
@@ -211,7 +211,7 @@ export default function AdminAccountPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setError('Your session expired. Sign in again.'); return; }
       if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') { setError('Use a JPG, PNG or WebP image.'); return; }
-      if (file.size > 10 * 1024 * 1024) { setError('Image too large — 10MB maximum.'); return; }
+      if (file.size > 10 * 1024 * 1024) { setError('Image too large. 10MB maximum.'); return; }
       const ext = (file.name.split('.').pop() || 'png').toLowerCase();
       const filePath = `${user.id}/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage.from('avatars').upload(filePath, file, { upsert: true });
@@ -305,7 +305,7 @@ export default function AdminAccountPage() {
     if (result?.codes) {
       setRecoveryCodes(result.codes);
       setRegenOpen(false);
-      setMsg('New recovery codes generated — the previous set no longer works.');
+      setMsg('New recovery codes generated. The previous set no longer works.');
       await load();
     }
     setBusy('');
@@ -336,7 +336,7 @@ export default function AdminAccountPage() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setError('Could not copy — select the codes and copy them manually.');
+      setError('Could not copy. Select the codes and copy them manually.');
     }
   };
 
@@ -452,7 +452,7 @@ export default function AdminAccountPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Smartphone size={14} color={t.accent} /><div style={eyebrow}>Two-factor authentication</div></div>
               <div style={sectionTitle}>Authenticator app</div>
               <p style={{ ...hint, margin: '5px 0 14px', maxWidth: 600 }}>
-                A 6-digit code is required for sensitive admin writes — team access, submissions, publishing, payouts and account changes. Browsing the console stays frictionless.
+                Sensitive admin writes need a 6-digit code: team access, submissions, publishing, payouts and account changes. Browsing the console stays open.
               </p>
 
               {data.mfa.enabled ? (
@@ -488,7 +488,7 @@ export default function AdminAccountPage() {
               <p style={{ ...hint, margin: '5px 0 14px', maxWidth: 600 }}>
                 {data.has_pin
                   ? 'Used for the admin confirm-it’s-you screen. Your current PIN is required to rotate it.'
-                  : 'No personal PIN yet — set one now. Until then the shared development code is accepted.'}
+                  : 'No personal PIN yet. Set one now. Until then the shared development code is accepted.'}
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
                 <TextField label="Current PIN" type="password" value={curPin} onChange={setCurPin} autoComplete="one-time-code" />
@@ -597,7 +597,7 @@ export default function AdminAccountPage() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p style={{ ...hint, margin: 0 }}>
-            Each code works once. Store them somewhere offline — they are the only way back in if you lose your authenticator.
+            Each code works once. Store them offline. They are the only way back in if you lose your authenticator.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {(recoveryCodes || []).map((code) => (

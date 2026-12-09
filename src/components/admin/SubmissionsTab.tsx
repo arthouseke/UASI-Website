@@ -68,7 +68,7 @@ export default function SubmissionsTab() {
       body: JSON.stringify(payload),
     });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j.message || j.error || 'The review action failed.');
+    if (!res.ok) throw new Error(j.message || j.error || 'Could not save the review. Try again.');
   };
 
   const approve = async (id: number, filmId: number) => {
@@ -77,7 +77,7 @@ export default function SubmissionsTab() {
     try {
       await decide({ action: 'approve', id, film_id: filmId });
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'The review action failed.');
+      setErrorMsg(e instanceof Error ? e.message : 'Could not save the review. Try again.');
     }
     setProcessing(null);
     load();
@@ -89,7 +89,7 @@ export default function SubmissionsTab() {
     try {
       await decide({ action: 'publish', id, film_id: filmId });
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'The review action failed.');
+      setErrorMsg(e instanceof Error ? e.message : 'Could not save the review. Try again.');
     }
     setProcessing(null);
     load();
@@ -111,7 +111,7 @@ export default function SubmissionsTab() {
       setRejecting(null);
       setRejectForm({ reason: '', notes: '', requiredChanges: '' });
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'The review action failed.');
+      setErrorMsg(e instanceof Error ? e.message : 'Could not save the review. Try again.');
     }
     setProcessing(null);
     load();
@@ -133,7 +133,7 @@ export default function SubmissionsTab() {
 
   return (
     <div>
-      <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Film Submissions</h2>
+      <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Film submissions</h2>
       <p style={{ fontSize: 13, color: token.muted, marginBottom: 24 }}>
         {pending.length} pending submissions · {reviewed.length} reviewed
       </p>
@@ -154,7 +154,7 @@ export default function SubmissionsTab() {
       {tab === 'pending' ? (
         pending.length === 0 ? (
           <div style={{ border: `1px dashed ${control.fieldBorder}`, padding: '60px 40px', textAlign: 'center', borderRadius: radius.md }}>
-            <div style={{ fontSize: 13, color: token.muted }}>No pending submissions</div>
+            <div style={{ fontSize: 13, color: token.muted }}>Nothing is waiting for review.</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -192,7 +192,7 @@ export default function SubmissionsTab() {
                       <input value={rejectForm.requiredChanges} onChange={e => setRejectForm({ ...rejectForm, requiredChanges: e.target.value })} placeholder="Required changes (comma-separated)" style={{ padding: '8px 10px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 11, fontFamily: font.body, borderRadius: radius.md }} />
                       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                         <button onClick={() => setRejecting(null)} style={{ padding: '6px 14px', background: 'transparent', border: `1px solid ${alpha(token.text, 0.2)}`, cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.muted, borderRadius: radius.md }}>Cancel</button>
-                        <button onClick={() => submitReject(row.id, row.film_id)} disabled={processing === row.id} style={{ padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.bg, borderRadius: radius.md }}>Reject Film</button>
+                        <button onClick={() => submitReject(row.id, row.film_id)} disabled={processing === row.id} style={{ padding: '6px 14px', background: token.accent, border: 'none', cursor: 'pointer', fontFamily: font.body, fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', color: token.bg, borderRadius: radius.md }}>Reject film</button>
                       </div>
                     </div>
                   )}
@@ -205,7 +205,7 @@ export default function SubmissionsTab() {
         <div>
           {reviewed.length === 0 ? (
             <div style={{ border: `1px dashed ${control.fieldBorder}`, padding: '60px 40px', textAlign: 'center', borderRadius: radius.md }}>
-              <div style={{ fontSize: 13, color: token.muted }}>No reviewed submissions yet</div>
+              <div style={{ fontSize: 13, color: token.muted }}>Nothing has been reviewed yet.</div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

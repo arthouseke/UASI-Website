@@ -278,7 +278,7 @@ function SearchPage() {
           fontSize: isMobile ? 32 : isTablet ? 44 : 56, color: token.text,
           margin: 0, lineHeight: 1.05, letterSpacing: '-0.02em',
         }}>
-          Search the<br />collection
+          Search the<br />library
         </h1>
         <p style={{
           fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15,
@@ -392,7 +392,7 @@ function SearchPage() {
 {/* grid */}
           {filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '80px 0' }}>
-              <div style={{ fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.3) }}>
+              <div style={{ fontFamily: font.body, fontSize: 14, color: token.muted }}>
                 No films match your search. Try adjusting your filters.
               </div>
             </div>

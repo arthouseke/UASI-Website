@@ -301,13 +301,13 @@ export default function DashboardPage() {
               active.note && (
                 <>
                   <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: alpha(t.text, 0.6), margin: '0 0 8px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.note}&rdquo;</p>
-                  <div style={{ fontSize: 11, color: alpha(t.text, 0.3), fontFamily: font.body, marginBottom: 16 }}>— {active.curator}</div>
+                  <div style={{ fontSize: 11, color: alpha(t.text, 0.3), fontFamily: font.body, marginBottom: 16 }}>Curated by {active.curator}</div>
                 </>
               )
             )}
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button onClick={() => watch(active.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: t.accent, border: `1px solid ${t.accent}`, padding: '10px 24px', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: t.bg, textTransform: 'uppercase', cursor: 'pointer', clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' }}>
-                <Play size={11} fill={t.bg} color={t.bg} /> {active.isContinue ? 'Resume' : 'Watch Now'}
+                <Play size={11} fill={t.bg} color={t.bg} /> {active.isContinue ? 'Resume' : 'Watch now'}
               </button>
               {!active.isContinue && active.note_mode === 'essay' && active.essay_article_id && (
                 <button onClick={() => router.push(`/first-draft?article=${active.essay_article_id}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: `1px solid ${alpha(t.text, 0.5)}`, padding: '10px 24px', fontFamily: font.body, fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', color: t.text, textTransform: 'uppercase', cursor: 'pointer', clipPath: 'polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px))' }}>

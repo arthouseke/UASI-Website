@@ -156,7 +156,7 @@ export function goLiveSummary(w: {
   if (alreadyLive && !resubmitting && !scheduled && d.releaseMode !== 'unreleased') {
     return {
       tone: 'update', action,
-      headline: 'Already live — changes appear immediately',
+      headline: 'Already live. Changes appear immediately',
       detail: 'This film is public. Saving updates it in place, so members see the new version and the stream never goes offline.',
     };
   }
@@ -166,7 +166,7 @@ export function goLiveSummary(w: {
     const drops = formatWhen(d.streamingDate);
     return {
       tone: 'premiere', action,
-      headline: opens ? `Premiere opens ${opens}` : 'Premiere — set the window',
+      headline: opens ? `Premiere opens ${opens}` : 'Premiere: set the window',
       detail: drops
         ? `Rentable from the premiere date, then joins the streaming library on ${drops} (your local time).`
         : 'Rentable from the premiere date. Set the streaming date to schedule when it joins the library.',
@@ -178,7 +178,7 @@ export function goLiveSummary(w: {
     return {
       tone: 'scheduled', action,
       headline: `Goes live ${when || 'on the scheduled date'}`,
-      detail: `Hidden until ${when || 'that moment'} (your local time), then it appears automatically — no one has to press anything.`,
+      detail: `Hidden until ${when || 'that moment'} (your local time), then it appears on its own. No one has to press anything.`,
     };
   }
 
@@ -208,7 +208,7 @@ export function goLiveSummary(w: {
   return {
     tone: 'review', action,
     headline: 'Goes live after review',
-    detail: `Arthouse reviews every submission first — nothing is public yet. ${afterApproval}`,
+    detail: `Arthouse reviews every submission first, so nothing is public yet. ${afterApproval}`,
   };
 }
 
@@ -389,7 +389,7 @@ export function useFilmDraft(mode: WizardMode, editFilmId?: number | null) {
           try {
             const supabase = (await import('@/lib/supabase/client')).createClient();
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error('Your session expired — sign in again to save cast & crew.');
+            if (!session?.access_token) throw new Error('Your session expired. Sign in again to save cast and crew.');
 
             // Blank rows are normal mid-edit; the API drops them too, but
             // filtering here keeps the payload honest and the count exact.

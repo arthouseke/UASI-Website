@@ -574,7 +574,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
       <div style={{ padding: `26px ${padX}px 72px`, maxWidth: 1560, margin: '0 auto' }}>
         {tab === 'suggested' && (
           <section role="tabpanel" id="film-panel-suggested" aria-labelledby="film-tab-suggested">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 24 }}>
               <div style={{ width: 3, height: 22, background: token.accent }} />
               <h2
                 style={{

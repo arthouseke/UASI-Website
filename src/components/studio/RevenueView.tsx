@@ -30,7 +30,7 @@ export default function RevenueView({ onUpload }: { onUpload: () => void }) {
       <PageHeader
         eyebrow="Studio"
         title="Revenue"
-        sub={data ? `Your rate is simple — qualifying views at KSh ${fmtKsh(data.published_rate_ksh)}, scaled by % watched.` : 'Your rate, qualifying views and coverage, explained plainly.'}
+        sub={data ? `Qualifying views pay KSh ${fmtKsh(data.published_rate_ksh)}, scaled by how much of the film was watched.` : 'Your rate, qualifying views and coverage, explained plainly.'}
         actions={error ? <span role="alert" style={{ color: control.danger, fontFamily: font.mono, fontSize: 11 }}>{error}</span> : undefined}
       />
 
@@ -51,7 +51,7 @@ export default function RevenueView({ onUpload }: { onUpload: () => void }) {
             </div>
             <div style={{ fontFamily: font.mono, fontSize: 40, fontWeight: 500, color: token.text, fontVariantNumeric: 'tabular-nums' }}>
               KSh {fmtKsh(data.published_rate_ksh)}
-              <span style={{ fontSize: 16, color: token.muted, fontWeight: 400 }}> per fully-completed view</span>
+              <span style={{ fontSize: 16, color: token.muted, fontWeight: 400 }}> per qualifying view</span>
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 13, color: token.muted, lineHeight: 1.6, maxWidth: 680 }}>
               Scaled by % watched, rounded to the nearest shilling. Views under 30% don’t qualify.
@@ -84,7 +84,7 @@ export default function RevenueView({ onUpload }: { onUpload: () => void }) {
               {coverageOpen && (
                 <div id="studio-coverage-details" style={{ marginTop: 12, padding: 14, border: `1px solid ${alpha(token.apparatus, 0.25)}`, borderRadius: radius.md, background: alpha(token.apparatus, 0.05) }}>
                   <div style={{ fontSize: 12, color: token.text, lineHeight: 1.7 }}>
-                    Each month, the Creator Pool reserves 60% of subscription revenue for qualifying-view payouts. If the platform-wide total exceeds the pool beyond a set trigger, every creator’s payout is scaled by the same coverage % so the pool is never overdrawn. When there’s no overage, you’re paid at full rate — that’s the normal state.
+                    Each month, the Creator Pool reserves 60% of subscription revenue for qualifying-view payouts. If the platform-wide total goes past the pool by more than a set trigger, every creator’s payout is scaled by the same coverage % so the pool is never overdrawn. Most months there is no overage and you are paid at the full rate.
                   </div>
                 </div>
               )}

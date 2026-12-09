@@ -112,7 +112,7 @@ export default function DetailsStep({ w, onGoToMedia }: { w: FilmDraftApi; onGoT
   return (
     <div style={card}>
       <div style={cardTitle}>Details</div>
-      <div style={cardHint}>Auto-saves as you type. Runtime, resolution and audio are read from the source file by the transcoder.</div>
+      <div style={cardHint}>Auto-saves as you type. The transcoder reads runtime, resolution and audio from the source file.</div>
 
       <div style={{ display: 'grid', gridTemplateColumns: stack ? '1fr' : '300px minmax(0, 1fr)', gap: stack ? 24 : 36, alignItems: 'start' }}>
 
@@ -179,7 +179,7 @@ export default function DetailsStep({ w, onGoToMedia }: { w: FilmDraftApi; onGoT
             {textRow('tagline', 'Tagline', 'One line that sells the film', 'One line that captures the film')}
           </Section>
 
-          <Section title="Synopsis" hint="What the film is about — this is the copy on the film page">
+          <Section title="Synopsis" hint="What the film is about. This is the copy on the film page">
             <Row label="Overview" stacked hint={`${String(d.synopsis || '').length} characters`}>
               <textarea
                 rows={5}
@@ -194,7 +194,7 @@ export default function DetailsStep({ w, onGoToMedia }: { w: FilmDraftApi; onGoT
 
           <Section title="Release facts" hint="Facts about the film itself">
             {textRow('year', 'Year', 'Release year', '2025')}
-            <Row label="Runtime" hint="Read from the source file — never typed">
+            <Row label="Runtime" hint="Read from the source file, never typed">
               <div
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,

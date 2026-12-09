@@ -27,7 +27,7 @@ const TABS: Array<{ key: Tab; label: string; icon: React.ReactNode }> = [
 const NOTIFICATION_ROWS = [
   { key: 'new_releases', label: 'New releases', hint: 'Films added to the library.' },
   { key: 'platform_updates', label: 'Platform updates', hint: 'New features and changes to Arthouse.' },
-  { key: 'account_notices', label: 'Account notices', hint: 'Security and billing messages — email is always on.' },
+  { key: 'account_notices', label: 'Account notices', hint: 'Security and billing messages. Email is always on.' },
 ];
 
 const GENDERS = ['', 'Male', 'Female', 'Other', 'Prefer not to say'];
@@ -103,7 +103,7 @@ export default function ProfileAccountModal({
   const handleFile = (file: File) => {
     setError('');
     if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') { setError('Use a JPG, PNG or WebP image.'); return; }
-    if (file.size > 10 * 1024 * 1024) { setError('Image too large — 10MB maximum.'); return; }
+    if (file.size > 10 * 1024 * 1024) { setError('Image is too large. Use one under 10MB.'); return; }
     const reader = new FileReader();
     reader.onload = () => {
       setCropImage(reader.result as string);
@@ -328,7 +328,7 @@ export default function ProfileAccountModal({
           {tab === 'notifications' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <p style={{ margin: 0, fontSize: 12, lineHeight: 1.6, color: t.muted }}>
-                Choose what reaches you. Sending starts when the new notification service launches — these preferences are saved now.
+                Choose what reaches you. These preferences save now. Sending starts when the notification service launches.
               </p>
               {NOTIFICATION_ROWS.map((row) => {
                 const current = prefs[row.key] || { email: true, sms: false };
@@ -393,12 +393,12 @@ export default function ProfileAccountModal({
                 <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: control.danger, fontWeight: 600 }}>Delete account</div>
                 {restricted ? (
                   <p style={{ margin: '6px 0 0', fontSize: 12, lineHeight: 1.65, color: t.muted }}>
-                    This login is a creator or admin account. Account deletion is not available while creator films or admin access are attached. Resolve those first.
+                    This login is a creator or admin account. Delete the films or the admin access first.
                   </p>
                 ) : (
                   <>
                     <p style={{ margin: '6px 0 10px', fontSize: 12, lineHeight: 1.65, color: t.muted }}>
-                      Permanently removes your account, watch history and list. This cannot be undone. Cancel any active plan first.
+                      This deletes your account, watch history and list. It cannot be undone. Cancel any active plan first.
                     </p>
                     <Button variant="danger" size="sm" onClick={() => { setDeleteOpen(true); setDeleteConfirm(''); setDeletePassword(''); }}><Trash2 size={13} /> Delete account</Button>
                   </>

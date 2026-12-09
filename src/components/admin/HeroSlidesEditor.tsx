@@ -168,7 +168,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Featured Film</label>
+          <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Featured film</label>
           <FilmSearchInput films={films} value={slide.film_id} onChange={id => updateSlide(idx, { film_id: id })} />
           {selectedFilm && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, padding: '8px 12px', background: control.fieldBg, borderRadius: radius.md }}>
@@ -202,7 +202,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>
                 {slide.note_mode === 'essay' ? 'Essay excerpt' : 'Curator note'}
               </label>
-              <textarea rows={3} value={slide.curator_note || ''} onChange={e => updateSlide(idx, { curator_note: e.target.value })} placeholder={slide.note_mode === 'essay' ? 'Paste the essay excerpt here...' : "Write a curator note for this week's selection..."} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md, resize: 'vertical' }} />
+              <textarea rows={3} value={slide.curator_note || ''} onChange={e => updateSlide(idx, { curator_note: e.target.value })} placeholder={slide.note_mode === 'essay' ? 'Paste the essay excerpt here…' : "Write a curator note for this week's selection…"} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md, resize: 'vertical' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
@@ -213,9 +213,9 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
                 <div>
                   <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Read essay</label>
                   <select value={slide.essay_article_id || ''} onChange={e => updateSlide(idx, { essay_article_id: e.target.value ? parseInt(e.target.value, 10) : null })} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }}>
-                    <option value="">Select article...</option>
+                    <option value="">Select article…</option>
                     {articles.map(a => (
-                      <option key={a.id} value={a.id}>{a.type ? `${a.type} — ` : ''}{a.title}</option>
+                      <option key={a.id} value={a.id}>{a.type ? `${a.type} · ` : ''}{a.title}</option>
                     ))}
                   </select>
                 </div>
@@ -234,7 +234,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
               </span>
             ))}
           </div>
-          <FilmSearchInput films={films.filter(f => !slide.companion_film_ids.includes(f.id))} value={null} onChange={id => { if (id) updateSlide(idx, { companion_film_ids: [...slide.companion_film_ids, id] }); }} placeholder="Add companion film..." />
+          <FilmSearchInput films={films.filter(f => !slide.companion_film_ids.includes(f.id))} value={null} onChange={id => { if (id) updateSlide(idx, { companion_film_ids: [...slide.companion_film_ids, id] }); }} placeholder="Add companion film…" />
         </div>
 
         <div>
@@ -255,7 +255,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
 
   const previewPanel = (
     <div>
-      <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Live Preview — Slide {previewIdx + 1}</div>
+      <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Live preview · Slide {previewIdx + 1}</div>
       <div style={{ position: 'relative', aspectRatio: '16/9', overflow: 'hidden', background: token.bg, border: `1px solid ${control.fieldBorder}` }}>
         {previewFilm?.hero || previewFilm?.portrait ? (
           <img src={previewFilm?.hero || previewFilm?.portrait} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.5) saturate(0.85)' }} />
@@ -263,7 +263,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
         <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(110deg, ${alpha(token.surface, 0.7)} 0%, ${alpha(token.surface, 0.2)} 50%, transparent 70%)` }} />
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%', background: `linear-gradient(to top, ${token.bg} 0%, transparent 100%)` }} />
         <div style={{ position: 'absolute', bottom: 16, left: 18, maxWidth: '70%' }}>
-          <div style={{ fontSize: 8, letterSpacing: '0.22em', color: token.text, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body, marginBottom: 6 }}>{previewSlide?.label || 'Featured Film'}</div>
+          <div style={{ fontSize: 8, letterSpacing: '0.22em', color: token.text, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body, marginBottom: 6 }}>{previewSlide?.label || 'Featured film'}</div>
           <h3 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 18, lineHeight: 1, letterSpacing: '-0.02em', color: token.text, margin: '0 0 6px' }}>{previewFilm?.title || '—'}</h3>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 9, color: token.muted }}>{previewFilm?.year || '—'}</span>
@@ -278,7 +278,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
             previewSlide?.curator_note && (
               <>
                 <p style={{ fontSize: 10, lineHeight: 1.5, color: alpha(token.text, 0.75), margin: '0 0 6px', fontStyle: 'italic' }}>&ldquo;{previewSlide.curator_note}&rdquo;</p>
-                <div style={{ fontSize: 9, color: token.muted, marginBottom: 8 }}>— {previewSlide.note_author || 'Arthouse Editorial'}</div>
+                <div style={{ fontSize: 9, color: token.muted, marginBottom: 8 }}>{previewSlide.note_author || 'Arthouse Editorial'}</div>
               </>
             )
           )}
@@ -320,13 +320,13 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Home Hero</h2>
+          <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Home hero</h2>
           <p style={{ fontSize: 13, color: token.muted, margin: 0 }}>Slides that rotate at the top of the member home.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {saved && <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: token.text, fontWeight: 600 }}><Check size={13} /> Saved</span>}
           <button onClick={saveAll} disabled={!dirty || saving} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 22px', background: dirty && !saving ? token.accent : alpha(token.text, 0.06), border: 'none', cursor: dirty && !saving ? 'pointer' : 'not-allowed', color: dirty && !saving ? token.bg : token.muted, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: font.body, borderRadius: radius.md }}>
-            <Save size={13} /> {saving ? 'Saving...' : 'Save slides'}
+            <Save size={13} /> {saving ? 'Saving…' : 'Save slides'}
           </button>
         </div>
       </div>
@@ -334,7 +334,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
       {saveError && (
         <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 20, padding: '12px 16px', background: alpha(control.danger, 0.12), border: `1px solid ${alpha(control.danger, 0.5)}`, borderRadius: radius.md, fontSize: 12, color: control.danger, lineHeight: 1.5 }}>
           <button onClick={() => setSaveError(null)} aria-label="Dismiss error" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: control.danger, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24 }}><X size={13} /></button>
-          <span>Failed to save: {saveError}. Your changes have not been saved — fix the issue and try again.</span>
+          <span>Failed to save: {saveError}. Your changes have not been saved. Fix the issue and try again.</span>
         </div>
       )}
 

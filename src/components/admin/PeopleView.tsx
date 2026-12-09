@@ -138,7 +138,7 @@ export default function PeopleView() {
       <PageHeader
         eyebrow="Content"
         title="People"
-        sub="Cast & crew profiles live here once, then flow to film credits and the Filmmaker Spotlight."
+        sub="One profile per person. Film credits and the Filmmaker Spotlight read from here."
         actions={<Button href="/admin/people/new" size="sm"><Plus size={13} /> Add person</Button>}
       />
 
@@ -148,7 +148,7 @@ export default function PeopleView() {
           <input
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
-            placeholder="Search people..."
+            placeholder="Search people…"
             aria-label="Search people"
             style={input}
           />
