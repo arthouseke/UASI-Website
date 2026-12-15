@@ -228,8 +228,10 @@ export default async function PersonPage({ params }: PageProps) {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
                 <span style={{ fontFamily: font.mono, fontSize: 11, color: token.muted }}>
                   {credits.stats.films} {credits.stats.films === 1 ? 'film' : 'films'} on Arthouse
-                  {credits.stats.acting > 0 && ` · ${credits.stats.acting} acting`}
-                  {credits.stats.crew > 0 && ` · ${credits.stats.crew} crew`}
+                  {credits.stats.acting > 0 &&
+                    ` · ${credits.stats.acting} acting ${credits.stats.acting === 1 ? 'credit' : 'credits'}`}
+                  {credits.stats.crew > 0 &&
+                    ` · ${credits.stats.crew} crew ${credits.stats.crew === 1 ? 'credit' : 'credits'}`}
                 </span>
                 {person.imdbId && (
                   <a
