@@ -210,6 +210,13 @@ fullscreen and when the chapters column narrows the stage.
   solid Void header (blur 8px + Smoke hairline) materializes on scroll. Every
   other route renders the solid Void header at all times. No scroll motion
   animation; the background crossfades only.
+- **The header is CSS-driven, not width-read.** Both the wide (wordmark · nav ·
+  account) and the narrow (menu · wordmark · spacer) bars are always in the
+  markup and one is hidden by a `min-width: 768px` media query. Chrome must not
+  branch on a JS viewport read, because the server has no window: any component
+  that renders a different tree at 1440 than at 390 throws away the server HTML
+  on hydration. Where a page genuinely needs a width, it reads it after mount
+  (`useBreakpoint`), so the first client render always equals the server's.
 - **Workbenches (Admin · Studio) use a different shell on purpose.** The two
   operational surfaces share one grammar: a collapsible left sidebar (220px ↔
   64px icon rail, preference persisted on `ah_sidebar_collapsed`), nav grouped

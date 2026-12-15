@@ -8,7 +8,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Wordmark from '@/components/Wordmark';
-import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { alpha, font, radius, token } from '@/lib/tokens';
 
@@ -25,24 +24,30 @@ const NAV_ITEMS: { href: string; label: string; Icon: LucideIcon }[] = [
 /**
  * The one subscriber header. Transparent at scroll-top on Home (so the hero
  * bleeds under the wordmark + nav), solid Void everywhere else (DESIGN.md §9).
+ *
+ * The wide and narrow layouts are both rendered and swapped by a media query in
+ * `.ah-hdr` rather than by a JS width read, because a width read cannot match
+ * between the server (no window) and the client, which threw away the server
+ * tree and re-rendered the header on every phone.
  */
 export default function SiteHeader() {
   const router = useRouter();
   const pathname = usePathname();
-  const w = useWindowWidth();
-  const isMobile = w < 768;
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [isCreator, setIsCreator] = useState(false);
+  const [hasUser, setHasUser] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const supabase = createClient();
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
+        setHasUser(true);
         setDisplayName(user.email?.split('@')[0] || '');
         const { data: profile } = await (supabase.from('profiles') as any)
           .select('avatar_url, display_name, is_creator')
@@ -54,6 +59,7 @@ export default function SiteHeader() {
           setIsCreator(profile.is_creator === true);
         }
       }
+      setAuthChecked(true);
     })();
   }, []);
 
@@ -70,6 +76,9 @@ export default function SiteHeader() {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    setHasUser(false);
+    setAvatarOpen(false);
+    setMobileOpen(false);
     router.push('/');
   };
 
@@ -91,57 +100,71 @@ export default function SiteHeader() {
     borderLeft: active ? `3px solid ${token.apparatus}` : '3px solid transparent',
   });
 
+  const initial = (displayName.trim()[0] || '').toUpperCase();
+
   return (
     <>
-      <header style={{
+      <style>{`
+        .ah-hdr { display: flex; align-items: center; }
+        .ah-hdr-wide { display: none; }
+        .ah-hdr-narrow { display: flex; align-items: center; width: 100%; box-sizing: border-box; padding: 0 16px; }
+        @media (min-width: 768px) {
+          .ah-hdr-wide {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            width: 100%; box-sizing: border-box; padding: 0 24px;
+          }
+          .ah-hdr-narrow { display: none; }
+        }
+      `}</style>
+
+      <header className="ah-hdr" style={{
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50,
-        height: HEADER_HEIGHT, display: isMobile ? 'flex' : 'grid',
-        gridTemplateColumns: isMobile ? undefined : '1fr auto 1fr',
-        alignItems: 'center',
+        height: HEADER_HEIGHT,
         background: transparent ? 'transparent' : token.headerBg,
         backdropFilter: transparent ? 'blur(0)' : 'blur(8px)',
         WebkitBackdropFilter: transparent ? 'blur(0)' : 'blur(8px)',
         borderBottom: transparent ? '1px solid transparent' : `1px solid ${alpha(token.muted, 0.15)}`,
-        padding: isMobile ? '0 16px' : '0 24px',
         transition: 'background 0.3s ease, border-color 0.3s ease',
       }}>
-        {isMobile ? (
-          <>
-            <button onClick={() => setMobileOpen(true)} aria-label="Open menu" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex' }}>
-              <Menu size={20} color={alpha(token.text, 0.7)} />
-            </button>
-            <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-              <Wordmark size={18} />
-            </div>
-            <div style={{ width: 28 }} />
-          </>
-        ) : (
-          <>
-            <div style={{ justifySelf: 'start' }}>
-              <Wordmark size={18} />
-            </div>
-            <nav style={{ justifySelf: 'center', display: 'flex', gap: 2, alignItems: 'center' }}>
-              {NAV_ITEMS.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link href={item.href} key={item.label}
-                    style={navLinkStyle(active)}
-                    onMouseEnter={e => { if (!active) e.currentTarget.style.color = token.text; }}
-                    onMouseLeave={e => { if (!active) e.currentTarget.style.color = alpha(token.text, 0.55); }}>
-                    {item.label}
-                    {active && <div style={{ position: 'absolute', bottom: 2, left: 12, right: 12, height: 2, background: token.apparatus }} />}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="ah-hdr-narrow">
+          <button onClick={() => setMobileOpen(true)} aria-label="Open menu" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex' }}>
+            <Menu size={20} color={alpha(token.text, 0.7)} />
+          </button>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+            <Wordmark size={18} />
+          </div>
+          <div style={{ width: 28 }} />
+        </div>
+
+        <div className="ah-hdr-wide">
+          <div style={{ justifySelf: 'start' }}>
+            <Wordmark size={18} />
+          </div>
+          <nav style={{ justifySelf: 'center', display: 'flex', gap: 2, alignItems: 'center' }}>
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link href={item.href} key={item.label}
+                  style={navLinkStyle(active)}
+                  onMouseEnter={e => { if (!active) e.currentTarget.style.color = token.text; }}
+                  onMouseLeave={e => { if (!active) e.currentTarget.style.color = alpha(token.text, 0.55); }}>
+                  {item.label}
+                  {active && <div style={{ position: 'absolute', bottom: 2, left: 12, right: 12, height: 2, background: token.apparatus }} />}
+                </Link>
+              );
+            })}
+          </nav>
+          <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: 6 }}>
+            {hasUser ? (
               <div style={{ position: 'relative' }}>
-                <button onClick={() => setAvatarOpen(o => !o)} aria-label="Account menu"
+                <button onClick={() => setAvatarOpen(o => !o)} aria-label="Account menu" aria-expanded={avatarOpen}
                   style={{ width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', padding: 0, border: `1.5px solid ${alpha(token.muted, 0.4)}`, overflow: 'hidden', background: token.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {avatarUrl ? (
-                    <img src={avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+                    <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} />
+                  ) : initial ? (
+                    <span style={{ fontSize: 14, fontWeight: 700, color: token.text }}>{initial}</span>
                   ) : (
-                    <span style={{ fontSize: 14, fontWeight: 700, color: token.text }}>{displayName.charAt(0).toUpperCase() || '?'}</span>
+                    <User size={15} color={alpha(token.text, 0.7)} aria-hidden="true" />
                   )}
                 </button>
                 {avatarOpen && (
@@ -169,12 +192,21 @@ export default function SiteHeader() {
                   </>
                 )}
               </div>
-            </div>
-          </>
-        )}
+            ) : (
+              /* Sign-in appears once the session check finishes, so an unknown
+                 state never renders as the wrong affordance. */
+              authChecked && (
+                <Link href="/login"
+                  style={{ display: 'inline-flex', alignItems: 'center', minHeight: 24, padding: '0 4px', textDecoration: 'none', fontFamily: font.body, fontSize: 12, fontWeight: 500, letterSpacing: '0.04em', color: token.text }}>
+                  Sign in
+                </Link>
+              )
+            )}
+          </div>
+        </div>
       </header>
 
-      {isMobile && mobileOpen && (
+      {mobileOpen && (
         <>
           <div onClick={() => setMobileOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} />
           <div style={{ position: 'fixed', top: 0, left: 0, width: 260, height: '100vh', zIndex: 100, background: alpha(token.bg, 0.97), borderRight: `1px solid ${alpha(token.muted, 0.15)}`, padding: '20px', display: 'flex', flexDirection: 'column' }}>
@@ -199,14 +231,25 @@ export default function SiteHeader() {
               </Link>
             )}
             <div style={{ flex: 1 }} />
-            <Link href="/profile" onClick={() => setMobileOpen(false)}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: 'transparent', fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.6) }}>
-              <User size={18} /> Profile
-            </Link>
-            <button onClick={handleSignOut}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.4), textAlign: 'left' }}>
-              <LogOut size={18} /> Sign Out
-            </button>
+            {hasUser ? (
+              <>
+                <Link href="/profile" onClick={() => setMobileOpen(false)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', background: 'transparent', fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.6) }}>
+                  <User size={18} /> Profile
+                </Link>
+                <button onClick={handleSignOut}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: font.body, fontSize: 14, color: alpha(token.text, 0.4), textAlign: 'left' }}>
+                  <LogOut size={18} /> Sign Out
+                </button>
+              </>
+            ) : (
+              authChecked && (
+                <Link href="/login" onClick={() => setMobileOpen(false)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', textDecoration: 'none', fontFamily: font.body, fontSize: 14, color: token.text }}>
+                  <User size={18} /> Sign in
+                </Link>
+              )
+            )}
           </div>
         </>
       )}

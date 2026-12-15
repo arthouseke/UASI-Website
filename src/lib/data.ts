@@ -26,10 +26,27 @@ export const ORIGINALS = SOURCE_ITEMS.filter(item =>
   ['Interstellar', 'Aftersun', 'The Lighthouse', 'Parasite', 'La Haine', 'City of God'].includes(item.title)
 );
 
+/**
+ * The width the server assumes, because it has no window. Every consumer must
+ * render this value first so the client's first pass matches the server's HTML.
+ */
+const SSR_WIDTH = 1440;
+
+/**
+ * Reactive viewport width.
+ *
+ * The first render deliberately reports `SSR_WIDTH` on the client too, and the
+ * real width arrives in the effect below. Reading `window.innerWidth` in a lazy
+ * initializer looks cheaper but cannot work: the server has no window, so the
+ * client's first pass disagreed with the server's markup and React threw the
+ * server tree away on every viewport narrower than 1440. Consumers can only
+ * branch on width safely because this hook is SSR-stable.
+ */
 export function useWindowWidth() {
-  const [w, setW] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1440);
+  const [w, setW] = useState(SSR_WIDTH);
   useEffect(() => {
     const h = () => setW(window.innerWidth);
+    h();
     window.addEventListener('resize', h);
     return () => window.removeEventListener('resize', h);
   }, []);
