@@ -72,7 +72,6 @@ export default function DoorCard({
   collections,
   essays,
   error,
-  isMobile,
 }: {
   door: DoorDraft;
   index: number;
@@ -90,7 +89,6 @@ export default function DoorCard({
   collections: { id: number; name: string; filmCount: number }[];
   essays: { id: number; title: string }[];
   error?: string;
-  isMobile: boolean;
 }) {
   const headingId = `door-${door.key}`;
   const ruleBacked = hasRule(door.key);
@@ -119,15 +117,23 @@ export default function DoorCard({
   return (
     <section
       aria-labelledby={headingId}
+      className="ah-door-card"
       style={{
         background: token.surface,
         border: `1px solid ${alpha(token.text, 0.07)}`,
         borderLeft: isGold ? `2px solid ${token.gold}` : `1px solid ${alpha(token.text, 0.07)}`,
         borderRadius: radius.md,
-        padding: isMobile ? 14 : 18,
         marginBottom: 12,
       }}
     >
+      <style>{`
+        .ah-door-card { padding: 14px; }
+        .ah-door-copy { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px; }
+        @media (min-width: 768px) {
+          .ah-door-card { padding: 18px; }
+          .ah-door-copy { grid-template-columns: 1fr 1fr; }
+        }
+      `}</style>
       {/* Header: what the door is, and whether the page shows it. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <h4
@@ -228,7 +234,7 @@ export default function DoorCard({
       </div>
 
       {/* Copy — the two strings the page actually prints. */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12, marginBottom: 14 }}>
+      <div className="ah-door-copy">
         <div>
           <label htmlFor={`${door.key}-label`} style={fieldLabel}>
             Label on the page

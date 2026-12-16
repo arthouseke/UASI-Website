@@ -223,6 +223,19 @@ fullscreen and when the chapters column narrows the stage.
   children own an upload. `AdminShell` and `StudioShell` therefore render one
   tree whose rail, 60px bar, drawer and content padding are chosen by the media
   query.
+- **The same rule covers page content, not just chrome.** A page must not decide
+  its columns, padding, font sizes or element order from a width read either,
+  because that is the same server/client disagreement one level down: a phone
+  painted the desktop grid and then threw it away. Content layout lives in a
+  scoped `<style>` block beside the page (`BROWSE_CSS`, `DASH_CSS`, `FILMS_CSS`,
+  `WIZARD_CSS`, …) with `min-width` queries at the tokens above, and one markup
+  serves every width. A post-mount read survives only where the difference is
+  *behaviour*: how many items a rail mounts, and whether the player draws its
+  compact transport. Two shapes are worth naming because they recur: a table
+  row that becomes a stacked card uses `grid-template-areas` (one tree, two
+  arrangements), and a sidebar that becomes a disclosure keeps a single panel
+  whose `display` the media query owns, with only the open/closed state in
+  React.
 - **Workbenches (Admin · Studio) use a different shell on purpose.** The two
   operational surfaces share one grammar: a collapsible left sidebar (220px ↔
   64px icon rail, preference persisted on `ah_sidebar_collapsed`), nav grouped

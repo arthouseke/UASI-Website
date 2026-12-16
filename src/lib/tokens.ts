@@ -83,7 +83,11 @@ export const radius = { md: 8, lg: 12, xl: 16, pill: 999 } as const;
 
 /**
  * Responsive breakpoints (mobile-first).
- * Use `useBreakpoint()` or `bp()` helpers rather than raw `w < 768` magic numbers.
+ *
+ * These are the thresholds a CSS media query uses: 640, 768, 1024, 1280. Write
+ * `min-width` queries against them in a scoped stylesheet rather than reading a
+ * width during render (DESIGN.md § 9). `useBreakpoint()` is left for decisions
+ * that change behaviour after mount, not layout.
  */
 export const breakpoints = { sm: 640, md: 768, lg: 1024, xl: 1280 } as const;
 

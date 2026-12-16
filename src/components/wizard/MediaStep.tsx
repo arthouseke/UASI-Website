@@ -7,7 +7,6 @@ import ExtrasManager from '@/components/media/ExtrasManager';
 import type { FilmDraftApi } from './useFilmDraft';
 import { card, cardTitle, cardHint, TEXT, MUTED } from './wizardStyles';
 import { token, alpha, font } from '@/lib/tokens';
-import { useBreakpoint } from '@/lib/data';
 
 // Step 3 of the 6-step wizard: everything that presents the film beyond the
 // picture itself. Merged from the former Visuals + Extras steps (the trailer
@@ -34,11 +33,19 @@ export default function MediaStep({ w }: { w: FilmDraftApi }) {
   // The wizard's content column only gets wide enough for a two-up band on a
   // desktop viewport — at tablet width the stills grid would squeeze to
   // thumbnail scale, so stack until there is real room.
-  const { isMobile, isTablet } = useBreakpoint();
-  const stackBand = isMobile || isTablet;
-
   return (
     <div style={card}>
+      <style>{`
+        .ah-media-band {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 30px;
+          align-items: start;
+        }
+        @media (min-width: 1024px) {
+          .ah-media-band { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 34px; }
+        }
+      `}</style>
       <div style={cardTitle}>Media: posters, trailer and extras</div>
       <div style={cardHint}>The poster, stills, trailer and extras. Uploads are stored at full resolution and save as you go.</div>
 
@@ -48,7 +55,7 @@ export default function MediaStep({ w }: { w: FilmDraftApi }) {
         </div>
       </Block>
 
-      <div style={{ display: 'grid', gridTemplateColumns: stackBand ? '1fr' : 'minmax(0, 2fr) minmax(0, 1fr)', gap: stackBand ? 30 : 34, alignItems: 'start' }}>
+      <div className="ah-media-band">
         <Block title="Stills" note="The active frame drives the film hero across the site">
           <FrameManager frames={w.frames} activeFrameIndex={w.activeFrameIndex} onChange={w.setFramesAndActive} folder="films" />
         </Block>

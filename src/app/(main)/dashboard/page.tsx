@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Play, ArrowRight } from 'lucide-react';
-import { useBreakpoint } from '@/lib/data';
 import { getAllFilms, getCollections, getEditorialSections } from '@/lib/films';
 import type { Film } from '@/lib/allFilms';
 import type { AppCollection, EditorialSection } from '@/lib/films';
@@ -58,10 +57,57 @@ interface HeroSlide {
   synopsis?: string;
 }
 
+const DASH_CSS = `
+  .ah-dash-hero { height: 100dvh; }
+  .ah-dash-hero-copy { left: 24px; bottom: 84px; }
+  .ah-dash-hero-title { font-size: 36px; }
+  .ah-dash-hero-body { font-size: 13px; }
+  .ah-dash-hero-counter { left: 24px; }
+  .ah-dash-hero-dots { right: 24px; }
+  .ah-dash-continue { padding: 48px 24px; }
+  .ah-dash-taste { padding: 0 24px 56px; }
+  .ah-dash-director { padding: 0 24px 64px; }
+  .ah-dash-editorial { padding: 0 24px 60px; }
+  .ah-dash-vault { padding: 0 24px 84px; }
+  .ah-dash-poster { flex-shrink: 0; width: 140px; }
+  .ah-dash-film { flex-shrink: 0; width: 140px; }
+  .ah-dash-director-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: stretch; }
+  .ah-dash-director-title { font-size: 28px; }
+  .ah-dash-vault-card { flex-shrink: 0; width: 240px; height: 340px; }
+  @media (min-width: 768px) {
+    .ah-dash-hero { height: 100vh; }
+    .ah-dash-hero-copy { left: 44px; bottom: 96px; }
+    .ah-dash-hero-title { font-size: 48px; }
+    .ah-dash-hero-body { font-size: 15px; }
+    .ah-dash-hero-counter { left: 44px; }
+    .ah-dash-hero-dots { right: 44px; }
+    .ah-dash-continue { padding: 60px 44px; }
+    .ah-dash-taste { padding: 0 44px 64px; }
+    .ah-dash-director { padding: 0 44px 72px; }
+    .ah-dash-editorial { padding: 0 44px 68px; }
+    .ah-dash-vault { padding: 0 44px 92px; }
+    .ah-dash-poster { width: 160px; }
+    .ah-dash-film { width: 160px; }
+    .ah-dash-director-grid { grid-template-columns: 1fr 1fr; gap: 48px; }
+    .ah-dash-director-title { font-size: 32px; }
+    .ah-dash-vault-card { width: 300px; height: 400px; }
+  }
+  @media (min-width: 1024px) {
+    .ah-dash-hero-copy { left: 64px; bottom: 104px; }
+    .ah-dash-hero-title { font-size: 56px; }
+    .ah-dash-hero-counter { left: 64px; }
+    .ah-dash-hero-dots { right: 64px; }
+    .ah-dash-continue { padding: 72px 64px; }
+    .ah-dash-taste { padding: 0 64px 68px; }
+    .ah-dash-director { padding: 0 64px 80px; }
+    .ah-dash-editorial { padding: 0 64px 72px; }
+    .ah-dash-vault { padding: 0 64px 100px; }
+    .ah-dash-director-title { font-size: 36px; }
+  }
+`;
+
 export default function DashboardPage() {
   const router = useRouter();
-  const { isMobile, isTablet } = useBreakpoint();
-  const pad = isMobile ? 24 : isTablet ? 44 : 64;
 
   const [films, setFilms] = useState<Film[]>([]);
   const [loading, setLoading] = useState(true);
@@ -231,10 +277,11 @@ export default function DashboardPage() {
 
   return (
     <div style={{ background: t.bg, minHeight: '100vh' }}>
+      <style>{DASH_CSS}</style>
       {/* Auto-cycling hero — slide 1 = continue watching, then admin-curated picks.
           The single client-approved auto-motion surface: gated by prefers-reduced-motion + paused on hover/focus. */}
       {active && (
-        <section style={{ position: 'relative', height: isMobile ? '100dvh' : '100vh', minHeight: 560, overflow: 'hidden', background: t.bg }}
+        <section className="ah-dash-hero" style={{ position: 'relative', minHeight: 560, overflow: 'hidden', background: t.bg }}
           onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}
           onFocusCapture={() => setHeroPaused(true)} onBlurCapture={() => setHeroPaused(false)}>
           {heroSlides.map((s) => (
@@ -253,11 +300,11 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div style={{ position: 'absolute', bottom: isMobile ? 84 : isTablet ? 96 : 104, left: pad, maxWidth: 560, zIndex: 5 }}>
+          <div className="ah-dash-hero-copy" style={{ position: 'absolute', maxWidth: 560, zIndex: 5 }}>
             <div style={{ fontSize: 10, letterSpacing: '0.22em', color: t.accent, textTransform: 'uppercase', fontWeight: 700, fontFamily: font.body, marginBottom: 10 }}>
               {active.isContinue ? 'Continue Watching' : active.label}
             </div>
-            <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 36 : isTablet ? 48 : 56, lineHeight: 0.92, letterSpacing: '-0.03em', color: t.text, margin: '0 0 12px' }}>{active.title}</h1>
+            <h1 className="ah-dash-hero-title" style={{ fontFamily: font.display, fontWeight: 800, lineHeight: 0.92, letterSpacing: '-0.03em', color: t.text, margin: '0 0 12px' }}>{active.title}</h1>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20 }}>
               <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{active.year}</span>
               <div style={{ width: 16, height: 1, background: t.accent }} />
@@ -275,10 +322,10 @@ export default function DashboardPage() {
                 </div>
                 {active.synopsis && (
                   <p
+                    className="ah-dash-hero-body"
                     style={{
                       fontFamily: font.body,
                       fontWeight: 300,
-                      fontSize: isMobile ? 13 : 15,
                       lineHeight: 1.6,
                       color: alpha(t.text, 0.6),
                       margin: '0 0 18px',
@@ -295,12 +342,12 @@ export default function DashboardPage() {
               </>
             ) : active.note_mode === 'tagline' ? (
               active.tagline && (
-                <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: alpha(t.text, 0.6), margin: '0 0 16px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.tagline}&rdquo;</p>
+                <p className="ah-dash-hero-body" style={{ fontFamily: font.body, fontWeight: 300, lineHeight: 1.6, color: alpha(t.text, 0.6), margin: '0 0 16px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.tagline}&rdquo;</p>
               )
             ) : (
               active.note && (
                 <>
-                  <p style={{ fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15, lineHeight: 1.6, color: alpha(t.text, 0.6), margin: '0 0 8px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.note}&rdquo;</p>
+                  <p className="ah-dash-hero-body" style={{ fontFamily: font.body, fontWeight: 300, lineHeight: 1.6, color: alpha(t.text, 0.6), margin: '0 0 8px', fontStyle: 'italic', maxWidth: 480 }}>&ldquo;{active.note}&rdquo;</p>
                   <div style={{ fontSize: 11, color: alpha(t.text, 0.3), fontFamily: font.body, marginBottom: 16 }}>Curated by {active.curator}</div>
                 </>
               )
@@ -318,10 +365,10 @@ export default function DashboardPage() {
           </div>
 
           {/* Mono counter + clickable segments (interaction only) */}
-          <div style={{ position: 'absolute', bottom: 24, left: pad, zIndex: 10, fontFamily: font.mono, fontSize: 11, letterSpacing: '0.14em', color: alpha(t.text, 0.7) }}>
+          <div className="ah-dash-hero-counter" style={{ position: 'absolute', bottom: 24, zIndex: 10, fontFamily: font.mono, fontSize: 11, letterSpacing: '0.14em', color: alpha(t.text, 0.7) }}>
             {String(heroIdxClamped + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
           </div>
-          <div style={{ position: 'absolute', bottom: 28, right: pad, zIndex: 10, display: 'flex', gap: 6 }}>
+          <div className="ah-dash-hero-dots" style={{ position: 'absolute', bottom: 28, zIndex: 10, display: 'flex', gap: 6 }}>
             {heroSlides.map((s, i) => (
               <button key={s.id} onClick={() => setHeroIdx(i)} aria-label={`Slide ${i + 1}: ${s.title}`}
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, padding: 0, background: 'none', border: 'none', cursor: 'pointer' }}>
@@ -334,20 +381,21 @@ export default function DashboardPage() {
 
       {/* Continue Watching row */}
       {continueFilms.length > 0 && (
-        <section style={{ padding: isMobile ? '48px 24px' : isTablet ? '60px 44px' : '72px 64px' }}>
+        <section className="ah-dash-continue">
           <SectionHeader label="Continue Watching" />
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
             {continueFilms.slice(0, 10).map(({ film, progress }) => (
-              <PosterCard
-                key={film.id}
-                film={{ id: film.id, title: film.title, year: film.year, portrait: film.portrait }}
-                href={`/watch/${film.id}`}
-                width={isMobile ? 140 : 160}
-                progress={progress}
-                caption={
-                  remainingLabel(film.runtime, progress) ?? `${Math.round(progress)}%`
-                }
-              />
+              <div key={film.id} className="ah-dash-poster">
+                <PosterCard
+                  film={{ id: film.id, title: film.title, year: film.year, portrait: film.portrait }}
+                  href={`/watch/${film.id}`}
+                  width="100%"
+                  progress={progress}
+                  caption={
+                    remainingLabel(film.runtime, progress) ?? `${Math.round(progress)}%`
+                  }
+                />
+              </div>
             ))}
           </div>
         </section>
@@ -356,16 +404,17 @@ export default function DashboardPage() {
       {/* Based on your taste — the same editorial engine as the film page's
           Suggested rail, seeded by what this member actually finished. */}
       {tasteRow.length > 0 && (
-        <section style={{ padding: isMobile ? '0 24px 56px' : isTablet ? '0 44px 64px' : '0 64px 68px' }}>
+        <section className="ah-dash-taste">
           <SectionHeader label="Based on Your Taste" />
           <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
             {tasteRow.map(({ film }) => (
-              <PosterCard
-                key={film.id}
-                film={film}
-                href={`/film/${film.id}`}
-                width={isMobile ? 140 : 160}
-              />
+              <div key={film.id} className="ah-dash-poster">
+                <PosterCard
+                  film={film}
+                  href={`/film/${film.id}`}
+                  width="100%"
+                />
+              </div>
             ))}
           </div>
         </section>
@@ -378,16 +427,16 @@ export default function DashboardPage() {
           const personRole = s.person?.role || s.meta.role;
           const personLocation = s.person?.location || s.meta.location;
           return (
-            <section key={s.key} style={{ padding: isMobile ? '0 24px 64px' : isTablet ? '0 44px 72px' : '0 64px 80px' }}>
+            <section key={s.key} className="ah-dash-director">
               <SectionHeader label={s.source === 'algorithm' ? `${s.eyebrow || s.title || 'Filmmaker Highlight'} · Algorithm` : (s.eyebrow || s.title || 'Filmmaker Highlight')} />
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 24 : 48, alignItems: 'stretch' }}>
+              <div className="ah-dash-director-grid">
                 {(s.person?.photo_url || s.meta.portrait_url) && (
                   <div style={{ position: 'relative', width: '100%', maxWidth: 420, aspectRatio: '3/4', background: t.bg, border: `1px solid ${t.hairline}` }}>
                     <img src={s.person?.photo_url || s.meta.portrait_url} alt={s.person?.name || s.meta.name || 'Filmmaker'} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.9) saturate(0.9)' }} />
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 28 : isTablet ? 32 : 36, color: t.text, margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
+                  <h2 className="ah-dash-director-title" style={{ fontFamily: font.display, fontWeight: 800, color: t.text, margin: '0 0 12px', lineHeight: 1.05, letterSpacing: '-0.02em' }}>{s.person?.name || s.meta.name || s.title}</h2>
                   {(personRole || personLocation) && (
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
                       {personRole && <span style={{ fontSize: 11, color: alpha(t.text, 0.7), letterSpacing: '0.06em' }}>{personRole}</span>}
@@ -432,11 +481,11 @@ export default function DashboardPage() {
           : (s.films || []);
         if (rowFilms.length === 0) return null;
         return (
-          <section key={s.key} style={{ padding: isMobile ? '0 24px 60px' : isTablet ? '0 44px 68px' : '0 64px 72px' }}>
+          <section key={s.key} className="ah-dash-editorial">
             <SectionHeader label={s.source === 'algorithm' ? `${s.eyebrow || s.title} · Algorithm` : (s.eyebrow || s.title)} />
             <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none' }}>
               {rowFilms.map(f => (
-                <div key={f.id} role="link" tabIndex={0} onClick={() => watch(f.id)} onKeyDown={(e) => e.key === 'Enter' && watch(f.id)} style={{ flexShrink: 0, width: isMobile ? 140 : 160, cursor: 'pointer' }}>
+                <div key={f.id} role="link" tabIndex={0} onClick={() => watch(f.id)} onKeyDown={(e) => e.key === 'Enter' && watch(f.id)} className="ah-dash-film" style={{ cursor: 'pointer' }}>
                   <div style={{ position: 'relative', width: '100%', aspectRatio: '2/3', overflow: 'hidden', border: `1px solid ${alpha(t.text, 0.06)}` }}>
                     <img src={f.portrait} alt={f.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     {f.arthouse && <SealMark />}
@@ -451,11 +500,11 @@ export default function DashboardPage() {
 
       {/* From the Vault — static 300×400 collection poster cards (no hover, no seal) */}
       {vaultSlides.length > 0 && (
-        <section style={{ padding: isMobile ? '0 24px 84px' : isTablet ? '0 44px 92px' : '0 64px 100px' }}>
+        <section className="ah-dash-vault">
           <SectionHeader label="From the Vault" />
           <div style={{ display: 'flex', gap: 18, overflowX: 'auto', paddingBottom: 24, scrollbarWidth: 'none' }}>
             {vaultSlides.map(col => (
-              <div key={col.id} role="link" tabIndex={0} onClick={() => router.push(`/browse?collection=${encodeURIComponent(col.slug)}`)} onKeyDown={(e) => e.key === 'Enter' && router.push(`/browse?collection=${encodeURIComponent(col.slug)}`)} style={{ flexShrink: 0, width: isMobile ? 240 : 300, height: isMobile ? 340 : 400, position: 'relative', overflow: 'hidden', border: `1px solid ${alpha(t.text, 0.06)}`, cursor: 'pointer' }}>
+              <div key={col.id} role="link" tabIndex={0} onClick={() => router.push(`/browse?collection=${encodeURIComponent(col.slug)}`)} onKeyDown={(e) => e.key === 'Enter' && router.push(`/browse?collection=${encodeURIComponent(col.slug)}`)} className="ah-dash-vault-card" style={{ position: 'relative', overflow: 'hidden', border: `1px solid ${alpha(t.text, 0.06)}`, cursor: 'pointer' }}>
                 <img src={col.src} alt={col.alt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.6) saturate(0.9)' }} />
                 <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, transparent 50%, ${t.bg} 100%)` }} />
                 <div style={{ position: 'absolute', bottom: 16, left: 16, right: 16 }}>

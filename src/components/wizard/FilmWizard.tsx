@@ -13,7 +13,6 @@ import DistributionStep from './DistributionStep';
 import PreviewStep from './PreviewStep';
 import type { WizardMode } from './useFilmDraft';
 import { clearCache } from '@/lib/films';
-import { useBreakpoint } from '@/lib/data';
 import { palette as p, control, alpha, token, font, radius } from '@/lib/tokens';
 import { TEXT, ACCENT } from './wizardStyles';
 
@@ -30,6 +29,32 @@ const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
   { key: 'distribution', label: 'Distribution', icon: <Globe2 size={13} /> },
   { key: 'preview', label: 'Preview', icon: <PlayIcon size={13} /> },
 ];
+
+/** Layout in CSS so first paint matches SSR at every width (DESIGN.md § 9). */
+const WIZARD_CSS = `
+  .ah-wz-body { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+  .ah-wz-nav { width: 100%; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .ah-wz-step { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 40px; padding: 9px 13px; border-radius: ${radius.pill}px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; font-family: ${font.body}; cursor: pointer; background: transparent; border: 1px solid ${alpha(TEXT, 0.12)}; color: ${alpha(TEXT, 0.75)}; }
+  .ah-wz-step[data-active='true'] { background: ${alpha(p.protest, 0.16)}; border-color: ${alpha(p.protest, 0.5)}; color: ${TEXT}; }
+  .ah-wz-step[data-locked='true'] { color: ${alpha(TEXT, 0.4)}; opacity: 0.6; cursor: default; }
+  .ah-wz-step-idx { font-family: ${font.mono}; font-size: 10px; color: ${token.muted}; }
+  .ah-wz-step[data-active='true'] .ah-wz-step-idx { color: ${TEXT}; }
+  .ah-wz-step-mark { display: inline-flex; align-items: center; }
+  .ah-wz-step-icon { display: none; align-items: center; justify-content: center; }
+  .ah-wz-title { font-size: 24px; }
+  @media (min-width: 768px) {
+    .ah-wz-body { flex-direction: row; gap: 40px; }
+    .ah-wz-nav { position: sticky; top: 76px; flex-shrink: 0; width: 240px; flex-direction: column; gap: 2px; overflow: visible; padding-bottom: 0; }
+    .ah-wz-step { display: flex; gap: 10px; padding: 10px 14px; border-radius: ${radius.md}px; white-space: normal; border-color: transparent; color: ${alpha(TEXT, 0.62)}; opacity: 1; }
+    .ah-wz-step[data-done='true'] { color: ${alpha(TEXT, 0.85)}; }
+    .ah-wz-step[data-active='true'] { background: ${alpha(p.protest, 0.16)}; color: ${TEXT}; }
+    .ah-wz-step[data-locked='true'] { color: ${alpha(TEXT, 0.4)}; opacity: 1; }
+    .ah-wz-step-idx { width: 18px; }
+    .ah-wz-step-mark, .ah-wz-step-icon { width: 14px; align-items: center; justify-content: center; }
+    .ah-wz-step-icon { display: inline-flex; }
+    .ah-wz-title { font-size: 28px; }
+  }
+`;
 
 const STEP_BLURB: Record<Step, string> = {
   source: 'Add the film file. It uploads and processes while you fill in the rest.',
@@ -71,7 +96,6 @@ const secondaryBtn: React.CSSProperties = {
 // · Media · Cast & Crew · Distribution · Preview.
 export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode: WizardMode; filmId?: number; onPublished?: (filmId: number, title: string) => void; onExit?: () => void }) {
   const w = useFilmDraft(mode, filmId);
-  const { isMobile } = useBreakpoint();
   const isEdit = w.isEdit;
   const [step, setStep] = useState<Step>('source');
   const [publishMsg, setPublishMsg] = useState('');
@@ -185,6 +209,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
 
   return (
     <div style={{ width: '100%', maxWidth: WIZARD_MAX, margin: '0 auto' }}>
+      <style>{WIZARD_CSS}</style>
       {showProgress && step !== 'source' && (
         <ProgressStrip
           title={w.details.title.trim() || w.videoFile?.name || `Film ${w.filmId ?? ''}`}
@@ -222,71 +247,37 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
           ) : null}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 40, alignItems: 'flex-start' }}>
-          {isMobile ? (
-            <nav aria-label="Upload steps" style={{ width: '100%', display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
-              {STEPS.map((s, i) => {
-                const active = s.key === step;
-                const previewLocked = s.key === 'preview' && !w.videoReady && !isEdit;
-                const isLocked = (locked && s.key !== 'source') || previewLocked;
-                const done = readinessFor(s.key);
-                return (
-                  <button
-                    key={s.key}
-                    onClick={() => !isLocked && setStep(s.key)}
-                    disabled={isLocked}
-                    aria-current={active ? 'step' : undefined}
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, minHeight: 40,
-                      padding: '9px 13px', borderRadius: radius.pill, fontSize: 11, fontWeight: 600,
-                      letterSpacing: '0.06em', textTransform: 'uppercase', whiteSpace: 'nowrap',
-                      fontFamily: font.body, cursor: isLocked ? 'default' : 'pointer',
-                      background: active ? alpha(p.protest, 0.16) : 'transparent',
-                      border: `1px solid ${active ? alpha(p.protest, 0.5) : alpha(token.text, 0.12)}`,
-                      color: isLocked ? alpha(TEXT, 0.4) : active ? TEXT : alpha(TEXT, 0.75),
-                      opacity: isLocked ? 0.6 : 1,
-                    }}
-                  >
-                    <span aria-hidden="true" style={{ fontFamily: font.mono, fontSize: 10, color: active ? TEXT : token.muted }}>{String(i + 1).padStart(2, '0')}</span>
-                    {isLocked ? <Lock size={11} /> : done ? <Check size={12} color={p.protest} /> : null}
-                    {s.label}
-                  </button>
-                );
-              })}
-            </nav>
-          ) : (
-            <nav aria-label="Upload steps" style={{ position: 'sticky', top: 76, flexShrink: 0, width: 240, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {STEPS.map((s, i) => {
-                const active = s.key === step;
-                const previewLocked = s.key === 'preview' && !w.videoReady && !isEdit;
-                const isLocked = (locked && s.key !== 'source') || previewLocked;
-                const done = readinessFor(s.key);
-                return (
-                  <button
-                    key={s.key}
-                    onClick={() => !isLocked && setStep(s.key)}
-                    disabled={isLocked}
-                    aria-current={active ? 'step' : undefined}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, padding: '10px 14px',
-                      textAlign: 'left', borderRadius: radius.md,
-                      fontSize: 11, letterSpacing: '0.05em', textTransform: 'uppercase', fontWeight: 600,
-                      fontFamily: font.body, cursor: isLocked ? 'default' : 'pointer',
-                      background: active ? alpha(p.protest, 0.16) : 'transparent',
-                      border: 'none',
-                      color: isLocked ? alpha(TEXT, 0.4) : active ? TEXT : done ? alpha(TEXT, 0.85) : alpha(TEXT, 0.62),
-                    }}
-                  >
-                    <span aria-hidden="true" style={{ width: 18, fontFamily: font.mono, fontSize: 10, color: active ? TEXT : token.muted }}>{String(i + 1).padStart(2, '0')}</span>
-                    <span style={{ width: 14, display: 'inline-flex', justifyContent: 'center' }}>
-                      {isLocked ? <Lock size={12} /> : done ? <Check size={13} color={p.protest} /> : s.icon}
-                    </span>
-                    {s.label}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
+        <div className="ah-wz-body">
+          <nav aria-label="Upload steps" className="ah-wz-nav">
+            {STEPS.map((s, i) => {
+              const active = s.key === step;
+              const previewLocked = s.key === 'preview' && !w.videoReady && !isEdit;
+              const isLocked = (locked && s.key !== 'source') || previewLocked;
+              const done = readinessFor(s.key);
+              return (
+                <button
+                  key={s.key}
+                  onClick={() => !isLocked && setStep(s.key)}
+                  disabled={isLocked}
+                  aria-current={active ? 'step' : undefined}
+                  className="ah-wz-step"
+                  data-active={active ? 'true' : 'false'}
+                  data-locked={isLocked ? 'true' : 'false'}
+                  data-done={done ? 'true' : 'false'}
+                >
+                  <span aria-hidden="true" className="ah-wz-step-idx">{String(i + 1).padStart(2, '0')}</span>
+                  {isLocked ? (
+                    <span className="ah-wz-step-mark"><Lock size={12} /></span>
+                  ) : done ? (
+                    <span className="ah-wz-step-mark"><Check size={13} color={p.protest} /></span>
+                  ) : (
+                    <span className="ah-wz-step-icon">{s.icon}</span>
+                  )}
+                  {s.label}
+                </button>
+              );
+            })}
+          </nav>
 
           <div style={{ flex: 1, minWidth: 0, width: '100%' }}>
             <header style={{ marginBottom: 20 }}>
@@ -299,7 +290,7 @@ export default function FilmWizard({ mode, filmId, onPublished, onExit }: { mode
                   Step {curIdx + 1} of {STEPS.length}
                 </span>
               </div>
-              <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 24 : 28, margin: '0 0 6px', lineHeight: 1.15 }}>
+              <h2 className="ah-wz-title" style={{ fontFamily: font.display, fontWeight: 800, margin: '0 0 6px', lineHeight: 1.15 }}>
                 {STEPS[curIdx].label}
               </h2>
               <p style={{ fontSize: 13, lineHeight: 1.5, color: alpha(TEXT, 0.62), margin: 0 }}>

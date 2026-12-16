@@ -5,7 +5,7 @@ import { ArrowUpRight, Check, ChevronDown, ChevronUp, Play, Plus, Save, Trash2, 
 import { Checkbox } from '@/components/ui/Selection';
 import { clearCache } from '@/lib/films';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
-import { useIsMobile, FilmSearchInput, type FilmLite } from './adminEditors';
+import { FilmSearchInput, type FilmLite } from './adminEditors';
 
 interface HeroSlide {
   id?: number;
@@ -38,7 +38,6 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [previewIdx, setPreviewIdx] = useState(0);
-  const isMobile = useIsMobile();
   const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
   useEffect(() => {
@@ -156,7 +155,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
           </label>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div className="ah-hero-pair">
           <div>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Label</label>
             <input value={slide.label} onChange={e => updateSlide(idx, { label: e.target.value })} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 13, fontFamily: font.body, borderRadius: radius.md }} />
@@ -204,7 +203,7 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
               </label>
               <textarea rows={3} value={slide.curator_note || ''} onChange={e => updateSlide(idx, { curator_note: e.target.value })} placeholder={slide.note_mode === 'essay' ? 'Paste the essay excerpt here…' : "Write a curator note for this week's selection…"} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md, resize: 'vertical' }} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
+            <div className="ah-hero-pair">
               <div>
                 <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Byline</label>
                 <input value={slide.note_author || ''} onChange={e => updateSlide(idx, { note_author: e.target.value })} placeholder="Arthouse Editorial" style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }} />
@@ -318,6 +317,21 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
 
   return (
     <div>
+      <style>{`
+        .ah-hero-pair { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+        .ah-hero-edit-grid { display: flex; flex-direction: column; gap: 20px; }
+        .ah-hero-preview { order: -1; }
+        @media (min-width: 768px) {
+          .ah-hero-pair { grid-template-columns: 1fr 1fr; }
+          .ah-hero-edit-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            gap: 24px;
+            align-items: start;
+          }
+          .ah-hero-preview { order: 0; position: sticky; top: 32px; align-self: start; }
+        }
+      `}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>Home hero</h2>
@@ -355,17 +369,10 @@ export default function HeroSlidesEditor({ films }: { films: FilmLite[] }) {
         </button>
       </div>
 
-      {isMobile ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {previewPanel}
-          {slides[previewIdx] ? renderSlideEditor(slides[previewIdx], previewIdx) : null}
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)', gap: 24, alignItems: 'start' }}>
-          <div>{slides[previewIdx] ? renderSlideEditor(slides[previewIdx], previewIdx) : null}</div>
-          <div style={{ position: 'sticky', top: 32, alignSelf: 'start' }}>{previewPanel}</div>
-        </div>
-      )}
+      <div className="ah-hero-edit-grid">
+        <div>{slides[previewIdx] ? renderSlideEditor(slides[previewIdx], previewIdx) : null}</div>
+        <div className="ah-hero-preview">{previewPanel}</div>
+      </div>
     </div>
   );
 }

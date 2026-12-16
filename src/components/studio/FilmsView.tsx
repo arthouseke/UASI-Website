@@ -11,9 +11,63 @@ import { StatusPill } from '@/components/ui/StatusPill';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { deleteFilm } from '@/lib/deleteFilm';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
-import { useBreakpoint } from '@/lib/data';
 
 const PAGE_SIZE = 15;
+
+/**
+ * Row layout lives in CSS so the first paint matches the server at every width
+ * (DESIGN.md § 9). One markup, two arrangements: a stacked card on a phone and
+ * a six-column table row from 768px up.
+ */
+const FILMS_CSS = `
+  .ah-fv-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "id id id" "st st st" "views comp month" "acts acts acts";
+    align-items: start;
+    padding: 14px;
+    background: ${token.surface};
+    border: 1px solid ${token.hairline};
+    border-top: 0;
+  }
+  .ah-fv-row-first { border-top: 1px solid ${token.hairline}; border-radius: ${radius.md}px ${radius.md}px 0 0; }
+  .ah-fv-id { grid-area: id; display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .ah-fv-poster { width: 56px; height: 78px; }
+  .ah-fv-text { flex: 1; min-width: 0; }
+  .ah-fv-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ah-fv-title {
+    background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+    font-family: ${font.body}; font-size: 14px; font-weight: 600; color: ${token.text};
+    min-height: 24px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ah-fv-date { font-family: ${font.mono}; font-size: 9px; color: ${token.muted}; margin-top: 7px; }
+  .ah-fv-note { font-size: 11px; color: ${token.muted}; line-height: 1.5; margin-top: 12px; }
+  .ah-fv-status { grid-area: st; margin-top: 5px; }
+  .ah-fv-stat { margin-top: 14px; padding: 12px 10px 0 0; border-top: 1px solid ${token.hairline}; }
+  .ah-fv-views { grid-area: views; }
+  .ah-fv-completion { grid-area: comp; }
+  .ah-fv-month { grid-area: month; padding-right: 0; }
+  .ah-fv-acts { grid-area: acts; display: flex; margin-top: 12px; }
+  .ah-fv-skel {
+    height: 190px; border: 1px solid ${token.hairline};
+    border-radius: ${radius.md}px; background: ${alpha(token.text, 0.04)};
+  }
+  @media (min-width: 768px) {
+    .ah-fv-row {
+      grid-template-columns: minmax(0, 1.6fr) 130px 80px 96px 104px 168px;
+      grid-template-areas: "id st views comp month acts";
+      align-items: center; column-gap: 14px; padding: 10px 16px; min-height: 64px;
+    }
+    .ah-fv-id { align-items: center; gap: 10px; }
+    .ah-fv-poster { width: 40px; height: 54px; }
+    .ah-fv-date { margin-top: 3px; }
+    .ah-fv-note { margin-top: 4px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ah-fv-status { margin-top: 0; }
+    .ah-fv-stat { margin-top: 0; padding: 0; border-top: 0; }
+    .ah-fv-acts { margin-top: 0; justify-content: flex-end; }
+    .ah-fv-skel { height: 64px; }
+  }
+`;
 
 type StatusFilter = 'all' | 'draft' | 'submitted' | 'approved' | 'published' | 'rejected';
 type SortKey = 'recent' | 'updated' | 'title-az' | 'title-za' | 'year-new' | 'year-old' | 'status';
@@ -107,9 +161,9 @@ function RowActions({ film, onOpen, onDelete }: { film: StudioFilm; onOpen: (id:
   );
 }
 
-function Poster({ film, width, height }: { film: StudioFilm; width: number; height: number }) {
+function Poster({ film }: { film: StudioFilm }) {
   return (
-    <div style={{ width, height, background: token.bg, border: `1px solid ${token.hairline}`, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderRadius: radius.md }}>
+    <div className="ah-fv-poster" style={{ background: token.bg, border: `1px solid ${token.hairline}`, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderRadius: radius.md }}>
       {film.poster_url
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={film.poster_url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -118,112 +172,49 @@ function Poster({ film, width, height }: { film: StudioFilm; width: number; heig
   );
 }
 
-function FilmRow({ film, onOpen, onDelete, mobile, first }: { film: StudioFilm; onOpen: (id: number) => void; onDelete: (film: StudioFilm) => void; mobile?: boolean; first?: boolean }) {
+function FilmRow({ film, onOpen, onDelete, first }: { film: StudioFilm; onOpen: (id: number) => void; onDelete: (film: StudioFilm) => void; first?: boolean }) {
   const hidden = film.phase === 'needs_attention' || film.phase === 'processing' || film.status === 'draft';
-
-  if (mobile) {
-    return (
-      <div style={{
-        background: token.surface, border: `1px solid ${token.hairline}`,
-        borderTop: first ? undefined : 'none',
-        padding: 14, borderRadius: first ? `${radius.md}px ${radius.md}px 0 0` : undefined,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <Poster film={film} width={56} height={78} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-              <button
-                type="button"
-                onClick={() => onOpen(film.id)}
-                style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: font.body, fontSize: 14, fontWeight: 600, color: token.text, minHeight: 24, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-              >
-                {film.title}
-              </button>
-              {film.standard_met && <Seal />}
-            </div>
-            <div style={{ marginTop: 5 }}><StatusPill phase={film.phase} /></div>
-            <div style={{ fontFamily: font.mono, fontSize: 9, color: token.muted, marginTop: 7 }}>
-              {[film.year, shortDate(film.upload_date)].filter(Boolean).join(' · ')}
-            </div>
-          </div>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${token.hairline}` }}>
-          <div>
-            <CellLabel>Views</CellLabel>
-            <div style={{ fontFamily: font.mono, fontSize: 12, color: hidden ? token.muted : token.text }}>{hidden ? '—' : film.qualifying_views}</div>
-          </div>
-          <div>
-            <CellLabel>Completion</CellLabel>
-            <div style={{ fontFamily: font.mono, fontSize: 12, color: hidden ? token.muted : token.text }}>{hidden ? '—' : fmtPct(film.avg_completion_pct)}</div>
-          </div>
-          <div>
-            <CellLabel>This month</CellLabel>
-            <div style={{ fontFamily: font.mono, fontSize: 12, color: hidden ? token.muted : token.text }}>{hidden ? '—' : `KSh ${fmtKsh(film.earned_this_month)}`}</div>
-          </div>
-        </div>
-        <div style={{ fontSize: 11, color: token.muted, lineHeight: 1.5, marginTop: 12 }}>{rowNote(film)}</div>
-        <div style={{ marginTop: 12 }}>
-          <RowActions film={film} onOpen={onOpen} onDelete={onDelete} />
-        </div>
-      </div>
-    );
-  }
+  const stat = (hiddenValue: boolean) => ({
+    fontFamily: font.mono, fontSize: 12, color: hiddenValue ? token.muted : token.text,
+    fontVariantNumeric: 'tabular-nums' as const,
+  });
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'minmax(0,1.6fr) 130px 80px 96px 104px 168px',
-      gap: 14, alignItems: 'center',
-      padding: '10px 16px', minHeight: 64, border: `1px solid ${token.hairline}`,
-      borderTop: first ? undefined : 'none', background: token.surface,
-      borderRadius: first ? `${radius.md}px ${radius.md}px 0 0` : undefined,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-        <Poster film={film} width={40} height={54} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <button
-              type="button"
-              onClick={() => onOpen(film.id)}
-              style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', fontFamily: font.body, fontSize: 14, fontWeight: 600, color: token.text, minHeight: 24, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-            >
+    <div className={first ? 'ah-fv-row ah-fv-row-first' : 'ah-fv-row'}>
+      <div className="ah-fv-id">
+        <Poster film={film} />
+        <div className="ah-fv-text">
+          <div className="ah-fv-name">
+            <button type="button" onClick={() => onOpen(film.id)} className="ah-fv-title">
               {film.title}
             </button>
             {film.standard_met && <Seal />}
           </div>
-          <div style={{ fontFamily: font.mono, fontSize: 9, color: token.muted, marginTop: 3 }}>
+          <div className="ah-fv-date">
             {[film.year, shortDate(film.upload_date)].filter(Boolean).join(' · ')}
           </div>
-          <div style={{ fontSize: 11, color: token.muted, marginTop: 4, lineHeight: 1.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {rowNote(film)}
-          </div>
+          <div className="ah-fv-note">{rowNote(film)}</div>
         </div>
       </div>
 
-      <div><StatusPill phase={film.phase} /></div>
+      <div className="ah-fv-status"><StatusPill phase={film.phase} /></div>
 
-      <div>
+      <div className="ah-fv-stat ah-fv-views">
         <CellLabel>Views</CellLabel>
-        <div style={{ fontFamily: font.mono, fontSize: 12, color: hidden ? token.muted : token.text, fontVariantNumeric: 'tabular-nums' }}>
-          {hidden ? '—' : film.qualifying_views}
-        </div>
+        <div style={stat(hidden)}>{hidden ? '—' : film.qualifying_views}</div>
       </div>
 
-      <div>
+      <div className="ah-fv-stat ah-fv-completion">
         <CellLabel>Completion</CellLabel>
-        <div style={{ fontFamily: font.mono, fontSize: 12, color: hidden ? token.muted : token.text, fontVariantNumeric: 'tabular-nums' }}>
-          {hidden ? '—' : fmtPct(film.avg_completion_pct)}
-        </div>
+        <div style={stat(hidden)}>{hidden ? '—' : fmtPct(film.avg_completion_pct)}</div>
       </div>
 
-      <div>
+      <div className="ah-fv-stat ah-fv-month">
         <CellLabel>This month</CellLabel>
-        <div style={{ fontFamily: font.mono, fontSize: 12, color: hidden ? token.muted : token.text, fontVariantNumeric: 'tabular-nums' }}>
-          {hidden ? '—' : `KSh ${fmtKsh(film.earned_this_month)}`}
-        </div>
+        <div style={stat(hidden)}>{hidden ? '—' : `KSh ${fmtKsh(film.earned_this_month)}`}</div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div className="ah-fv-acts">
         <RowActions film={film} onOpen={onOpen} onDelete={onDelete} />
       </div>
     </div>
@@ -235,7 +226,6 @@ function FilmRow({ film, onOpen, onDelete, mobile, first }: { film: StudioFilm; 
 // Everything here is scoped to `creator_id = caller` by the API, so an admin
 // looking at Studio sees only their own films.
 export default function FilmsView({ onUpload, onOpen }: { onUpload: () => void; onOpen: (id: number) => void }) {
-  const { isMobile } = useBreakpoint();
   const [films, setFilms] = useState<StudioFilm[]>([]);
   const [q, setQ] = useState('');
   const deferredQ = useDeferredValue(q);
@@ -339,6 +329,7 @@ export default function FilmsView({ onUpload, onOpen }: { onUpload: () => void; 
 
   return (
     <div style={{ maxWidth: 1280 }}>
+      <style>{FILMS_CSS}</style>
       <PageHeader
         eyebrow="Studio"
         title="Films"
@@ -435,7 +426,7 @@ export default function FilmsView({ onUpload, onOpen }: { onUpload: () => void; 
       {loading && !error && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {[0, 1, 2].map((i) => (
-            <div key={i} style={{ height: isMobile ? 190 : 64, border: `1px solid ${token.hairline}`, borderRadius: radius.md, background: alpha(token.text, 0.04) }} />
+            <div key={i} className="ah-fv-skel" />
           ))}
         </div>
       )}
@@ -450,7 +441,7 @@ export default function FilmsView({ onUpload, onOpen }: { onUpload: () => void; 
       {!loading && !error && films.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {visible.map((f, index) => (
-            <FilmRow key={f.id} film={f} onOpen={onOpen} onDelete={setPendingDelete} mobile={isMobile} first={index === 0} />
+            <FilmRow key={f.id} film={f} onOpen={onOpen} onDelete={setPendingDelete} first={index === 0} />
           ))}
           {filtered.length === 0 && (
             <div style={{ fontSize: 13, color: token.muted, textAlign: 'center', padding: 48, border: `1px dashed ${control.fieldBorder}`, borderRadius: radius.md }}>

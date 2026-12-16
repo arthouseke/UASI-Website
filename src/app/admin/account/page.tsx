@@ -10,7 +10,6 @@ import PasscodeInput from '@/components/ui/PasscodeInput';
 import { Modal, ConfirmModal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
-import { useBreakpoint } from '@/lib/data';
 import { PERMISSION_LABELS } from '@/lib/adminPermissions';
 import { token as t, font as f, palette as p, alpha as a, control, radius } from '@/lib/tokens';
 
@@ -82,7 +81,6 @@ function dateTimeLabel(value: string | null): string {
 
 export default function AdminAccountPage() {
   const router = useRouter();
-  const { isMobile } = useBreakpoint();
   const [data, setData] = useState<AccountData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -347,6 +345,14 @@ export default function AdminAccountPage() {
 
   return (
     <div style={{ maxWidth: 1180 }}>
+      <style>{`
+        .ah-acct-cols { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+        .ah-acct-pin-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media (min-width: 768px) {
+          .ah-acct-cols { grid-template-columns: minmax(0, 1fr) 330px; }
+          .ah-acct-pin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+      `}</style>
       <div style={{ marginBottom: 22 }}>
         <div style={{ ...eyebrow, color: t.accent }}>Account &amp; security</div>
         <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: 26, margin: '6px 0 0' }}>Your admin identity</h2>
@@ -369,7 +375,7 @@ export default function AdminAccountPage() {
       {loading && !data && <div style={{ ...hint, padding: '24px 0' }}>Loading your account…</div>}
 
       {data && (
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) 330px', gap: 16, alignItems: 'start' }}>
+        <div className="ah-acct-cols">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
               <div style={{ padding: '22px 22px 18px', display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -490,7 +496,7 @@ export default function AdminAccountPage() {
                   ? 'Used for the admin confirm-it’s-you screen. Your current PIN is required to rotate it.'
                   : 'No personal PIN yet. Set one now. Until then the shared development code is accepted.'}
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+              <div className="ah-acct-pin-grid">
                 <TextField label="Current PIN" type="password" value={curPin} onChange={setCurPin} autoComplete="one-time-code" />
                 <TextField label="New PIN" type="password" value={newPin} onChange={setNewPin} />
                 <TextField label="Confirm new PIN" type="password" value={pinConfirm} onChange={setPinConfirm} />

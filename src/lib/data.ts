@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ALL_FILMS } from './allFilms';
-import { classifyBp, type Breakpoint } from './tokens';
+import { classifyBp } from './tokens';
 
 export const ICON_URL = '/assets/icons/WORDMARK.png';
 
@@ -56,7 +56,12 @@ export function useWindowWidth() {
 /**
  * Reactive breakpoint classification.
  * Returns `{ isMobile, isTablet, isDesktop, bp }` updated on every resize.
- * Use instead of raw `w < 768` magic numbers.
+ *
+ * Layout does not use this. Chrome and page structure are CSS-driven (DESIGN.md
+ * § 9): both variants live in the markup and a media query picks one, so the
+ * first paint matches the server at every width. A post-mount read is only for
+ * a decision that genuinely changes behaviour, which today means how many items
+ * a rail mounts and whether the player draws the compact transport.
  */
 export function useBreakpoint() {
   const w = useWindowWidth();

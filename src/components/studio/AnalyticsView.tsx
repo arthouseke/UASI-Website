@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { studioFetch, AnalyticsData, fmtPct } from './studio';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { useBreakpoint } from '@/lib/data';
 import type { AnalyticsRange } from '@/lib/analytics';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
 import {
@@ -25,7 +24,6 @@ function PerFilmRow({ title, plays, qv, full, avg }: { title: string; plays: num
 }
 
 export default function AnalyticsView() {
-  const { isMobile } = useBreakpoint();
   const [range, setRange] = useState<AnalyticsRange>('month');
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,6 +46,10 @@ export default function AnalyticsView() {
 
   return (
     <div style={{ maxWidth: 1140 }}>
+      <style>{`
+        .ah-funnel { max-width: none; }
+        @media (min-width: 768px) { .ah-funnel { max-width: 760px; } }
+      `}</style>
       <PageHeader
         eyebrow="Studio"
         title="Analytics"
@@ -80,7 +82,7 @@ export default function AnalyticsView() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
           <Card>
             <CardHeading>Completion funnel</CardHeading>
-            <FunnelChart funnel={data.funnel} maxWidth={isMobile ? undefined : 760} />
+            <div className="ah-funnel"><FunnelChart funnel={data.funnel} /></div>
           </Card>
 
           {data.insight && <InsightCard>{data.insight}</InsightCard>}

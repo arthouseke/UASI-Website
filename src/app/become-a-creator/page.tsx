@@ -4,12 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Check, ChevronRight, Upload, Film, User, FileText } from 'lucide-react';
-import { useWindowWidth } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { Checkbox } from '@/components/ui/Selection';
-import { palette as p, control, alpha, token, font } from '@/lib/tokens';
-
-const dangerColor = control.danger;
+import { palette as p, alpha, token, font } from '@/lib/tokens';
 
 const STEPS = [
   { label: 'About You', icon: <User size={16} /> },
@@ -20,8 +17,6 @@ const STEPS = [
 
 export default function BecomeACreatorPage() {
   const router = useRouter();
-  const w = useWindowWidth();
-  const isMobile = w < 768;
   const [step, setStep] = useState(0);
   const [applied, setApplied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -56,16 +51,34 @@ export default function BecomeACreatorPage() {
   }
 
   return (
-    <div className="page-fade" style={{ minHeight: '100vh', display: 'flex', background: p.void, color: p.newsprint, fontFamily: font.body }}>
+    <>
+      <style>{`
+        .ah-bac-shell { display: flex; flex-direction: column; }
+        .ah-bac-left { width: 100%; display: flex; flex-direction: column; padding: 24px; border-right: none; }
+        .ah-bac-title { font-size: 28px; }
+        .ah-bac-right { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px; max-width: 560px; }
+        @media (min-width: 768px) {
+          .ah-bac-shell { flex-direction: row; }
+          .ah-bac-left {
+            width: 400px;
+            flex-shrink: 0;
+            padding: 48px;
+            border-right: 1px solid ${alpha(p.smoke, 0.15)};
+          }
+          .ah-bac-title { font-size: 36px; }
+          .ah-bac-right { padding: 48px 64px; }
+        }
+      `}</style>
+      <div className="page-fade ah-bac-shell" style={{ minHeight: '100vh', background: p.void, color: p.newsprint, fontFamily: font.body }}>
       {/* Left Panel */}
-      <div style={{ width: isMobile ? '100%' : 400, display: 'flex', flexDirection: 'column', padding: isMobile ? '24px' : '48px', borderRight: isMobile ? 'none' : `1px solid ${alpha(p.smoke,0.15)}` }}>
+      <div className="ah-bac-left">
         <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: alpha(p.newsprint, 0.4), textDecoration: 'none', marginBottom: 40 }}>
           <ArrowLeft size={14} /> Back
         </Link>
 
         <div style={{ marginBottom: 32 }}>
           <div style={{ fontSize: 9, letterSpacing: '0.22em', color: p.riso, textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>Become a Creator</div>
-          <h1 style={{ fontFamily: font.display, fontWeight: 800, fontSize: isMobile ? 28 : 36, lineHeight: 0.95, letterSpacing: '-0.03em', margin: '0 0 12px', color: p.newsprint }}>Join Arthouse Studio</h1>
+          <h1 className="ah-bac-title" style={{ fontFamily: font.display, fontWeight: 800, lineHeight: 0.95, letterSpacing: '-0.03em', margin: '0 0 12px', color: p.newsprint }}>Join Arthouse Studio</h1>
           <p style={{ fontSize: 13, color: alpha(p.newsprint, 0.45), lineHeight: 1.7, maxWidth: 340 }}>
             Share your films with an audience that came for independent cinema. You are paid for qualifying views, from the first one.
           </p>
@@ -91,7 +104,7 @@ export default function BecomeACreatorPage() {
       </div>
 
       {/* Right Panel — Form */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: isMobile ? '24px' : '48px 64px', maxWidth: 560 }}>
+      <div className="ah-bac-right">
         {step === 0 && (
           <div>
             <h2 style={{ fontFamily: font.display, fontWeight: 700, fontSize: 22, color: p.newsprint, marginBottom: 24 }}>About You</h2>
@@ -202,6 +215,7 @@ export default function BecomeACreatorPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

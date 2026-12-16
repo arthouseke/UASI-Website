@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/Button';
 import { TextField, Textarea } from '@/components/ui/Field';
 import { Radio, Switch } from '@/components/ui/Selection';
 import { createClient } from '@/lib/supabase/client';
-import { useBreakpoint } from '@/lib/data';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
 
 // Studio account centre (studioNav.ts → Account) — the Creator counterpart of
@@ -75,7 +74,6 @@ interface FormState {
 }
 
 export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
-  const { isDesktop } = useBreakpoint();
   const router = useRouter();
   const uid = useId();
   const [data, setData] = useState<SettingsData | null>(null);
@@ -220,13 +218,18 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
     router.push('/login');
   };
 
-  const wide = isDesktop;
-  const columns: React.CSSProperties = wide
-    ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(300px, 0.9fr)', gap: 20, alignItems: 'start' }
-    : { display: 'flex', flexDirection: 'column', gap: 20 };
-
   return (
     <div>
+      <style>{`
+        .ah-settings-columns { display: flex; flex-direction: column; gap: 20px; }
+        @media (min-width: 1024px) {
+          .ah-settings-columns {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+            align-items: start;
+          }
+        }
+      `}</style>
       <PageHeader
         eyebrow="Studio"
         title="Settings"
@@ -250,7 +253,7 @@ export default function SettingsView({ onSaved }: { onSaved?: () => void }) {
       )}
 
       {data && (
-        <div style={columns}>
+        <div className="ah-settings-columns">
           <form onSubmit={(e) => { e.preventDefault(); save(); }} style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
             <Card>
               <H>Identity</H>

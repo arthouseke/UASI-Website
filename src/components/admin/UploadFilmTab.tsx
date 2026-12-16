@@ -2,21 +2,26 @@
 
 import { useState } from 'react';
 import FilmWizard from '@/components/wizard/FilmWizard';
-import { token, font, alpha, radius } from '@/lib/tokens';
-import { useIsMobile, type FilmLite } from './adminEditors';
+import { token, alpha, radius } from '@/lib/tokens';
+import type { FilmLite } from './adminEditors';
 
 export default function UploadFilmTab({ films }: { films: FilmLite[] }) {
   const [resetKey, setResetKey] = useState(0);
-  const isMobile = useIsMobile();
   const originals = films.filter(f => f.arthouse);
 
   return (
     <div>
+      <style>{`
+        .ah-upload-prev { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 768px) {
+          .ah-upload-prev { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+        }
+      `}</style>
       <FilmWizard key={resetKey} mode="admin" onPublished={() => setTimeout(() => setResetKey(k => k + 1), 500)} />
       {originals.length > 0 && (
         <div style={{ marginTop: 40 }}>
           <div style={{ fontSize: 11, letterSpacing: '0.14em', color: token.muted, textTransform: 'uppercase', fontWeight: 600, marginBottom: 12 }}>Previously published</div>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+          <div className="ah-upload-prev">
             {originals.map(film => (
               <div key={film.id} style={{ background: token.surface, border: `1px solid ${alpha(token.text, 0.06)}`, borderRadius: radius.md, padding: '16px' }}>
                 <div style={{ display: 'flex', gap: 12 }}>

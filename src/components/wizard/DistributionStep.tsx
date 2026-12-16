@@ -8,7 +8,6 @@ import { card, cardTitle, cardHint, grid, lbl, ACCENT, TEXT, MUTED } from './wiz
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { CountryPicker } from '@/components/ui/CountryPicker';
 import { palette as p, alpha, font, token, radius } from '@/lib/tokens';
-import { useBreakpoint } from '@/lib/data';
 
 const MODELS: { key: DistributionState['model']; title: string; desc: string; availability: string }[] = [
   { key: 'free', title: 'Free', desc: 'Available to every member of Arthouse, immediately.', availability: 'free' },
@@ -65,16 +64,20 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
   // a country lands in the list.
   const [emptyIntent, setEmptyIntent] = useState<Territory>('worldwide');
   const goLive = goLiveSummary(w);
-  const { isMobile } = useBreakpoint();
 
   // Worldwide needs no list, so the country field only exists for the two
   // bounded intentions.
   const worldwide = dist.countries.length === 0 && emptyIntent === 'worldwide';
   const excluding = dist.countriesMode === 'exclude';
-  const pair = { display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14 } as const;
 
   return (
     <div style={card}>
+      <style>{`
+        .ah-dist-pair { display: grid; grid-template-columns: 1fr; gap: 14px; }
+        @media (min-width: 768px) {
+          .ah-dist-pair { grid-template-columns: 1fr 1fr; }
+        }
+      `}</style>
       <div style={cardTitle}>Distribution</div>
       <div style={cardHint}>How people watch the film once it is live, and where it is available.</div>
 
@@ -97,7 +100,7 @@ export default function DistributionStep({ w }: { w: FilmDraftApi }) {
       </div>
 
       {dist.model === 'premiere' && (
-        <div style={{ ...pair, marginTop: 16, padding: '16px', background: alpha(MUTED, 0.08), border: `1px solid ${ACCENT}`, borderRadius: 8 }}>
+        <div className="ah-dist-pair" style={{ marginTop: 16, padding: '16px', background: alpha(MUTED, 0.08), border: `1px solid ${ACCENT}`, borderRadius: 8 }}>
           <DateTimeField
             label="Premiere window (rental) starts"
             value={dist.premiereDate}

@@ -19,7 +19,7 @@ import { alpha, font, radius, token } from '@/lib/tokens';
  * `index` starts at 0 on both server and client so hydration matches; the only
  * randomness happens inside the click handler.
  */
-export default function OneFilm({ pool, isMobile }: { pool: Film[]; isMobile: boolean }) {
+export default function OneFilm({ pool }: { pool: Film[] }) {
   const [index, setIndex] = useState(0);
 
   if (pool.length === 0) return null;
@@ -36,19 +36,27 @@ export default function OneFilm({ pool, isMobile }: { pool: Film[]; isMobile: bo
   const meta = [film.year, runtime, film.genres.slice(0, 2).join(' · ')].filter(Boolean).join(' · ');
 
   return (
+    <div>
+      <style>{`
+        .ah-onefilm { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+        .ah-onefilm-poster { display: block; width: 100%; max-width: 160px; text-decoration: none; }
+        .ah-onefilm-title { font-size: 26px; }
+        @media (min-width: 768px) {
+          .ah-onefilm { grid-template-columns: 220px 1fr; gap: 32px; }
+          .ah-onefilm-poster { max-width: 220px; }
+          .ah-onefilm-title { font-size: 34px; }
+        }
+      `}</style>
     <div
+      className="ah-onefilm"
       style={{
-        display: 'grid',
-        gridTemplateColumns: isMobile ? '1fr' : '220px 1fr',
-        gap: isMobile ? 20 : 32,
-        alignItems: 'start',
         borderTop: `1px solid ${token.line}`,
         paddingTop: 28,
       }}
     >
       <Link
         href={`/film/${film.id}`}
-        style={{ display: 'block', width: '100%', maxWidth: isMobile ? 160 : 220, textDecoration: 'none' }}
+        className="ah-onefilm-poster"
       >
         <div
           style={{
@@ -88,10 +96,10 @@ export default function OneFilm({ pool, isMobile }: { pool: Film[]; isMobile: bo
             changes on screen, so a screen reader needs it read out. */}
         <div aria-live="polite" aria-atomic="true">
           <h3
+            className="ah-onefilm-title"
             style={{
               fontFamily: font.display,
               fontWeight: 800,
-              fontSize: isMobile ? 26 : 34,
               lineHeight: 1.02,
               letterSpacing: '-0.02em',
               color: token.text,
@@ -194,6 +202,7 @@ export default function OneFilm({ pool, isMobile }: { pool: Film[]; isMobile: bo
           </button>
         </div>
       </div>
+    </div>
     </div>
   );
 }

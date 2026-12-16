@@ -8,7 +8,7 @@ import { Switch } from '@/components/ui/Selection';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { clearCache } from '@/lib/films';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
-import { useIsMobile, FilmPicker, ThemesEditor, sectionInput, type FilmLite, type SectionDraft } from './adminEditors';
+import { FilmPicker, ThemesEditor, sectionInput, type FilmLite, type SectionDraft } from './adminEditors';
 
 const ROW_COLUMNS = 'id,key,title,eyebrow,source,section_type,meta,film_ids,enabled,sort_order,placement';
 
@@ -21,7 +21,6 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
   const [errorMsg, setErrorMsg] = useState('');
   const [saved, setSaved] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<SectionDraft | null>(null);
-  const isMobile = useIsMobile();
   const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
   const patch = (key: string, upd: (s: SectionDraft) => SectionDraft) =>
@@ -123,6 +122,12 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
 
   return (
     <div>
+      <style>{`
+        .ah-rows-meta { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+        @media (min-width: 768px) {
+          .ah-rows-meta { grid-template-columns: 1fr 1fr; }
+        }
+      `}</style>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: 18, fontFamily: font.display, fontWeight: 800, color: token.text }}>{heading}</div>
@@ -221,7 +226,7 @@ export function RowsEditor({ placement, films, heading, description }: { placeme
                       </Link>.
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                  <div className="ah-rows-meta">
                     <div>
                       <div style={{ fontSize: 11, color: token.muted, fontFamily: font.body, marginBottom: 6 }}>Role(s)</div>
                       <input value={String(s.meta.role || '')} onChange={e => patch(s.key, x => ({ ...x, meta: { ...x.meta, role: e.target.value } }))} style={sectionInput} placeholder="Blank = from person profile" />

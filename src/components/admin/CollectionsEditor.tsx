@@ -7,7 +7,7 @@ import { clearCache } from '@/lib/films';
 import { Checkbox } from '@/components/ui/Selection';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
-import { useIsMobile, FilmSearchInput, CollectionCoverUpload, type FilmLite } from './adminEditors';
+import { FilmSearchInput, CollectionCoverUpload, type FilmLite } from './adminEditors';
 
 interface CollectionItem {
   id: number;
@@ -55,7 +55,6 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
   const [saved, setSaved] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<CollectionItem | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
-  const isMobile = useIsMobile();
   const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
   const load = async () => {
@@ -198,7 +197,7 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
           <CollectionCoverUpload value={editing.cover_url || ''} onChange={url => setEditing({ ...editing, cover_url: url })} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 20 }}>
+        <div className="ah-col-pair">
           <div>
             <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Sort order</label>
             <select value={editing.sort_mode} onChange={e => setEditing({ ...editing, sort_mode: e.target.value as SortMode })} style={{ width: '100%', padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 12, fontFamily: font.body, borderRadius: radius.md }}>
@@ -302,21 +301,29 @@ export default function CollectionsEditor({ films }: { films: FilmLite[] }) {
 
     return (
       <div>
+        <style>{`
+          .ah-col-pair { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px; }
+          .ah-col-edit-grid { display: flex; flex-direction: column; gap: 20px; }
+          .ah-col-preview { order: -1; }
+          @media (min-width: 768px) {
+            .ah-col-pair { grid-template-columns: 1fr 1fr; }
+            .ah-col-edit-grid {
+              display: grid;
+              grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+              gap: 24px;
+              align-items: start;
+            }
+            .ah-col-preview { order: 0; position: sticky; top: 32px; align-self: start; }
+          }
+        `}</style>
         <button onClick={() => setEditing(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, padding: '4px 0', marginBottom: 20, minHeight: 24 }}>
           ← Back to Collections
         </button>
         <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editing.id ? 'Edit collection' : 'New collection'}</h2>
-        {isMobile ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {previewPanel}
-            <div>{editorPanel}</div>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr)', gap: 24, alignItems: 'start' }}>
-            <div>{editorPanel}</div>
-            <div style={{ position: 'sticky', top: 32, alignSelf: 'start' }}>{previewPanel}</div>
-          </div>
-        )}
+        <div className="ah-col-edit-grid">
+          <div>{editorPanel}</div>
+          <div className="ah-col-preview">{previewPanel}</div>
+        </div>
       </div>
     );
   }

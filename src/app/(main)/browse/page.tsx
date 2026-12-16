@@ -64,6 +64,38 @@ interface Lens {
   films: Film[];
 }
 
+/** Layout rules in CSS so first paint matches SSR at every width (DESIGN.md § 9). */
+const BROWSE_CSS = `
+  .ah-browse { --ah-gut: 24px; }
+  .ah-browse-block { padding: 0 var(--ah-gut); margin-top: 44px; }
+  .ah-browse-title { font-size: 26px; }
+  .ah-browse-sub { font-size: 14px; }
+  .ah-browse-feat-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  .ah-browse-feat-poster { display: block; width: 100%; max-width: 180px; text-decoration: none; }
+  .ah-browse-feat-title { font-size: 30px; }
+  .ah-browse-skel-card { width: 140px; }
+  .ah-browse-drill-title { font-size: 32px; }
+  .ah-browse-drill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+  .ah-browse-col-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 768px) {
+    .ah-browse { --ah-gut: 4vw; }
+    .ah-browse-block { margin-top: 56px; }
+    .ah-browse-title { font-size: clamp(26px, 3.4vw, 42px); }
+    .ah-browse-sub { font-size: 15px; }
+    .ah-browse-feat-grid { grid-template-columns: 240px 1fr; gap: 32px; }
+    .ah-browse-feat-poster { max-width: 240px; }
+    .ah-browse-feat-title { font-size: 40px; }
+    .ah-browse-skel-card { width: 160px; }
+    .ah-browse-drill-title { font-size: 42px; }
+    .ah-browse-drill-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+    .ah-browse-col-grid { grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  }
+  @media (min-width: 1024px) {
+    .ah-browse { --ah-gut: 6vw; }
+    .ah-browse-col-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+`;
+
 /** Group films by a string key, biggest group first. */
 function groupBy(list: Film[], keyOf: (f: Film) => string | null | undefined): Lens[] {
   const map = new Map<string, Film[]>();
@@ -178,8 +210,10 @@ function EssayCard({ essay, width }: { essay: Essay; width: number | string }) {
 function BrowsePage() {
   const searchParams = useSearchParams();
   const initialCollection = searchParams.get('collection');
-  const { isMobile, isTablet } = useBreakpoint();
-  const gutter = isMobile ? 24 : isTablet ? '4vw' : '6vw';
+  // The only width read left on this page, and it is behaviour, not layout: it
+  // decides how many cards a rail mounts, so a phone does not hold 8 posters in
+  // a scroller it can only show 2 of. Every dimension is CSS (BROWSE_CSS).
+  const { isMobile } = useBreakpoint();
 
   const [films, setFilms] = useState<Film[]>([]);
   const [collections, setCollections] = useState<AppCollection[]>([]);
@@ -390,14 +424,14 @@ function BrowsePage() {
     return unwatched.length > 0 ? unwatched : films;
   }, [films, watchedIds]);
 
-  const blockStyle = { padding: `0 ${gutter}`, marginTop: isMobile ? 44 : 56 } as const;
-
   if (loading) {
     return (
       <div
         aria-busy="true"
-        style={{ minHeight: '100vh', background: token.bg, color: token.text, padding: `44px ${gutter} 80px` }}
+        className="ah-browse"
+        style={{ minHeight: '100vh', background: token.bg, color: token.text, padding: '44px var(--ah-gut) 80px' }}
       >
+        <style>{BROWSE_CSS}</style>
         <span
           style={{
             position: 'absolute',
@@ -411,11 +445,11 @@ function BrowsePage() {
           Loading Discover&hellip;
         </span>
         <div
+          className="ah-browse-title"
           style={{
             fontFamily: font.display,
             fontWeight: 800,
             textTransform: 'uppercase',
-            fontSize: isMobile ? 26 : 'clamp(26px, 3.4vw, 42px)',
             lineHeight: 1,
           }}
         >
@@ -426,7 +460,7 @@ function BrowsePage() {
             <div style={{ height: 1, background: alpha(token.text, 0.06), marginBottom: 22 }} />
             <div style={{ display: 'flex', gap: 14, overflow: 'hidden' }}>
               {[0, 1, 2, 3, 4, 5].map(cell => (
-                <div key={cell} style={{ width: isMobile ? 140 : 160, flexShrink: 0 }}>
+                <div key={cell} className="ah-browse-skel-card" style={{ flexShrink: 0 }}>
                   <div
                     style={{
                       aspectRatio: '2 / 3',
@@ -455,8 +489,9 @@ function BrowsePage() {
 
   if (drill) {
     return (
-      <div className="page-fade" style={{ minHeight: '100vh', background: token.bg, color: token.text }}>
-        <div style={{ padding: `32px ${gutter} 0` }}>
+      <div className="page-fade ah-browse" style={{ minHeight: '100vh', background: token.bg, color: token.text }}>
+        <style>{BROWSE_CSS}</style>
+        <div style={{ padding: '32px var(--ah-gut) 0' }}>
           <Link
             href="/browse"
             style={{
@@ -486,11 +521,11 @@ function BrowsePage() {
             Curated collection
           </div>
           <h1
+            className="ah-browse-drill-title"
             style={{
               margin: '8px 0 10px',
               fontFamily: font.display,
               fontWeight: 800,
-              fontSize: isMobile ? 32 : 42,
               letterSpacing: '-0.02em',
               lineHeight: 1,
             }}
@@ -515,14 +550,8 @@ function BrowsePage() {
             {drill.films.length} film{drill.films.length === 1 ? '' : 's'}
           </div>
         </div>
-        <section style={{ padding: `28px ${gutter} 80px` }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 120 : 150}px, 1fr))`,
-              gap: isMobile ? 12 : 16,
-            }}
-          >
+        <section style={{ padding: '28px var(--ah-gut) 80px' }}>
+          <div className="ah-browse-drill-grid">
             {drill.films.map(f => (
               <PosterCard key={f.id} film={f} href={`/film/${f.id}`} width="100%" />
             ))}
@@ -533,26 +562,27 @@ function BrowsePage() {
   }
 
   return (
-    <div className="page-fade" style={{ minHeight: '100vh', background: token.bg, color: token.text, paddingBottom: 80 }}>
-      <header style={{ padding: `44px ${gutter} 0` }}>
+    <div className="page-fade ah-browse" style={{ minHeight: '100vh', background: token.bg, color: token.text, paddingBottom: 80 }}>
+      <style>{BROWSE_CSS}</style>
+      <header style={{ padding: '44px var(--ah-gut) 0' }}>
         <h1
+          className="ah-browse-title"
           style={{
             margin: 0,
             fontFamily: font.display,
             fontWeight: 800,
             textTransform: 'uppercase',
-            fontSize: isMobile ? 26 : 'clamp(26px, 3.4vw, 42px)',
             lineHeight: 1,
           }}
         >
           Discover
         </h1>
         <p
+          className="ah-browse-sub"
           style={{
             margin: '12px 0 0',
             maxWidth: 520,
             fontFamily: font.body,
-            fontSize: isMobile ? 14 : 15,
             lineHeight: 1.55,
             color: token.muted,
           }}
@@ -564,7 +594,7 @@ function BrowsePage() {
       {films.length === 0 && (
         <p
           style={{
-            padding: `12px ${gutter} 0`,
+            padding: '12px var(--ah-gut) 0',
             maxWidth: 520,
             fontFamily: font.body,
             fontSize: 14,
@@ -578,20 +608,17 @@ function BrowsePage() {
 
       {/* 1 — the front door: one film, chosen by an admin. */}
       {featured && (
-        <section style={{ padding: `28px ${gutter} 0` }}>
+        <section style={{ padding: '28px var(--ah-gut) 0' }}>
           <div
+            className="ah-browse-feat-grid"
             style={{
-              display: 'grid',
-              gridTemplateColumns: isMobile ? '1fr' : '240px 1fr',
-              gap: isMobile ? 20 : 32,
-              alignItems: 'start',
               borderTop: `1px solid ${token.line}`,
               paddingTop: 24,
             }}
           >
             <Link
               href={`/film/${featured.film.id}`}
-              style={{ display: 'block', width: '100%', maxWidth: isMobile ? 180 : 240, textDecoration: 'none' }}
+              className="ah-browse-feat-poster"
             >
               <div
                 style={{
@@ -625,11 +652,11 @@ function BrowsePage() {
                 Start here
               </div>
               <h2
+                className="ah-browse-feat-title"
                 style={{
                   margin: '0 0 10px',
                   fontFamily: font.display,
                   fontWeight: 800,
-                  fontSize: isMobile ? 30 : 40,
                   lineHeight: 1,
                   letterSpacing: '-0.02em',
                 }}
@@ -729,14 +756,13 @@ function BrowsePage() {
 
       {/* 2 — the personal door. Only when there is history to draw on. */}
       {tasteRow.length > 0 && lastWatched && (
-        <section style={blockStyle}>
+        <section className="ah-browse-block">
           <SectionHeader label={`In the company of ${lastWatched.title}`} />
           <Rail
             id="door-taste"
             label={`Films connected to ${lastWatched.title}`}
             items={tasteRow}
             limit={isMobile ? 6 : 8}
-            isMobile={isMobile}
             renderItem={({ film }) => <PosterCard film={film} href={`/film/${film.id}`} width="100%" />}
           />
         </section>
@@ -744,7 +770,7 @@ function BrowsePage() {
 
       {/* 3 — ways in. The page narrows in place instead of sending anyone to search. */}
       {lensTabs.length > 0 && lensFilms.length > 0 && (
-        <section style={blockStyle}>
+        <section className="ah-browse-block">
           <SectionHeader label="Ways in" />
           <p
             style={{
@@ -853,7 +879,6 @@ function BrowsePage() {
                 label={activeTab === 'debut' ? 'Debut films' : `${lensTabs.find(t => t.key === activeTab)?.label} ${activeValue}`}
                 items={lensFilms}
                 limit={isMobile ? 6 : 8}
-                isMobile={isMobile}
                 renderItem={f => <PosterCard film={f} href={`/film/${f.id}`} width="100%" />}
               />
             </div>
@@ -863,7 +888,7 @@ function BrowsePage() {
 
       {/* 4 — the admin's editorial doors, in their order. */}
       {doors.map(door => (
-        <section key={door.key} style={blockStyle}>
+        <section key={door.key} className="ah-browse-block">
           <SectionHeader label={door.label} />
           {door.note && (
             <p
@@ -883,13 +908,7 @@ function BrowsePage() {
           )}
 
           {door.kind === 'collections' && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',
-                gap: isMobile ? 20 : 24,
-              }}
-            >
+            <div className="ah-browse-col-grid">
               {featuredCollections.map(col => (
                 <Link
                   key={col.slug}
@@ -957,7 +976,6 @@ function BrowsePage() {
               label={door.label}
               items={door.films}
               limit={isMobile ? 6 : 8}
-              isMobile={isMobile}
               renderItem={f => <PosterCard film={f} href={`/film/${f.id}`} width="100%" />}
             />
           )}
@@ -968,10 +986,9 @@ function BrowsePage() {
               label={door.label}
               items={essays}
               limit={isMobile ? 3 : 4}
-              isMobile={isMobile}
-              itemWidth={isMobile ? 260 : 300}
-              renderItem={(essay, mode) => (
-                <EssayCard essay={essay} width={mode === 'wall' ? '100%' : isMobile ? 260 : 300} />
+              itemKind="essay"
+              renderItem={(essay) => (
+                <EssayCard essay={essay} width="100%" />
               )}
             />
           )}
@@ -979,9 +996,9 @@ function BrowsePage() {
       ))}
 
       {/* 5 — one film, not a feed. */}
-      <section style={{ padding: `56px ${gutter} 0` }}>
+      <section style={{ padding: '56px var(--ah-gut) 0' }}>
         <SectionHeader label="If you only watch one" />
-        <OneFilm pool={oneFilmPool} isMobile={isMobile} />
+        <OneFilm pool={oneFilmPool} />
       </section>
     </div>
   );

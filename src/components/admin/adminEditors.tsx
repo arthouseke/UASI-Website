@@ -1,23 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Film, Image as ImageIcon, Plus, Trash2, Upload as UploadIcon, X } from 'lucide-react';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
 import type { AdminFilmRow } from '@/lib/adminFilms';
 
 export type FilmLite = AdminFilmRow;
-
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-  return isMobile;
-}
 
 export const sectionInput: React.CSSProperties = { width: '100%', maxWidth: 480, padding: '8px 12px', background: control.fieldBg, border: `1px solid ${control.fieldBorder}`, color: token.text, fontSize: 13, fontFamily: font.body, borderRadius: radius.md, boxSizing: 'border-box' };
 export const sectionTextarea: React.CSSProperties = { ...sectionInput, resize: 'vertical', lineHeight: 1.5, maxWidth: 480 };

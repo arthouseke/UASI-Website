@@ -5,11 +5,52 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search, X, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { searchFilms, getSearchFilters } from '@/lib/films';
-import { useBreakpoint } from '@/lib/data';
-import { alpha, font, token, radius, control, cardCols } from '@/lib/tokens';
+import { alpha, font, token, radius, control } from '@/lib/tokens';
 import SectionHeader from '@/components/ui/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import type { Film } from '@/lib/allFilms';
+
+/**
+ * Layout in CSS so the first paint matches the server at every width
+ * (DESIGN.md § 9). Only the filter disclosure stays state-driven, because a
+ * closed panel is behaviour, not a viewport branch.
+ */
+const SEARCH_CSS = `
+  .ah-search { --ah-gut: 24px; }
+  .ah-search-head { padding: 60px var(--ah-gut) 48px; }
+  .ah-search-title { font-size: 32px; }
+  .ah-search-lede { font-size: 13px; }
+  .ah-search-body { display: block; padding: 0 var(--ah-gut) 80px; }
+  .ah-search-mobile-head { margin-bottom: 16px; }
+  .ah-search-side { display: none; margin-bottom: 24px; padding: 16px; background: ${token.surface}; border: 1px solid ${token.line}; border-radius: ${radius.md}px; }
+  .ah-search-side.is-open { display: block; }
+  .ah-search-side-label { display: none; }
+  .ah-search-sortbar { display: flex; gap: 6px; margin-bottom: 16px; }
+  .ah-search-count { display: none; }
+  .ah-search-sorts { display: flex; gap: 6px; }
+  .ah-search-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .ah-search-card-title { font-size: 12px; }
+  @media (min-width: 768px) {
+    .ah-search { --ah-gut: 4vw; }
+    .ah-search-title { font-size: 44px; }
+    .ah-search-lede { font-size: 15px; }
+    .ah-search-body { display: flex; gap: 32px; align-items: flex-start; }
+    .ah-search-mobile-head { display: none; }
+    .ah-search-side { display: block; width: 200px; flex-shrink: 0; position: sticky; top: 84px; margin-bottom: 0; padding: 0; background: transparent; border: 0; border-radius: 0; }
+    .ah-search-side-label { display: block; }
+    .ah-search-sortbar { align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .ah-search-count { display: block; }
+    .ah-search-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .ah-search-card-title { font-size: 13.5px; }
+  }
+  @media (min-width: 1024px) {
+    .ah-search { --ah-gut: 6vw; }
+    .ah-search-title { font-size: 56px; }
+    .ah-search-body { gap: 48px; }
+    .ah-search-side { width: 240px; }
+    .ah-search-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  }
+`;
 
 /* ── filter chip (multi-select) ── */
 function FilterChip({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
@@ -79,7 +120,6 @@ export default function SearchPageWrapper() {
 /* ── page ── */
 function SearchPage() {
   const searchParams = useSearchParams();
-  const { isMobile, isTablet, isDesktop } = useBreakpoint();
 
   /* data */
   const [results, setResults] = useState<Film[]>([]);
@@ -166,10 +206,6 @@ function SearchPage() {
 
   /* ── helpers ── */
   const decadeOptions = (filterOptions.decades || []).map(d => ({ value: String(d), label: `${d}s` }));
-
-  const padX = isMobile ? 24 : isTablet ? '4vw' : '6vw';
-  const gridCols = isMobile ? 'repeat(2, 1fr)' : isTablet ? 'repeat(3, 1fr)' : isDesktop ? 'repeat(4, 1fr)' : 'repeat(5, 1fr)';
-  const gridGap = isMobile ? 12 : isTablet ? 16 : 20;
 
   const activeFilterCount =
     genres.length + countries.length + languages.length +
@@ -270,18 +306,19 @@ function SearchPage() {
 
   /* ── render ── */
   return (
-    <div style={{ minHeight: '100vh', background: token.bg, color: token.text }}>
+    <div className="ah-search" style={{ minHeight: '100vh', background: token.bg, color: token.text }}>
+      <style>{SEARCH_CSS}</style>
       {/* page header */}
-      <section style={{ padding: `60px ${padX} 48px` }}>
-        <h1 style={{
+      <section className="ah-search-head">
+        <h1 className="ah-search-title" style={{
           fontFamily: font.display, fontWeight: 800,
-          fontSize: isMobile ? 32 : isTablet ? 44 : 56, color: token.text,
+          color: token.text,
           margin: 0, lineHeight: 1.05, letterSpacing: '-0.02em',
         }}>
           Search the<br />library
         </h1>
-        <p style={{
-          fontFamily: font.body, fontWeight: 300, fontSize: isMobile ? 13 : 15,
+        <p className="ah-search-lede" style={{
+          fontFamily: font.body, fontWeight: 300,
           color: token.muted, margin: '18px 0 0', maxWidth: 560, lineHeight: 1.6,
         }}>
           Explore independent cinema by genre, country, and decade.
@@ -315,66 +352,33 @@ function SearchPage() {
         </div>
       </section>
 {/* body: sidebar + results */}
-      <div style={{
-        display: isMobile ? 'block' : 'flex',
-        gap: isMobile ? 0 : isTablet ? 32 : 48,
-        padding: `0 ${padX} 80px`,
-        alignItems: 'flex-start',
-      }}>
-        {/* desktop filter sidebar */}
-        {!isMobile && (
-          <div style={{ width: isTablet ? 200 : 240, flexShrink: 0, position: 'sticky', top: 84 }}>
-            <SectionHeader label="Filters" />
-            <div style={{ marginTop: 8 }}>{filterPanel}</div>
+      <div className="ah-search-body">
+        {/* narrow screens: the count and the filter disclosure trigger */}
+        <div className="ah-search-mobile-head">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <SectionHeader label={`${filtered.length} films`} />
+            <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(o => !o)}>
+              <SlidersHorizontal size={12} style={{ marginRight: 4 }} />
+              Filters{hasActiveFilters ? ` (${activeFilterCount})` : ''}
+            </Button>
           </div>
-        )}
+        </div>
 
-        {/* mobile filter toggle */}
-        {isMobile && (
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <SectionHeader label={`${filtered.length} films`} />
-              <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(o => !o)}>
-                <SlidersHorizontal size={12} style={{ marginRight: 4 }} />
-                Filters{hasActiveFilters ? ` (${activeFilterCount})` : ''}
-              </Button>
-            </div>
-            {filtersOpen && (
-              <div style={{ marginTop: 16, padding: 16, background: token.surface, border: `1px solid ${token.line}`, borderRadius: radius.md }}>
-                {filterPanel}
-              </div>
-            )}
+        {/* one filter panel: sticky sidebar on desktop, disclosure card on a phone */}
+        <aside className={filtersOpen ? 'ah-search-side is-open' : 'ah-search-side'}>
+          <div className="ah-search-side-label">
+            <SectionHeader label="Filters" />
           </div>
-        )}
+          <div style={{ marginTop: 8 }}>{filterPanel}</div>
+        </aside>
 
         {/* results */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          {/* desktop sort bar */}
-          {!isMobile && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-              <div style={{ fontFamily: font.mono, fontSize: 11, color: token.muted }}>
-                {filtered.length} film{filtered.length !== 1 ? 's' : ''}
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {SORT_OPTIONS.map(o => (
-                  <button key={o.value} type="button" onClick={() => setSort(o.value)}
-                    style={{
-                      padding: '5px 10px', fontFamily: font.mono, fontSize: 10,
-                      background: sort === o.value ? alpha(token.apparatus, 0.12) : 'transparent',
-                      border: sort === o.value ? `1px solid ${alpha(token.apparatus, 0.35)}` : '1px solid transparent',
-                      color: sort === o.value ? token.text : token.muted,
-                      cursor: 'pointer', transition: 'all 0.15s',
-                    }}>
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+          <div className="ah-search-sortbar">
+            <div className="ah-search-count" style={{ fontFamily: font.mono, fontSize: 11, color: token.muted }}>
+              {filtered.length} film{filtered.length !== 1 ? 's' : ''}
             </div>
-          )}
-
-          {/* mobile sort */}
-          {isMobile && (
-            <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+            <div className="ah-search-sorts">
               {SORT_OPTIONS.map(o => (
                 <button key={o.value} type="button" onClick={() => setSort(o.value)}
                   style={{
@@ -388,7 +392,7 @@ function SearchPage() {
                 </button>
               ))}
             </div>
-          )}
+          </div>
 {/* grid */}
           {filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '80px 0' }}>
@@ -397,7 +401,7 @@ function SearchPage() {
               </div>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: gridCols, gap: gridGap }}>
+            <div className="ah-search-grid">
               {filtered.slice(0, showCount).map(f => (
                 <Link
                   key={f.id}
@@ -415,8 +419,8 @@ function SearchPage() {
                   </div>
                   {/* meta */}
                   <div style={{ marginTop: 10, paddingLeft: 2 }}>
-                    <div style={{
-                      fontFamily: font.display, fontWeight: 700, fontSize: isMobile ? 12 : 13.5,
+                    <div className="ah-search-card-title" style={{
+                      fontFamily: font.display, fontWeight: 700,
                       textTransform: 'uppercase', color: token.text, lineHeight: 1.2,
                     }}>
                       {f.title}

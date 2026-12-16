@@ -6,7 +6,6 @@ import type { CastRow, CrewRow, FilmDraftApi } from './useFilmDraft';
 import { card, cardTitle, cardHint, lbl, inp, TEXT, ACCENT } from './wizardStyles';
 import { Checkbox } from '@/components/ui/Selection';
 import { CrewRolePicker } from '@/components/admin/CrewRolePicker';
-import { useBreakpoint } from '@/lib/data';
 import { token, alpha, control, font, radius } from '@/lib/tokens';
 
 // Cast + crew in one roster surface. Credits are first-class People rows:
@@ -114,7 +113,6 @@ function RowShell({ children, onRemove, removeLabel, index, total, onMove }: {
 }
 
 export default function CastCrewStep({ w }: { w: FilmDraftApi }) {
-  const { isMobile } = useBreakpoint();
   const cast = w.cast;
   const crew = w.crew;
 
@@ -140,10 +138,16 @@ export default function CastCrewStep({ w }: { w: FilmDraftApi }) {
     w.setCrew(next);
   };
 
-  const fields = isMobile ? '1fr' : '1.4fr 1.1fr';
+  const fields = 'ah-cc-fields';
 
   return (
     <div style={card}>
+      <style>{`
+        .ah-cc-fields { display: grid; grid-template-columns: 1fr; gap: 10px; flex: 1; min-width: 0; }
+        @media (min-width: 768px) {
+          .ah-cc-fields { grid-template-columns: 1.4fr 1.1fr; }
+        }
+      `}</style>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>
         <div>
           <div style={cardTitle}>Cast &amp; Crew</div>
@@ -176,7 +180,7 @@ export default function CastCrewStep({ w }: { w: FilmDraftApi }) {
           removeLabel={`Remove ${row.name || 'cast member'}`}
         >
           <Avatar name={row.name} linked={!!row.person_id} />
-          <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: fields, gap: 10 }}>
+          <div className={fields}>
             <div>
               <label style={lbl}>Name <span style={{ color: ACCENT }} aria-hidden="true">*</span></label>
               <PeoplePicker
@@ -223,7 +227,7 @@ export default function CastCrewStep({ w }: { w: FilmDraftApi }) {
           removeLabel={`Remove ${row.name || 'crew member'}`}
         >
           <Avatar name={row.name} linked={!!row.person_id} />
-          <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: fields, gap: 10 }}>
+          <div className={fields}>
             <div>
               <label style={lbl}>Name <span style={{ color: ACCENT }} aria-hidden="true">*</span></label>
               <PeoplePicker

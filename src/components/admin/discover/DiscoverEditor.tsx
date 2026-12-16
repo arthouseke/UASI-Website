@@ -30,7 +30,7 @@ import {
   type DoorKind,
 } from '@/lib/discoverRules';
 import { alpha, control, font, radius, token } from '@/lib/tokens';
-import { useIsMobile, type FilmLite } from '../adminEditors';
+import type { FilmLite } from '../adminEditors';
 import { changeCount, fingerprint, isPubliclyVisible, type DoorDraft, type FrontDoorDraft } from './draft';
 import FrontDoorCard, { frontDoorWarning } from './FrontDoorCard';
 import DoorCard from './DoorCard';
@@ -87,8 +87,6 @@ const quietButton: React.CSSProperties = {
 };
 
 export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
-  const isMobile = useIsMobile();
-
   const [doors, setDoors] = useState<DoorDraft[]>([]);
   const [front, setFront] = useState<FrontDoorDraft>({ id: null, filmId: null, blurb: '', note: '', meta: {} });
   const [goldKey, setGoldKey] = useState<string | null>(null);
@@ -598,7 +596,6 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
             onPick={id => setFront(f => ({ ...f, filmId: id }))}
             onClear={() => setFront(f => ({ ...f, filmId: null, blurb: '', note: '' }))}
             films={films}
-            isMobile={isMobile}
           />
 
           <CodeOwnedDoor
@@ -668,7 +665,6 @@ export default function DiscoverEditor({ films }: { films: FilmLite[] }) {
                   collections={collections}
                   essays={essays}
                   error={errors[door.key]}
-                  isMobile={isMobile}
                 />
               );
             })

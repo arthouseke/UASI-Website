@@ -15,7 +15,6 @@ import SuggestedRail from '@/components/film/SuggestedRail';
 import FilmRecord from '@/components/film/FilmRecord';
 import CastCrew from '@/components/film/CastCrew';
 import { alpha, control, font, radius, token } from '@/lib/tokens';
-import { useBreakpoint } from '@/lib/data';
 import { createClient } from '@/lib/supabase/client';
 import { EXTRA_KINDS, legacyToExtras } from '@/lib/media';
 import MediaPlayerModal from '@/components/media/MediaPlayerModal';
@@ -59,7 +58,6 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
   const [progressPercent, setProgressPercent] = useState<number | null>(null);
   const [resumeStart, setResumeStart] = useState(0);
 
-  const { isMobile } = useBreakpoint();
   const [added, setAdded] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>('suggested');
@@ -239,14 +237,33 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
   const quality = delivery?.qualityLabel || film.resolution || '';
   const audio = audioSummary(delivery) || film.audio || '';
   const metaItems = [film.year, runtime, film.rating, quality, audio].filter(Boolean);
-  const padX = isMobile ? 20 : 48;
   // Same rule the watch page uses to decide where playback begins, so the label
   // can never promise a resume that will not happen (or hide one that will).
   const isResuming = resumeStart > 0;
   const leftLabel = isResuming ? remainingLabel(film.runtime, progressPercent) : null;
 
+  const FILM_CSS = `
+    .ah-film-hero { height: 86vh; }
+    .ah-film-hero-copy { left: 20px; right: 20px; padding-bottom: 32px; }
+    .ah-film-hero-title { font-size: 32px; }
+    .ah-film-hero-tagline { font-size: 13px; }
+    .ah-film-extra { width: 100%; }
+    .ah-film-tabs { padding-left: 20px; padding-right: 20px; }
+    .ah-film-body { padding: 26px 20px 72px; }
+    @media (min-width: 768px) {
+      .ah-film-hero { height: 92vh; }
+      .ah-film-hero-copy { left: 48px; right: 42%; padding-bottom: 48px; }
+      .ah-film-hero-title { font-size: 52px; }
+      .ah-film-hero-tagline { font-size: 15px; }
+      .ah-film-extra { width: 240px; }
+      .ah-film-tabs { padding-left: 48px; padding-right: 48px; }
+      .ah-film-body { padding: 26px 48px 72px; }
+    }
+  `;
+
   return (
     <div
+      className="ah-film"
       style={{
         minHeight: '100vh',
         background: token.bg,
@@ -256,10 +273,11 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
         transition: 'opacity 0.4s ease',
       }}
     >
+      <style>{FILM_CSS}</style>
       <FilmPageBar />
 
       {/* Hero — the page's own poster wall. The bar floats over it at scroll 0. */}
-      <section style={{ position: 'relative', height: isMobile ? '86vh' : '92vh', minHeight: 520, overflow: 'hidden' }}>
+      <section className="ah-film-hero" style={{ position: 'relative', minHeight: 520, overflow: 'hidden' }}>
         <div style={{ position: 'absolute', inset: 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -287,13 +305,11 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
         />
 
         <div
+          className="ah-film-hero-copy"
           style={{
             position: 'absolute',
             bottom: 0,
-            left: padX,
-            right: isMobile ? padX : '42%',
             maxWidth: 680,
-            paddingBottom: isMobile ? 32 : 48,
             opacity: loaded ? 1 : 0,
             transform: loaded ? 'translateY(0)' : 'translateY(16px)',
             transition: 'opacity 0.6s ease, transform 0.6s ease',
@@ -321,10 +337,10 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
           )}
 
           <h1
+            className="ah-film-hero-title"
             style={{
               margin: '0 0 10px',
               fontFamily: font.display,
-              fontSize: isMobile ? 32 : 52,
               fontWeight: 800,
               lineHeight: 0.94,
               letterSpacing: '-0.03em',
@@ -336,10 +352,10 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
 
           {film.tagline && (
             <p
+              className="ah-film-hero-tagline"
               style={{
                 margin: '0 0 14px',
                 fontFamily: font.body,
-                fontSize: isMobile ? 13 : 15,
                 fontStyle: 'italic',
                 fontWeight: 300,
                 color: alpha(token.text, 0.72),
@@ -512,6 +528,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
       <div
         role="tablist"
         aria-label="Film sections"
+        className="ah-film-tabs"
         style={{
           position: 'sticky',
           top: FILM_BAR_HEIGHT,
@@ -519,7 +536,6 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
           display: 'flex',
           alignItems: 'center',
           height: 46,
-          padding: `0 ${padX}px`,
           background: alpha(token.bg, 0.94),
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
@@ -571,7 +587,7 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
         })}
       </div>
 
-      <div style={{ padding: `26px ${padX}px 72px`, maxWidth: 1560, margin: '0 auto' }}>
+      <div className="ah-film-body" style={{ maxWidth: 1560, margin: '0 auto' }}>
         {tab === 'suggested' && (
           <section role="tabpanel" id="film-panel-suggested" aria-labelledby="film-tab-suggested">
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 24 }}>
@@ -672,8 +688,8 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
                       key={item.id || i}
                       type="button"
                       onClick={() => setPlayer({ url: item.url, title: item.label || `Extra ${i + 1}` })}
+                      className="ah-film-extra"
                       style={{
-                        width: isMobile ? '100%' : 240,
                         maxWidth: 240,
                         background: 'none',
                         border: 'none',
@@ -764,3 +780,4 @@ export default function FilmDetailClient({ delivery }: { delivery: DeliverySpecs
     </div>
   );
 }
+

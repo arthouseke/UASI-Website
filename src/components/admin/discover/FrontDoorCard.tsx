@@ -42,7 +42,6 @@ export default function FrontDoorCard({
   onPick,
   onClear,
   films,
-  isMobile,
 }: {
   film: AdminFilmRow | null;
   /** Why the pick will not render, or null. Computed by the shell. */
@@ -54,7 +53,6 @@ export default function FrontDoorCard({
   onPick: (id: number | null) => void;
   onClear: () => void;
   films: FilmLite[];
-  isMobile: boolean;
 }) {
   const shown = blurb.trim()
     ? 'your intro paragraph'
@@ -65,14 +63,22 @@ export default function FrontDoorCard({
   return (
     <section
       aria-labelledby="discover-front-door"
+      className="ah-front-card"
       style={{
         background: token.surface,
         border: `1px solid ${alpha(token.text, 0.07)}`,
         borderRadius: radius.md,
-        padding: isMobile ? 16 : 20,
         marginBottom: 16,
       }}
     >
+      <style>{`
+        .ah-front-card { padding: 16px; }
+        .ah-front-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+        @media (min-width: 768px) {
+          .ah-front-card { padding: 20px; }
+          .ah-front-grid { grid-template-columns: 120px 1fr; gap: 20px; }
+        }
+      `}</style>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
         <h3
           id="discover-front-door"
@@ -92,18 +98,11 @@ export default function FrontDoorCard({
         </span>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: isMobile ? '1fr' : '120px 1fr',
-          gap: isMobile ? 16 : 20,
-          alignItems: 'start',
-        }}
-      >
+      <div className="ah-front-grid">
         <div
           style={{
             width: '100%',
-            maxWidth: isMobile ? 120 : 120,
+            maxWidth: 120,
             aspectRatio: '2 / 3',
             borderRadius: radius.md,
             overflow: 'hidden',

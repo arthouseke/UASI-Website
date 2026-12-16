@@ -6,7 +6,6 @@ import { formatRuntime, goLiveSummary } from './useFilmDraft';
 import { card, cardTitle, cardHint, inp, ACCENT, TEXT } from './wizardStyles';
 import { TagInput } from '@/components/ui/TagInput';
 import { Checkbox } from '@/components/ui/Selection';
-import { useBreakpoint } from '@/lib/data';
 import { token, alpha, control, font, radius } from '@/lib/tokens';
 
 // The Details surface, shaped like the reference people actually know: TMDB.
@@ -38,20 +37,14 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function Row({ label, hint, required, stacked, children }: {
   label: string; hint?: string; required?: boolean; stacked?: boolean; children: React.ReactNode;
 }) {
-  const { isMobile } = useBreakpoint();
-  const isStack = stacked ?? isMobile;
   return (
     <div
+      className={stacked ? 'ah-detail-row ah-detail-row-stacked' : 'ah-detail-row'}
       style={{
-        display: 'grid',
-        gridTemplateColumns: isStack ? '1fr' : '180px minmax(0, 1fr)',
-        gap: isStack ? 6 : 20,
-        alignItems: 'start',
-        padding: '13px 0',
         borderBottom: `1px solid ${alpha(token.text, 0.07)}`,
       }}
     >
-      <div style={{ paddingTop: isStack ? 0 : 12 }}>
+      <div className="ah-detail-label">
         <div style={{ fontFamily: font.body, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: alpha(TEXT, 0.7), fontWeight: 700 }}>
           {label}
           {required && <span aria-hidden="true" style={{ color: ACCENT }}> *</span>}
@@ -77,8 +70,6 @@ export default function DetailsStep({ w, onGoToMedia }: { w: FilmDraftApi; onGoT
   const set = (patch: Partial<FilmDetails>) => w.setDetailsPatch(patch);
   // At the wizard's width the poster/facts pane needs a real desktop column;
   // below that it would leave the form unusably narrow, so stack it on top.
-  const { isMobile, isTablet } = useBreakpoint();
-  const stack = isMobile || isTablet;
   const runtime = formatRuntime(w.runtimeSeconds);
   const goLive = goLiveSummary(w);
   const poster = w.posters.poster_url || '';
@@ -111,17 +102,48 @@ export default function DetailsStep({ w, onGoToMedia }: { w: FilmDraftApi; onGoT
 
   return (
     <div style={card}>
+      <style>{`
+        .ah-detail-row {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 6px;
+          align-items: start;
+          padding: 13px 0;
+        }
+        .ah-detail-label { padding-top: 0; }
+        .ah-detail-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 24px;
+          align-items: start;
+        }
+        .ah-detail-aside { position: static; top: 76px; }
+        .ah-detail-poster { max-width: 220px; }
+        @media (min-width: 768px) {
+          .ah-detail-row:not(.ah-detail-row-stacked) {
+            grid-template-columns: 180px minmax(0, 1fr);
+            gap: 20px;
+          }
+          .ah-detail-row:not(.ah-detail-row-stacked) .ah-detail-label { padding-top: 12px; }
+        }
+        @media (min-width: 1024px) {
+          .ah-detail-grid { grid-template-columns: 300px minmax(0, 1fr); gap: 36px; }
+          .ah-detail-aside { position: sticky; }
+          .ah-detail-poster { max-width: none; }
+        }
+      `}</style>
       <div style={cardTitle}>Details</div>
       <div style={cardHint}>Auto-saves as you type. The transcoder reads runtime, resolution and audio from the source file.</div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: stack ? '1fr' : '300px minmax(0, 1fr)', gap: stack ? 24 : 36, alignItems: 'start' }}>
+      <div className="ah-detail-grid">
 
         {/* Left: what the film looks like on the site, and the facts we already
             know from the source file — the same shape as the reference editor. */}
-        <aside style={{ position: stack ? 'static' : 'sticky', top: 76 }}>
+        <aside className="ah-detail-aside">
           <div
+            className="ah-detail-poster"
             style={{
-              position: 'relative', aspectRatio: '2 / 3', width: '100%', maxWidth: stack ? 220 : 'none',
+              position: 'relative', aspectRatio: '2 / 3', width: '100%',
               background: alpha(token.text, 0.03), border: `1px solid ${poster ? alpha(token.text, 0.12) : alpha(token.text, 0.18)}`,
               borderRadius: radius.md, overflow: 'hidden',
               display: 'flex', alignItems: 'center', justifyContent: 'center',

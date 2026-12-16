@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/Selection';
 import { ConfirmModal } from '@/components/ui/Modal';
 import { estimateReadTime } from '@/lib/articleBody';
 import { token, font, alpha, control, radius } from '@/lib/tokens';
-import { useIsMobile, FilmSearchInput, HeroImageUpload, type FilmLite } from './adminEditors';
+import { FilmSearchInput, HeroImageUpload, type FilmLite } from './adminEditors';
 
 const RichTextEditor = dynamic(() => import('@/components/ui/RichTextEditor').then(m => m.RichTextEditor), {
   ssr: false,
@@ -32,7 +32,6 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [section, setSection] = useState<'articles' | 'newsletter'>('articles');
-  const isMobile = useIsMobile();
   const supabasePromise = import('@/lib/supabase/client').then(m => m.createClient());
 
   const load = async () => {
@@ -103,10 +102,18 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
   if (editing) {
     return (
       <div>
+        <style>{`
+          .ah-fd-edit { display: grid; grid-template-columns: 1fr; gap: 24px; }
+          .ah-fd-two { display: grid; grid-template-columns: 1fr; gap: 24px; }
+          @media (min-width: 768px) {
+            .ah-fd-edit { grid-template-columns: 2fr 1fr; }
+            .ah-fd-two { grid-template-columns: 1fr 1fr; }
+          }
+        `}</style>
         <button onClick={() => setEditing(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: token.muted, fontSize: 11, fontFamily: font.body, padding: '4px 0', marginBottom: 20, minHeight: 24 }}>← Back to The First Draft</button>
         <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 20 }}>{editing.id ? 'Edit article' : 'New article'}</h2>
 
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr', gap: 24 }}>
+        <div className="ah-fd-edit">
           <div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 9, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>Title</label>
@@ -196,6 +203,12 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
 
   return (
     <div>
+      <style>{`
+        .ah-fd-two { display: grid; grid-template-columns: 1fr; gap: 24px; }
+        @media (min-width: 768px) {
+          .ah-fd-two { grid-template-columns: 1fr 1fr; }
+        }
+      `}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
           <h2 style={{ fontFamily: font.display, fontWeight: 800, fontSize: 24, marginBottom: 4 }}>The First Draft</h2>
@@ -244,7 +257,7 @@ export default function FirstDraftTab({ films }: { films: FilmLite[] }) {
           </div>
         )
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 24 }}>
+        <div className="ah-fd-two">
           <div>
             <div style={{ fontSize: 10, letterSpacing: '0.12em', color: token.muted, textTransform: 'uppercase', marginBottom: 12, fontWeight: 600 }}>Subscribers</div>
             {subscribers.length === 0 ? (

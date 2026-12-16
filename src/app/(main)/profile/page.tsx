@@ -4,7 +4,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Bookmark, Clock, Film, LogOut, Play, Settings } from 'lucide-react';
-import { useBreakpoint } from '@/lib/data';
 import { token as t, font as f, palette as p, alpha as a, radius } from '@/lib/tokens';
 import { createClient } from '@/lib/supabase/client';
 import ProfileAccountModal, { type AccountTab } from '@/components/profile/ProfileAccountModal';
@@ -70,9 +69,36 @@ function Rail({ children }: { children: React.ReactNode }) {
   );
 }
 
+const PROFILE_CSS = `
+  .ah-prof { --ah-prof-pad: 20px; }
+  .ah-prof-page { padding: 32px var(--ah-prof-pad) 90px; }
+  .ah-prof-top { gap: 18px; }
+  .ah-prof-avatar { width: 76px; height: 76px; }
+  .ah-prof-initial { font-size: 26px; }
+  .ah-prof-stats { grid-template-columns: repeat(2, 1fr); }
+  .ah-prof-stat { padding: 18px 12px 18px 0; }
+  .ah-prof-stat:not(:first-child) { padding-left: 14px; }
+  .ah-prof-stat-val { font-size: 22px; }
+  .ah-prof-h2 { font-size: 22px; }
+  @media (min-width: 768px) {
+    .ah-prof { --ah-prof-pad: 32px; }
+    .ah-prof-page { padding-top: 52px; }
+    .ah-prof-top { gap: 28px; }
+    .ah-prof-avatar { width: 112px; height: 112px; }
+    .ah-prof-initial { font-size: 36px; }
+    .ah-prof-stats { grid-template-columns: repeat(4, 1fr); }
+    .ah-prof-stat { padding: 22px 20px 22px 0; }
+    .ah-prof-stat:not(:first-child) { padding-left: 22px; }
+    .ah-prof-stat-val { font-size: 28px; }
+    .ah-prof-h2 { font-size: 28px; }
+  }
+  @media (min-width: 1024px) {
+    .ah-prof { --ah-prof-pad: 56px; }
+  }
+`;
+
 export default function ProfilePage() {
   const router = useRouter();
-  const { isMobile, isTablet } = useBreakpoint();
   const [data, setData] = useState<ProfileBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -119,7 +145,6 @@ export default function ProfilePage() {
     router.push('/');
   };
 
-  const pad = isMobile ? 20 : isTablet ? 32 : 56;
   const firstName = (data?.profile.display_name || data?.email.split('@')[0] || '').split(' ')[0];
   const initial = (data?.profile.display_name || data?.email || '?').charAt(0).toUpperCase();
   const memberYear = data?.profile.created_at ? new Date(data.profile.created_at).getFullYear() : null;
@@ -129,7 +154,8 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ padding: `48px ${pad}px 80px` }}>
+      <div className="ah-prof" style={{ padding: '48px var(--ah-prof-pad) 80px' }}>
+        <style>{PROFILE_CSS}</style>
         <div style={{ maxWidth: 1400, margin: '0 auto' }}>
           <div style={{ width: 220, height: 12, background: a(p.newsprint, 0.06), borderRadius: radius.pill }} />
           <div style={{ width: '60%', height: 52, background: a(p.newsprint, 0.05), borderRadius: radius.md, marginTop: 18 }} />
@@ -143,7 +169,8 @@ export default function ProfilePage() {
 
   if (!data) {
     return (
-      <div style={{ padding: `64px ${pad}px` }}>
+      <div className="ah-prof" style={{ padding: '64px var(--ah-prof-pad)' }}>
+        <style>{PROFILE_CSS}</style>
         <div role="alert" style={{ maxWidth: 560, color: t.text, fontSize: 13 }}>
           {error || 'Your profile is unavailable.'}
         </div>
@@ -152,16 +179,17 @@ export default function ProfilePage() {
   }
 
   return (
-    <div style={{ padding: `${isMobile ? 32 : 52}px ${pad}px 90px` }}>
+    <div className="ah-prof ah-prof-page">
+      <style>{PROFILE_CSS}</style>
       <div style={{ maxWidth: 1400, margin: '0 auto' }}>
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 24, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: isMobile ? 18 : 28, alignItems: 'center', minWidth: 0 }}>
-            <div style={{ width: isMobile ? 76 : 112, height: isMobile ? 76 : 112, borderRadius: '50%', overflow: 'hidden', background: a(p.protest, 0.14), border: `1px solid ${a(p.newsprint, 0.16)}`, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="ah-prof-top" style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+            <div className="ah-prof-avatar" style={{ borderRadius: '50%', overflow: 'hidden', background: a(p.protest, 0.14), border: `1px solid ${a(p.newsprint, 0.16)}`, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {data.profile.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={data.profile.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <span style={{ fontFamily: f.mono, fontSize: isMobile ? 26 : 36, fontWeight: 700, color: t.text }}>{initial}</span>
+                <span className="ah-prof-initial" style={{ fontFamily: f.mono, fontWeight: 700, color: t.text }}>{initial}</span>
               )}
             </div>
             <div style={{ minWidth: 0 }}>
@@ -196,15 +224,15 @@ export default function ProfilePage() {
           </div>
         </header>
 
-        <section aria-label="Your viewing statistics" style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: 0, marginTop: 38, borderTop: `1px solid ${a(t.text, 0.1)}`, borderBottom: `1px solid ${a(t.text, 0.1)}` }}>
+        <section aria-label="Your viewing statistics" className="ah-prof-stats" style={{ display: 'grid', gap: 0, marginTop: 38, borderTop: `1px solid ${a(t.text, 0.1)}`, borderBottom: `1px solid ${a(t.text, 0.1)}` }}>
           {[
             { label: 'Films started', value: data.stats.started },
             { label: 'Completed', value: data.stats.completed },
             { label: 'In my list', value: data.stats.list },
             { label: 'Hours watched', value: data.stats.hours },
           ].map((stat, index) => (
-            <div key={stat.label} style={{ padding: isMobile ? '18px 12px 18px 0' : '22px 20px 22px 0', borderLeft: index === 0 ? 'none' : `1px solid ${a(t.text, 0.08)}`, paddingLeft: index === 0 ? 0 : (isMobile ? 14 : 22) }}>
-              <div style={{ fontFamily: f.mono, fontSize: isMobile ? 22 : 28, lineHeight: 1 }}>{stat.value}</div>
+            <div key={stat.label} className="ah-prof-stat" style={{ borderLeft: index === 0 ? 'none' : `1px solid ${a(t.text, 0.08)}` }}>
+              <div className="ah-prof-stat-val" style={{ fontFamily: f.mono, lineHeight: 1 }}>{stat.value}</div>
               <div style={{ fontFamily: f.display, fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: t.muted, marginTop: 7, maxWidth: 90 }}>{stat.label}</div>
             </div>
           ))}
@@ -214,7 +242,7 @@ export default function ProfilePage() {
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
             <div>
               <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Pick up where you left off</div>
-              <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: isMobile ? 22 : 28, margin: '6px 0 0' }}>Continue watching</h2>
+              <h2 className="ah-prof-h2" style={{ fontFamily: f.display, fontWeight: 800, margin: '6px 0 0' }}>Continue watching</h2>
             </div>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: f.mono, fontSize: 10, color: t.muted }}><Clock size={11} /> {data.continueWatching.length} in progress</span>
           </div>
@@ -242,7 +270,7 @@ export default function ProfilePage() {
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginBottom: 16 }}>
             <div>
               <div style={{ fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: t.accent, fontWeight: 600 }}>Saved for later</div>
-              <h2 style={{ fontFamily: f.display, fontWeight: 800, fontSize: isMobile ? 22 : 28, margin: '6px 0 0' }}>My list</h2>
+              <h2 className="ah-prof-h2" style={{ fontFamily: f.display, fontWeight: 800, margin: '6px 0 0' }}>My list</h2>
             </div>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: f.mono, fontSize: 10, color: t.muted }}><Bookmark size={11} /> {data.stats.list} saved</span>
           </div>

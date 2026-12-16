@@ -25,8 +25,7 @@ export default function Rail<T>({
   label,
   items,
   limit,
-  isMobile,
-  itemWidth,
+  itemKind = 'poster',
   renderItem,
 }: {
   /** Unique, stable id stem — also the id of the container the toggle controls. */
@@ -36,21 +35,21 @@ export default function Rail<T>({
   items: T[];
   /** Cards shown before the wall is opened. */
   limit: number;
-  isMobile: boolean;
-  /** Rail card width in px — posters 140/160, essays 260/300. */
-  itemWidth?: number;
+  /** Rail card width class — posters 140/160, essays 260/300. */
+  itemKind?: 'poster' | 'essay';
   renderItem: (item: T, mode: 'rail' | 'wall') => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const panelId = `${id}-panel`;
   const showToggle = items.length > limit;
-  const cardWidth = itemWidth ?? (isMobile ? 140 : 160);
+  const itemClass = itemKind === 'essay' ? 'ah-rail-item ah-rail-item-essay' : 'ah-rail-item';
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const el = scrollerRef.current;
     if (!el) return;
-    const step = cardWidth + 14;
+    const first = el.firstElementChild as HTMLElement | null;
+    const step = (first?.offsetWidth ?? 160) + 14;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       el.scrollBy({ left: step, behavior: 'smooth' });
@@ -74,14 +73,20 @@ export default function Rail<T>({
 
   return (
     <div>
+      <style>{`
+        .ah-rail-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+        .ah-rail-item { flex-shrink: 0; width: 140px; }
+        .ah-rail-item-essay { width: 260px; }
+        @media (min-width: 768px) {
+          .ah-rail-wall { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px; }
+          .ah-rail-item { width: 160px; }
+          .ah-rail-item-essay { width: 300px; }
+        }
+      `}</style>
       {expanded ? (
         <div
           id={panelId}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 120 : 132}px, 1fr))`,
-            gap: isMobile ? 12 : 16,
-          }}
+          className="ah-rail-wall"
         >
           {items.map((item, i) => (
             <div key={i}>{renderItem(item, 'wall')}</div>
@@ -105,7 +110,7 @@ export default function Rail<T>({
           }}
         >
           {items.slice(0, limit).map((item, i) => (
-            <div key={i} style={{ flexShrink: 0, width: cardWidth }}>
+            <div key={i} className={itemClass}>
               {renderItem(item, 'rail')}
             </div>
           ))}
