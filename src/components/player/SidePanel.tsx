@@ -16,7 +16,9 @@ import { font, palette, player as P, radius } from '@/lib/tokens';
  * would also play/pause the film.
  *
  * `overlay` chooses the layout: false = a real column that shrinks the video,
- * true = a drawer floating over the video (narrow screens).
+ * true = a drawer floating over the video, 'auto' = a column at ≥768px and an
+ * overlay below it. The 'auto' branch is a CSS media query, not a JS width
+ * read, so the first paint already has the right layout (DESIGN.md § 9).
  */
 
 /** Must match the `pause-panel-out` duration in globals.css. */
@@ -32,7 +34,7 @@ interface Props {
   /** Optional count/meta shown beside the title. */
   meta?: string | number;
   open: boolean;
-  overlay?: boolean;
+  overlay?: boolean | 'auto';
   /** Panel width in px when it is a column (and the cap when it overlays). */
   width: number;
   onClose: () => void;
@@ -70,29 +72,25 @@ export default function SidePanel({
 
   if (phase === 'closed') return null;
 
+  const overlayAttr = overlay === 'auto' ? 'auto' : overlay ? 'true' : 'false';
+  const panelStyle: React.CSSProperties & { '--ah-panel-w': string } = {
+    background: P.panelBg,
+    borderLeft: `1px solid ${P.panelEdge}`,
+    '--ah-panel-w': `${width}px`,
+  };
+
   return (
     <div
       role="region"
       aria-label={label}
       className="ah-side-panel"
+      data-overlay={overlayAttr}
       data-closing={phase === 'closing' ? 'true' : undefined}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerMove={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      style={{
-        position: overlay ? 'absolute' : 'relative',
-        ...(overlay ? { top: 0, right: 0, bottom: 0, zIndex: 20 } : null),
-        flex: '0 0 auto',
-        width: overlay ? `min(${width}px, 86vw)` : width,
-        maxWidth: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        background: P.panelBg,
-        borderLeft: `1px solid ${P.panelEdge}`,
-        overflow: 'hidden',
-        pointerEvents: 'auto',
-      }}
+      style={panelStyle}
     >
       <div
         style={{
@@ -130,6 +128,7 @@ export default function SidePanel({
       </div>
 
       <div
+        className="ah-side-panel-body"
         style={{
           flex: '1 1 auto', minHeight: 0, overflowY: 'auto',
           ...bodyStyle,

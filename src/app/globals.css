@@ -177,8 +177,27 @@ body {
 
 /* The player's right-hand panels (details + chapters) share one frame and one
    enter/exit motion. `data-closing` holds the panel mounted for the exit; the
-   duration must match SIDE_PANEL_EXIT_MS in components/player/SidePanel.tsx. */
-.ah-side-panel { animation: pause-panel-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+   duration must match SIDE_PANEL_EXIT_MS in components/player/SidePanel.tsx.
+   Layout is CSS-driven: 'true' is always an overlay drawer, 'false' is always a
+   column, 'auto' is a column at ≥768px and an overlay below it. */
+.ah-side-panel {
+  animation: pause-panel-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  position: relative;
+  flex: 0 0 auto;
+  width: min(var(--ah-panel-w, 400px), 86vw);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.ah-side-panel[data-overlay='true'] { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; }
+.ah-side-panel-body { padding-bottom: 16px; }
+.ah-side-panel[data-overlay='true'] > .ah-side-panel-body { padding-bottom: 12px; }
+@media (max-width: 767px) {
+  .ah-side-panel[data-overlay='auto'] { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; }
+  .ah-side-panel[data-overlay='auto'] > .ah-side-panel-body { padding-bottom: 12px; }
+}
 .ah-side-panel[data-closing='true'] { animation: pause-panel-out 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
 .ah-chrome-rise { animation: chrome-rise 0.28s ease both; }
 .ah-fade-in { animation: fade-in 0.25s ease both; }

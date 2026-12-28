@@ -1,11 +1,39 @@
 {
-  "version": 1,
   "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "security-audit": {
+      "commit": "248e884ed72959fd4ef9f8dc98f0fade1edd7f71",
+      "computedHash": "5e96b0573b2585deb7b1898ee59cc852beaed805f16f7e5f4a705c31dad5b1a9",
+      "skillPath": "SKILL.md",
+      "source": "shaxbozaka/security-audit",
+      "sourceType": "github"
+    },
+    "superdesign": {
+      "commit": "f9f05cd988c247dce6c072eaf9ac6b162f2ffc4b",
+      "computedHash": "1bbfd4289a83e3d866f39ce3e76b852db1ea57fa953f23e8e904cdfd1164d4d5",
+      "skillPath": "skills/superdesign/SKILL.md",
+      "source": "superdesigndev/superdesign-skill",
+      "sourceType": "github"
+    },
     "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "computedHash": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

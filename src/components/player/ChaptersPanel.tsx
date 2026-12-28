@@ -85,10 +85,9 @@ function ChapterRow({
 }
 
 export default function ChaptersPanel({
-  open, overlay, chapters, currentTime, duration, onSeek, onClose,
+  open, chapters, currentTime, duration, onSeek, onClose,
 }: {
   open: boolean;
-  overlay: boolean;
   chapters: Chapter[];
   currentTime: number;
   duration: number;
@@ -110,10 +109,9 @@ export default function ChaptersPanel({
       title="Chapters"
       meta={chapters.length}
       open={open}
-      overlay={overlay}
+      overlay="auto"
       width={400}
       onClose={onClose}
-      bodyStyle={{ paddingBottom: overlay ? 12 : 16 }}
     >
       {chapters.map((c, i) => (
         <ChapterRow

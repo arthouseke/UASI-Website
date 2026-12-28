@@ -21,22 +21,32 @@ import {
 type Range = { start: number; end: number };
 
 /**
- * Compact transport for narrow viewports. Local (not `useBreakpoint` from
- * `lib/data`) because that module also exports the full film catalogue — the
- * player must not pull 8k films into the watch bundle to measure a width.
- * Exported so VideoPlayer can pick the panel layout with the same threshold.
+ * Player control layout is CSS-driven, not a JS width read (DESIGN.md § 9):
+ * the compact transport below 768px is the same markup with a few elements
+ * hidden or shortened by the media query, so the first paint is already correct.
  */
-export function useCompact(): boolean {
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const apply = () => setCompact(mq.matches);
-    apply();
-    mq.addEventListener('change', apply);
-    return () => mq.removeEventListener('change', apply);
-  }, []);
-  return compact;
-}
+const PLAYER_CSS = `
+  .ah-island { margin: 0 6px 6px; padding: 4px 8px 4px 10px; }
+  .ah-ctlbar { display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+  .ah-ctl-center { display: flex; align-items: center; gap: 8px; }
+  .ah-ctl-dur, .ah-ctl-buffering, .ah-ctl-chcount, .ah-ch-long { display: none; }
+  .ah-ch-short { display: inline; }
+  .ah-chip-audio { max-width: 84px; }
+  .ah-vol-slider {
+    inline-size: 0; overflow: hidden; transition: inline-size 0.2s ease;
+    height: 24px; display: flex; align-items: center;
+    cursor: pointer; touch-action: none;
+  }
+  @media (min-width: 768px) {
+    .ah-island { margin: 0 10px 8px; padding: 4px 10px 6px 14px; }
+    .ah-ctlbar { gap: 8px; }
+    .ah-ctl-center { gap: 14px; }
+    .ah-ctl-dur, .ah-ctl-buffering, .ah-ctl-chcount, .ah-ch-long { display: inline; }
+    .ah-ch-short { display: none; }
+    .ah-chip-audio { max-width: 140px; }
+    .ah-vol-slider[data-open='true'] { inline-size: 56px; }
+  }
+`;
 
 /** A chapter marker: `time` in seconds, optional label for tooltips/listing. */
 export type Chapter = { time: number; label?: string };
@@ -270,16 +280,18 @@ function Scrubber({ value, buffered, duration, chapters, onSeek }: { value: numb
 
 /* ── Volume ── */
 function VolumeControl({
-  value, muted, slider, onVolume, onToggleMute,
+  value, muted, onVolume, onToggleMute,
 }: {
-  value: number; muted: boolean; slider: boolean; onVolume: (v: number) => void; onToggleMute: () => void;
+  value: number; muted: boolean; onVolume: (v: number) => void; onToggleMute: () => void;
 }) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const [drag, setDrag] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const expanded = slider && (hover || focus || drag);
+  // CSS decides whether the slider has room to expand (≥768px); the state
+  // itself is interaction-only.
+  const expanded = hover || focus || drag;
 
   const setFromEvent = (clientX: number) => {
     const el = ref.current; if (!el) return;
@@ -313,10 +325,8 @@ function VolumeControl({
         tabIndex={0}
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
-        style={{
-          width: expanded ? 56 : 0, overflow: 'hidden', transition: 'inline-size 0.2s ease',
-          height: 24, display: 'flex', alignItems: 'center', cursor: 'pointer', touchAction: 'none',
-        }}
+        className="ah-vol-slider"
+        data-open={expanded ? 'true' : 'false'}
         onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag(true); setFromEvent(e.clientX); }}
         onPointerMove={(e) => { if (drag) setFromEvent(e.clientX); }}
         onPointerUp={() => setDrag(false)}
@@ -336,9 +346,9 @@ function VolumeControl({
 }
 
 /* ── Ticket-stub chip popover (§5) — shared treatment for AUDIO / CC / 1080P ── */
-function TicketChip({ label, open, onToggle, ariaLabel, maxLabelWidth, children }: {
+function TicketChip({ label, open, onToggle, ariaLabel, className, children }: {
   label: string; open: boolean; onToggle: () => void;
-  ariaLabel: string; maxLabelWidth?: number; children: React.ReactNode;
+  ariaLabel: string; className?: string; children: React.ReactNode;
 }) {
   const [hov, setHov] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -359,11 +369,10 @@ function TicketChip({ label, open, onToggle, ariaLabel, maxLabelWidth, children 
         onPointerDown={(e) => e.stopPropagation()}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
-        className="ah-ctl"
+        className={`ah-ctl${className ? ` ${className}` : ''}`}
         style={{
           ...chipBase,
           textTransform: 'uppercase',
-          maxWidth: maxLabelWidth,
           color: hov || open ? P.iconActive : palette.smoke,
           borderColor: hov || open ? alpha(palette.smoke, 0.7) : alpha(palette.smoke, 0.4),
         }}
@@ -660,8 +669,6 @@ export default function PlayerControls(props: Props) {
     qualities, qualityHeight,
     onPlayPause, onSeek, onSkip, onVolume, onToggleMute, onToggleFullscreen, onToggleChapters } = props;
 
-  const isMobile = useCompact();
-
   // Single open ticket-chip popover at a time.
   const [openChip, setOpenChip] = useState<'audio' | 'subs' | 'quality' | null>(null);
 
@@ -691,12 +698,12 @@ export default function PlayerControls(props: Props) {
     || 'AUDIO';
 
   return (
-    <div onClick={(e) => e.stopPropagation()} style={{ userSelect: 'none', fontFamily: font.body }}>
+    <>
+      <style>{PLAYER_CSS}</style>
+      <div onClick={(e) => e.stopPropagation()} style={{ userSelect: 'none', fontFamily: font.body }}>
 
       {/* ── island bar ── */}
-      <div style={{
-        margin: isMobile ? '0 6px 6px' : '0 10px 8px',
-        padding: isMobile ? '4px 8px 4px 10px' : '4px 10px 6px 14px',
+      <div className="ah-island" style={{
         background: P.island,
         border: `1px solid ${P.border}`,
         borderRadius: radius.md,
@@ -708,7 +715,7 @@ export default function PlayerControls(props: Props) {
         <Scrubber value={currentTime} duration={duration} buffered={buffered} chapters={chapters} onSeek={onSeek} />
 
         {/* ── three-zone transport row (§2) ── */}
-        <div role="group" aria-label="Player controls" style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 4 : 8, marginTop: 1 }}>
+        <div role="group" aria-label="Player controls" className="ah-ctlbar">
 
           {/* left zone: timecode + buffering + volume */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
@@ -716,18 +723,18 @@ export default function PlayerControls(props: Props) {
               fontFamily: font.mono, fontSize: 11, color: P.time,
               letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
             }}>
-              {fmt(currentTime)}{!isMobile && <span style={{ color: palette.smoke }}> / {fmt(duration)}</span>}
+              {fmt(currentTime)}<span className="ah-ctl-dur" style={{ color: palette.smoke }}> / {fmt(duration)}</span>
             </div>
-            {props.buffering && !isMobile && (
-              <span style={{ fontFamily: font.mono, fontSize: 9, color: P.playhead, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>buffering</span>
+            {props.buffering && (
+              <span className="ah-ctl-buffering" style={{ fontFamily: font.mono, fontSize: 9, color: P.playhead, letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>buffering</span>
             )}
-            <VolumeControl value={muted ? 0 : volume} muted={muted} slider={!isMobile} onVolume={onVolume} onToggleMute={onToggleMute} />
+            <VolumeControl value={muted ? 0 : volume} muted={muted} onVolume={onVolume} onToggleMute={onToggleMute} />
           </div>
 
           <div style={{ flex: 1 }} />
 
           {/* center zone: chapter nav / play / chapter nav (fallback: ±10s when no chapters) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 14 }}>
+          <div className="ah-ctl-center">
             {hasChapters ? (
               <button
                 aria-label="Previous chapter"
@@ -736,7 +743,7 @@ export default function PlayerControls(props: Props) {
                 className="ah-ctl"
                 style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em' }}
               >
-                {isMobile ? '‹' : '‹CH'}
+                <span className="ah-ch-long">‹CH</span><span className="ah-ch-short">‹</span>
               </button>
             ) : (
               <button aria-label="Rewind 10 seconds" onClick={() => onSkip(-10)} className="ah-ctl" style={iconBtn}>
@@ -756,7 +763,7 @@ export default function PlayerControls(props: Props) {
                 className="ah-ctl"
                 style={{ ...iconBtn, fontFamily: font.mono, fontSize: 10, letterSpacing: '0.06em' }}
               >
-                {isMobile ? '›' : 'CH›'}
+                <span className="ah-ch-long">CH›</span><span className="ah-ch-short">›</span>
               </button>
             ) : (
               <button aria-label="Forward 10 seconds" onClick={() => onSkip(10)} className="ah-ctl" style={iconBtn}>
@@ -777,7 +784,7 @@ export default function PlayerControls(props: Props) {
                 open={openChip === 'audio'}
                 onToggle={() => setOpenChip(openChip === 'audio' ? null : 'audio')}
                 ariaLabel="Audio track"
-                maxLabelWidth={isMobile ? 84 : 140}
+                className="ah-chip-audio"
               >
                 {audioTracks.map(t => (
                   <ChipOption key={t.key} active={activeAudio === t.key} onSelect={() => { props.onAudio(t.key); setOpenChip(null); }}>{t.label}</ChipOption>
@@ -841,7 +848,7 @@ export default function PlayerControls(props: Props) {
                 }}
               >
                 <ListVideo size={11} />
-                {!isMobile && <span>{chapters.length}</span>}
+                <span className="ah-ctl-chcount">{chapters.length}</span>
               </button>
             )}
 
@@ -857,6 +864,7 @@ export default function PlayerControls(props: Props) {
 
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

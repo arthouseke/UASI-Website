@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Loader2, AlertTriangle, RotateCcw } from 'lucide-react';
-import PlayerControls, { type Chapter, useCompact } from './PlayerControls';
+import PlayerControls, { type Chapter } from './PlayerControls';
 import PausePanel, { PlayerFilmInfo } from './PausePanel';
 import PlayerStats from './player/PlayerStats';
 import ChaptersPanel from './player/ChaptersPanel';
@@ -275,7 +275,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
   const chaptersOpen = rightPanel === 'chapters' && hasChapters;
   const showPanel = pauseInfo && pausePanelVisible && !pausePanelDismissed && !p.error && p.loaded && playedOnce && !!info && rightPanel !== 'chapters';
   const hideCursor = p.fullscreen && chromeHidden && p.playing;
-  const isMobile = useCompact();
 
   // Captions follow the chrome. The island is measured only while it is
   // mounted, and drops back to 0 the moment it leaves — in fullscreen it
@@ -455,7 +454,6 @@ export default function VideoPlayer({ src, poster, fit = 'default', info, subtit
       {hasChapters && (
         <ChaptersPanel
           open={chaptersOpen}
-          overlay={isMobile}
           chapters={chapters}
           currentTime={p.currentTime}
           duration={p.duration}
